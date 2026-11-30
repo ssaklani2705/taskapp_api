@@ -19,7 +19,7 @@ import com.webelement.taskapp.dto.ApiResponse;
 import com.webelement.taskapp.dto.PlanDTO;
 import com.webelement.taskapp.entity.PlanEntity;
 import com.webelement.taskapp.service.PlanService;
-import com.webelement.taskapp.service.impl.PlanServiceImpl;
+
 import lombok.RequiredArgsConstructor;
 
 @RestController

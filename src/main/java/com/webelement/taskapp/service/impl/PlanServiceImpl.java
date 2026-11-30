@@ -90,6 +90,8 @@ public class PlanServiceImpl implements PlanService {
 
 	    } else {
 	        entity = new PlanEntity();
+	      
+	        
 
 	        entity.setName(name);
 	        entity.setRate(request.getRate());
