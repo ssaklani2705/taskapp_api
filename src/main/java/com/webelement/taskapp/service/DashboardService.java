@@ -85,13 +85,25 @@ public class DashboardService {
 			return dueDateTime != null && dueDateTime.isBefore(now) && !isDone(task);
 		}).collect(Collectors.toList());
 
+//		List<TaskEntity> todoTasks = tasks.stream()
+//				.filter(task -> task.getTaskStatus() == null || task.getTaskStatus() == TODO)
+//				.collect(Collectors.toList());
+//		List<TaskEntity> inProgressTasks = tasks.stream()
+//				.filter(task -> task.getTaskStatus() != null
+//						&& Arrays.asList((short) 2, (short) 3, (short) 4).contains(task.getTaskStatus()))
+//				.collect(Collectors.toList());
 		List<TaskEntity> todoTasks = tasks.stream()
-				.filter(task -> task.getTaskStatus() == null || task.getTaskStatus() == TODO)
+				.filter(task -> task.getTaskStatus() == null
+						|| task.getTaskStatus() == TODO
+						|| (isUnassigned(task) && !isDone(task)))
 				.collect(Collectors.toList());
+
 		List<TaskEntity> inProgressTasks = tasks.stream()
-				.filter(task -> task.getTaskStatus() != null
+				.filter(task -> !isUnassigned(task)
+						&& task.getTaskStatus() != null
 						&& Arrays.asList((short) 2, (short) 3, (short) 4).contains(task.getTaskStatus()))
 				.collect(Collectors.toList());
+		
 		List<TaskEntity> doneTasks = tasks.stream()
 				.filter(task -> task.getTaskStatus() != null && task.getTaskStatus() == DONE)
 				.collect(Collectors.toList());
@@ -123,8 +135,12 @@ public class DashboardService {
 		return tasks.stream().filter(t -> t.getTaskStatus() != null && t.getTaskStatus() == status).count();
 	}
 
+//	private long countUnassigned(List<TaskEntity> tasks) {
+//		return tasks.stream().filter(t -> t.getAssignedTo() == null || t.getAssignedTo() == 0).count();
+//	}
+	
 	private long countUnassigned(List<TaskEntity> tasks) {
-		return tasks.stream().filter(t -> t.getAssignedTo() == null || t.getAssignedTo() == 0).count();
+		return tasks.stream().filter(t -> isUnassigned(t) && !isDone(t)).count();
 	}
 
 	private LocalDateTime getDueDateTime(TaskEntity task) {
@@ -211,4 +227,12 @@ public class DashboardService {
 		return tasks.stream().map(TaskEntity::getTaskStatus).filter(Objects::nonNull).distinct().sorted()
 				.collect(Collectors.toList());
 	}
+	
+	private boolean isUnassigned(TaskEntity task) {
+		return task.getAssignedTo() == null || task.getAssignedTo() == 0;
+	}
+	
+//	private long countUnassigned(List<TaskEntity> tasks) {
+//		return tasks.stream().filter(t -> isUnassigned(t) && !isDone(t)).count();
+//	}
 }
