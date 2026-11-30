@@ -69,6 +69,7 @@ public class TaskEntity {
 
 	@Column(name = "s_filename4", length = 100)
 	private String fileName4;
+	
 	@Column(name = "i_status")
 	private Short status;
 	@Column(name = "ts_regdate")
