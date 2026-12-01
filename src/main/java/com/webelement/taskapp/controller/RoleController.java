@@ -65,9 +65,11 @@ public class RoleController {
 	}
 	
 	
-	@DeleteMapping("/delete/{roleId}/{userId}")
-	public ResponseEntity<ResponseApi<String>> deleteRole(@PathVariable Integer roleId,
-	                                                      @RequestParam(defaultValue = "0") Integer createdBy) {
+	@DeleteMapping("/delete/{roleId}/{createdBy}")
+	public ResponseEntity<ResponseApi<String>> deleteRole(
+	        @PathVariable("roleId") Integer roleId,
+	        @PathVariable("createdBy") Integer createdBy) {
+
 	    return roleService.deleteRole(roleId, createdBy);
 	}
 	
