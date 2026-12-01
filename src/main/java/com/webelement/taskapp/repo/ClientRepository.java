@@ -29,50 +29,260 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 
 	Optional<ClientEntity> findByCodeIgnoreCase(String code);
 
-	@Query("SELECT new com.webelement.taskapp.dto.ClientDTO("
-			+ "c.clientId, c.name, c.code, c.pan, c.status, c.gstFlag, c.gstNo, c.stateId, s.name, c.addressLine1, c.addressLine2, "
-			+ "c.city, c.pincode, c.contactName, c.contactEmail, c.emails, c.startDate, c.monthlyCharge, c.outstanding, "
-			+ "c.name1, c.emailId1, c.name2, c.emailId2, c.name3, c.emailId3, c.managerId, u.firstName, c.userId, "
-			+ "c.regdate, c.moddate, c.taxFlag, c.location, c.planId, p.name) "
-			+ " FROM ClientEntity c LEFT JOIN StateEntity s "
-			+ "ON c.stateId = s.stateId LEFT JOIN UserLoginEntity u ON c.managerId = u.userId "
-			+ "LEFT JOIN PlanEntity p ON c.planId = p.planId WHERE c.clientId = :clientId")
-	ClientDTO getClientById(@Param("clientId") int clientId);
+//	@Query("SELECT new com.webelement.taskapp.dto.ClientDTO("
+//			+ "c.clientId, c.name, c.code, c.pan, c.status, c.gstFlag, c.gstNo, c.stateId, s.name, c.addressLine1, c.addressLine2, "
+//			+ "c.city, c.pincode, c.contactName, c.contactEmail, c.emails, c.startDate, c.monthlyCharge, c.outstanding, "
+//			+ "c.name1, c.emailId1, c.name2, c.emailId2, c.name3, c.emailId3, c.managerId, u.firstName, c.userId, "
+//			+ "c.regdate, c.moddate, c.taxFlag, c.location, c.planId, p.name) "
+//			+ " FROM ClientEntity c LEFT JOIN StateEntity s "
+//			+ "ON c.stateId = s.stateId LEFT JOIN UserLoginEntity u ON c.managerId = u.userId "
+//			+ "LEFT JOIN PlanEntity p ON c.planId = p.planId WHERE c.clientId = :clientId")
+//	ClientDTO getClientById(@Param("clientId") int clientId);
 
 	@Query("SELECT new com.webelement.taskapp.dto.ClientDTO("
 			+ "c.clientId, c.name, c.code, c.pan, c.status, c.gstFlag, c.gstNo, "
 			+ "c.stateId, s.name, c.addressLine1, c.addressLine2, "
-			+ "c.city, c.pincode, c.contactName, c.contactEmail, c.emails, "
+			+ "c.city, c.pincode, c.contactName, c.contactEmail, c.contactMobile, c.emails, "
 			+ "c.startDate, c.monthlyCharge, c.outstanding, "
-			+ "c.name1, c.emailId1, c.name2, c.emailId2, c.name3, c.emailId3, "
-			+ "c.managerId, u.firstName, c.userId, c.regdate, c.moddate, " + "c.taxFlag, c.location, c.planId, p.name) "
+//			+ "c.name1, c.emailId1, c.name2, c.emailId2, c.name3, c.emailId3, "
+			+ "c.userId, c.regdate, c.moddate, c.taxFlag, c.location, " + "c.planId, p.name, "
+			+ "c.tan, c.lastElection, c.coopDate, c.nextElectionDue, "
+			+ "c.societyDate, c.registrationNo, c.noOfMembers, c.crmTl, c.crmExecutive, " + "c.accTl, c.accExecutive, "
+			+ "c.contactName1, c.contactFlat1, c.contactMobile1, c.contactEmail1, "
+			+ "c.contactName2, c.contactFlat2, c.contactMobile2, c.contactEmail2, "
+			+ "c.contactName3, c.contactFlat3, c.contactMobile3, c.contactEmail3, "
+			+ "c.contactName4, c.contactFlat4, c.contactMobile4, c.contactEmail4, "
+			+ "c.contactName5, c.contactFlat5, c.contactMobile5, c.contactEmail5, "
+			+ "c.contactName6, c.contactFlat6, c.contactMobile6, c.contactEmail6, "
+			+ "c.contactName7, c.contactFlat7, c.contactMobile7, c.contactEmail7, "
+			+ "c.contactName8, c.contactFlat8, c.contactMobile8, c.contactEmail8, "
+			+ "c.contactName9, c.contactFlat9, c.contactMobile9, c.contactEmail9, "
+			+ "c.contactName10, c.contactFlat10, c.contactMobile10, c.contactEmail10, "
+			+ "c.contactName11, c.contactFlat11, c.contactMobile11, c.contactEmail11, "
+			+ "c.contactName12, c.contactFlat12, c.contactMobile12, c.contactEmail12, "
+			+ "c.contactName13, c.contactFlat13, c.contactMobile13, c.contactEmail13, "
+			+ "c.contactName14, c.contactFlat14, c.contactMobile14, c.contactEmail14, "
+			+ "c.contactName15, c.contactFlat15, c.contactMobile15, c.contactEmail15, "
+			+ "c.contactName16, c.contactFlat16, c.contactMobile16, c.contactEmail16, "
+			+ "c.contactName17, c.contactFlat17, c.contactMobile17, c.contactEmail17, "
+			+ "c.contactName18, c.contactFlat18, c.contactMobile18, c.contactEmail18, "
+			+ "c.contactName19, c.contactFlat19, c.contactMobile19, c.contactEmail19" + ") " + "FROM ClientEntity c "
+			+ "LEFT JOIN StateEntity s ON c.stateId = s.stateId " + "LEFT JOIN PlanEntity p ON c.planId = p.planId "
+			+ "WHERE c.clientId = :clientId")
+	ClientDTO getClientById(@Param("clientId") int clientId);
+
+//	@Query("SELECT new com.webelement.taskapp.dto.ClientDTO("
+//			+ "c.clientId, c.name, c.code, c.pan, c.status, c.gstFlag, c.gstNo, "
+//			+ "c.stateId, s.name, c.addressLine1, c.addressLine2, "
+//			+ "c.city, c.pincode, c.contactName, c.contactEmail, c.emails, "
+//			+ "c.startDate, c.monthlyCharge, c.outstanding, "
+//			+ "c.name1, c.emailId1, c.name2, c.emailId2, c.name3, c.emailId3, "
+//			+ "c.managerId, u.firstName, c.userId, c.regdate, c.moddate, " + "c.taxFlag, c.location, c.planId, p.name) "
+//			+ "FROM ClientEntity c " + "LEFT JOIN StateEntity s ON c.stateId = s.stateId "
+//			+ "LEFT JOIN UserLoginEntity u ON c.managerId = u.userId "
+//			+ "LEFT JOIN PlanEntity p ON c.planId = p.planId WHERE c.clientId > 0 "
+//			+ "AND (:status IS NULL OR c.status = :status) " + "AND (:managerId IS NULL OR c.managerId = :managerId) "
+//			+ "AND (:stateId IS NULL OR c.stateId = :stateId) " + "AND (:gstFlag IS NULL OR c.gstFlag = :gstFlag) "
+//			+ "AND (:taxFlag IS NULL OR c.taxFlag = :taxFlag) " + "AND (:planId IS NULL OR c.planId = :planId) "
+//			+ "AND (:fromDate IS NULL OR c.startDate >= :fromDate) "
+//			+ "AND (:toDate IS NULL OR c.startDate <= :toDate) " + "AND (:clientName IS NULL OR :clientName = '' "
+//			+ "OR LOWER(c.name) LIKE LOWER(CONCAT('%', :clientName, '%'))) "
+//			+ "AND (:clientCode IS NULL OR :clientCode = '' "
+//			+ "OR LOWER(c.code) LIKE LOWER(CONCAT('%', :clientCode, '%'))) "
+//			+ "AND (:contactName IS NULL OR :contactName = '' "
+//			+ "OR LOWER(c.contactName) LIKE LOWER(CONCAT('%', :contactName, '%'))) "
+//			+ "AND (:contactEmail IS NULL OR :contactEmail = '' "
+//			+ "OR LOWER(c.contactEmail) LIKE LOWER(CONCAT('%', :contactEmail, '%'))) "
+//			+ "AND (:search IS NULL OR :search = '' " + "OR LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%')) "
+//			+ "OR LOWER(c.code) LIKE LOWER(CONCAT('%', :search, '%')) "
+//			+ "OR LOWER(c.contactName) LIKE LOWER(CONCAT('%', :search, '%')) "
+//			+ "OR LOWER(c.contactEmail) LIKE LOWER(CONCAT('%', :search, '%'))"
+//			+ "OR LOWER(c.city) LIKE LOWER(CONCAT('%', :search, '%')) "
+//			+ "OR LOWER(c.location) LIKE LOWER(CONCAT('%', :search, '%'))) ORDER BY c.status ASC")
+//	Page<ClientDTO> findClientDetails(Pageable pageable, @Param("status") Short status,
+//			@Param("managerId") Integer managerId, @Param("stateId") Integer stateId, @Param("planId") Integer planId,
+//			@Param("gstFlag") Short gstFlag, @Param("taxFlag") Short taxFlag, @Param("fromDate") LocalDate fromDate,
+//			@Param("toDate") LocalDate toDate, @Param("clientName") String clientName,
+//			@Param("clientCode") String clientCode, @Param("contactName") String contactName,
+//			@Param("contactEmail") String contactEmail, @Param("search") String search);
+
+	@Query("SELECT new com.webelement.taskapp.dto.ClientDTO("
+			+ "c.clientId, c.name, c.code, c.pan, c.status, c.gstFlag, c.gstNo, "
+			+ "c.stateId, s.name, c.addressLine1, c.addressLine2, "
+			+ "c.city, c.pincode, c.contactName, c.contactEmail, c.contactMobile, c.emails, "
+			+ "c.startDate, c.monthlyCharge, c.outstanding, "
+//			+ "c.name1, c.emailId1, c.name2, c.emailId2, c.name3, c.emailId3, "
+			+ "c.userId, c.regdate, c.moddate, c.taxFlag, c.location, " + "c.planId, p.name, "
+
+			// Additional client details
+			+ "c.tan, c.lastElection, c.coopDate, c.nextElectionDue, "
+			+ "c.societyDate, c.registrationNo, c.noOfMembers, c.crmTl, c.crmExecutive, " + "c.accTl, c.accExecutive, "
+
+			// Contact 1
+			+ "c.contactName1, c.contactFlat1, c.contactMobile1, c.contactEmail1, "
+			// Contact 2
+			+ "c.contactName2, c.contactFlat2, c.contactMobile2, c.contactEmail2, "
+			// Contact 3
+			+ "c.contactName3, c.contactFlat3, c.contactMobile3, c.contactEmail3, "
+			// Contact 4
+			+ "c.contactName4, c.contactFlat4, c.contactMobile4, c.contactEmail4, "
+			// Contact 5
+			+ "c.contactName5, c.contactFlat5, c.contactMobile5, c.contactEmail5, "
+			// Contact 6
+			+ "c.contactName6, c.contactFlat6, c.contactMobile6, c.contactEmail6, "
+			// Contact 7
+			+ "c.contactName7, c.contactFlat7, c.contactMobile7, c.contactEmail7, "
+			// Contact 8
+			+ "c.contactName8, c.contactFlat8, c.contactMobile8, c.contactEmail8, "
+			// Contact 9
+			+ "c.contactName9, c.contactFlat9, c.contactMobile9, c.contactEmail9, "
+			// Contact 10
+			+ "c.contactName10, c.contactFlat10, c.contactMobile10, c.contactEmail10, "
+			// Contact 11
+			+ "c.contactName11, c.contactFlat11, c.contactMobile11, c.contactEmail11, "
+			// Contact 12
+			+ "c.contactName12, c.contactFlat12, c.contactMobile12, c.contactEmail12, "
+			// Contact 13
+			+ "c.contactName13, c.contactFlat13, c.contactMobile13, c.contactEmail13, "
+			// Contact 14
+			+ "c.contactName14, c.contactFlat14, c.contactMobile14, c.contactEmail14, "
+			// Contact 15
+			+ "c.contactName15, c.contactFlat15, c.contactMobile15, c.contactEmail15, "
+			// Contact 16
+			+ "c.contactName16, c.contactFlat16, c.contactMobile16, c.contactEmail16, "
+			// Contact 17
+			+ "c.contactName17, c.contactFlat17, c.contactMobile17, c.contactEmail17, "
+			// Contact 18
+			+ "c.contactName18, c.contactFlat18, c.contactMobile18, c.contactEmail18, "
+			// Contact 19
+			+ "c.contactName19, c.contactFlat19, c.contactMobile19, c.contactEmail19, " + "crmTlUser.firstName, "
+			+ "crmExecutiveUser.firstName, " + "accTlUser.firstName, " + "accExecutiveUser.firstName " + ") "
 			+ "FROM ClientEntity c " + "LEFT JOIN StateEntity s ON c.stateId = s.stateId "
-			+ "LEFT JOIN UserLoginEntity u ON c.managerId = u.userId "
-			+ "LEFT JOIN PlanEntity p ON c.planId = p.planId WHERE c.clientId > 0 "
-			+ "AND (:status IS NULL OR c.status = :status) " + "AND (:managerId IS NULL OR c.managerId = :managerId) "
-			+ "AND (:stateId IS NULL OR c.stateId = :stateId) " + "AND (:gstFlag IS NULL OR c.gstFlag = :gstFlag) "
-			+ "AND (:taxFlag IS NULL OR c.taxFlag = :taxFlag) " + "AND (:planId IS NULL OR c.planId = :planId) "
+			+ "LEFT JOIN PlanEntity p ON c.planId = p.planId "
+
+			+ "LEFT JOIN UserLoginEntity crmTlUser " + "ON c.crmTl = crmTlUser.userId "
+
+			+ "LEFT JOIN UserLoginEntity crmExecutiveUser " + "ON c.crmExecutive = crmExecutiveUser.userId "
+
+			+ "LEFT JOIN UserLoginEntity accTlUser " + "ON c.accTl = accTlUser.userId "
+
+			+ "LEFT JOIN UserLoginEntity accExecutiveUser " + "ON c.accExecutive = accExecutiveUser.userId "
+
+			+ "WHERE c.clientId > 0 "
+
+			+ "AND (:status IS NULL OR c.status = :status) " + "AND (:stateId IS NULL OR c.stateId = :stateId) "
+			+ "AND (:gstFlag IS NULL OR c.gstFlag = :gstFlag) " + "AND (:taxFlag IS NULL OR c.taxFlag = :taxFlag) "
+			+ "AND (:planId IS NULL OR c.planId = :planId) "
+
 			+ "AND (:fromDate IS NULL OR c.startDate >= :fromDate) "
-			+ "AND (:toDate IS NULL OR c.startDate <= :toDate) " + "AND (:clientName IS NULL OR :clientName = '' "
+			+ "AND (:toDate IS NULL OR c.startDate <= :toDate) "
+
+			+ "AND (:clientName IS NULL OR :clientName = '' "
 			+ "OR LOWER(c.name) LIKE LOWER(CONCAT('%', :clientName, '%'))) "
+
 			+ "AND (:clientCode IS NULL OR :clientCode = '' "
 			+ "OR LOWER(c.code) LIKE LOWER(CONCAT('%', :clientCode, '%'))) "
+
 			+ "AND (:contactName IS NULL OR :contactName = '' "
 			+ "OR LOWER(c.contactName) LIKE LOWER(CONCAT('%', :contactName, '%'))) "
+
 			+ "AND (:contactEmail IS NULL OR :contactEmail = '' "
 			+ "OR LOWER(c.contactEmail) LIKE LOWER(CONCAT('%', :contactEmail, '%'))) "
+
 			+ "AND (:search IS NULL OR :search = '' " + "OR LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%')) "
 			+ "OR LOWER(c.code) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.pan) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.tan) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.gstNo) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.registrationNo) LIKE LOWER(CONCAT('%', :search, '%')) "
 			+ "OR LOWER(c.contactName) LIKE LOWER(CONCAT('%', :search, '%')) "
-			+ "OR LOWER(c.contactEmail) LIKE LOWER(CONCAT('%', :search, '%'))"
+			+ "OR LOWER(c.contactEmail) LIKE LOWER(CONCAT('%', :search, '%')) "
 			+ "OR LOWER(c.city) LIKE LOWER(CONCAT('%', :search, '%')) "
-			+ "OR LOWER(c.location) LIKE LOWER(CONCAT('%', :search, '%'))) ORDER BY c.status ASC")
+			+ "OR LOWER(c.location) LIKE LOWER(CONCAT('%', :search, '%')) "
+
+			// Additional contacts
+			+ "OR LOWER(c.contactName1) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat1) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile1) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail1) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName2) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat2) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile2) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail2) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName3) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat3) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile3) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail3) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName4) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat4) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile4) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail4) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName5) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat5) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile5) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail5) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName6) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat6) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile6) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail6) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName7) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat7) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile7) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail7) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName8) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat8) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile8) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail8) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName9) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat9) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile9) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail9) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName10) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat10) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile10) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail10) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName11) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat11) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile11) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail11) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName12) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat12) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile12) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail12) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName13) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat13) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile13) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail13) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName14) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat14) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile14) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail14) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName15) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat15) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile15) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail15) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName16) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat16) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile16) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail16) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName17) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat17) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile17) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail17) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName18) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat18) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile18) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail18) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactName19) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactFlat19) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactMobile19) LIKE LOWER(CONCAT('%', :search, '%')) "
+			+ "OR LOWER(c.contactEmail19) LIKE LOWER(CONCAT('%', :search, '%'))" + ") " + "ORDER BY c.status ASC")
 	Page<ClientDTO> findClientDetails(Pageable pageable, @Param("status") Short status,
-			@Param("managerId") Integer managerId, @Param("stateId") Integer stateId, @Param("planId") Integer planId,
-			@Param("gstFlag") Short gstFlag, @Param("taxFlag") Short taxFlag, @Param("fromDate") LocalDate fromDate,
-			@Param("toDate") LocalDate toDate, @Param("clientName") String clientName,
-			@Param("clientCode") String clientCode, @Param("contactName") String contactName,
-			@Param("contactEmail") String contactEmail, @Param("search") String search);
+			@Param("stateId") Integer stateId, @Param("planId") Integer planId, @Param("gstFlag") Short gstFlag,
+			@Param("taxFlag") Short taxFlag, @Param("fromDate") LocalDate fromDate, @Param("toDate") LocalDate toDate,
+			@Param("clientName") String clientName, @Param("clientCode") String clientCode,
+			@Param("contactName") String contactName, @Param("contactEmail") String contactEmail,
+			@Param("search") String search);
 
 	@Modifying
 	@Query("UPDATE ClientEntity u " + "SET u.status = :status " + "WHERE u.clientId = :clientId")
@@ -143,9 +353,9 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 			+ "     OR ( " + "          :loginType <> 'manager' " + "          AND ( "
 			+ "               :isAdmin = 'Y' " + "               OR EXISTS ( "
 			+ "                    SELECT 1 FROM TaskEntity t " + "                    WHERE t.clientId = c.clientId "
-			+ "                    AND (t.assignedTo = :userId OR t.addedBy = :userId OR t.buddyId = :userId ) " + "               ) "
-			+ "               OR ( " + "                    :isAdmin <> 'Y' " + "                    AND EXISTS ( "
-			+ "                         SELECT 1 FROM TaskEntity t2 "
+			+ "                    AND (t.assignedTo = :userId OR t.addedBy = :userId OR t.buddyId = :userId ) "
+			+ "               ) " + "               OR ( " + "                    :isAdmin <> 'Y' "
+			+ "                    AND EXISTS ( " + "                         SELECT 1 FROM TaskEntity t2 "
 			+ "                         WHERE t2.clientId = c.clientId "
 			+ "                         AND (t2.assignedTo = 0 OR t2.assignedTo IS NULL) "
 			+ "                         AND EXISTS ( "
@@ -165,6 +375,10 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 
 	boolean existsByPanAndClientIdNot(String pan, Integer clientId);
 
+	boolean existsByTan(String tan);
+
+	boolean existsByTanAndClientIdNot(String tan, Integer clientId);
+
 	boolean existsByGstNo(String gstNo);
 
 	boolean existsByGstNoAndClientIdNot(String gstNo, Integer clientId);
@@ -172,12 +386,10 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 	@Query("SELECT c FROM ClientEntity c " + "WHERE c.status = 1 " + "AND c.managerId = :managerId "
 			+ "ORDER BY c.name ASC")
 	List<ClientEntity> findAllActiveClientsByManagerId(@Param("managerId") Integer managerId);
-	
-	
-	
 
 	@Query("SELECT COALESCE(SUM(c.outstanding), 0) " + "FROM ClientEntity c "
 			+ "WHERE c.status = 1 AND (:clientId = 0 OR c.clientId = :clientId) "
 			+ "AND (c.managerId = :userId OR c.userId = :userId)")
 	Double getTotalOutstanding(@Param("clientId") Integer clientId, @Param("userId") Integer userId);
+
 }

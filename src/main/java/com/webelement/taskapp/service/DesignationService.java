@@ -126,7 +126,7 @@ public class DesignationService {
 	}
 
 	public List<DesignationDTO> getActiveDesigmations() {
-		List<DesignationEntity> list = designationRepository.findByStatus(1);
+		List<DesignationEntity> list = designationRepository.findByStatusOrderBySequenceAsc(1);
 		return list.stream().map(d -> new DesignationDTO(d.getDesignationId(), d.getName()))
 				.collect(Collectors.toList());
 	}

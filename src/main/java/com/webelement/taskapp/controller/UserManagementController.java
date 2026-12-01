@@ -92,7 +92,7 @@ public class UserManagementController {
 	 	return ResponseEntity.ok(userService.getReportingPersons(designationId, userId));
 	 }
 	 
-	 @GetMapping("/admin/user/check-greathr")
+	 @GetMapping("/check-greathr")
 	 public boolean checkGreatHr(@RequestParam String empId, @RequestParam(required = false) Integer userId) {
 	     String v = empId.trim();
 	     return userId == null
