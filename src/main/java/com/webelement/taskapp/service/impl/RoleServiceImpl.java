@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import com.webelement.taskapp.Exceptions.ApiException;
 import com.webelement.taskapp.Mapper.RoleMapper;
 import com.webelement.taskapp.common.CommonFunction;
 import com.webelement.taskapp.common.ResponseApi;
@@ -46,32 +47,34 @@ public class RoleServiceImpl implements RoleService {
 
 	@Override
 	public Page<RoleRequest> roleList(int page, int size, int statusIndex, String search) {
-		  String text = search == null ? "" : search.trim();
+		String text = search == null ? "" : search.trim();
 
-		    Page<RoleEntity> pageData = roleRepository.findBasicRoleInfo(
-		            PageRequest.of(page, size), statusIndex, text);
+		Page<RoleEntity> pageData = roleRepository.findBasicRoleInfo(PageRequest.of(page, size), statusIndex, text);
 
-		    return pageData.map(roleMapper::toRequest);
+		return pageData.map(roleMapper::toRequest);
 	}
 
 	@Override
-	public ResponseEntity<ResponseApi<String>> deleteRole(Integer roleId,Integer createdBy) {
-		 RoleEntity role = roleRepository.findById(roleId).orElse(null);
+	public ResponseEntity<ResponseApi<String>> deleteRole(Integer roleId, Integer createdBy) {
 
-		    if (role == null || Integer.valueOf(3).equals(role.getStatus())) {
-		        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-		                .body(new ResponseApi<>(false, "Role not found", "NotFound"));
-		    }
+		System.err.println("roleId => " + roleId + "" + "createdBy " + createdBy);
 
-		    roleRepository.save(role.toBuilder()
-		            .status(3)
-		            .moddate(new Timestamp(System.currentTimeMillis()))
-		            .build());
+		RoleEntity role = roleRepository.findById(roleId)
+				.filter(r -> !Integer.valueOf(3).equals(r.getStatus()))
+				.orElseThrow(() -> ApiException.notFound("Role not found"));
 
-		    commonFunction.createHistoryAccess(createdBy, commonFunction.resolveClientIp(httpRequest),
-		            commonFunction.getLocalIp(), "Delete Role", 23, roleId, -1);
+		List<Integer> roleIds = roleRepository.findDistinctRoleIds(roleId);
 
-		    return ResponseEntity.ok(new ResponseApi<>(true, "Success", "Role deleted successfully"));
+		if (!roleRepository.findDistinctRoleIds(roleId).isEmpty()) {
+			throw ApiException.conflictedException("This role is in use.");
+		}
+
+		roleRepository.save(role.toBuilder().status(3).moddate(new Timestamp(System.currentTimeMillis())).build());
+
+		commonFunction.createHistoryAccess(createdBy, commonFunction.resolveClientIp(httpRequest),
+				commonFunction.getLocalIp(), "Delete Role", 23, roleId, -1);
+
+		return ResponseEntity.ok(new ResponseApi<>(true, "Success", "Role deleted successfully"));
 	}
 
 	@Override
@@ -85,9 +88,9 @@ public class RoleServiceImpl implements RoleService {
 		boolean isEdit = request.getRoleId() != null && request.getRoleId() > 0;
 		int excludeId = isEdit ? request.getRoleId() : 0;
 
-		if (roleRepository.existsByNameIgnoreCaseAndRoleIdNot(request.getName().trim(), excludeId)) {
-			String msg = isEdit ? "Role name already used by another role" : "Role already exists";
-			return ResponseEntity.status(HttpStatus.CONFLICT).body(new ResponseApi<>(false, msg, "Exist"));
+		if (roleRepository.existsByNameIgnoreCaseAndRoleIdNotAndStatusNot(request.getName().trim(), excludeId, 3)) {
+			throw ApiException.conflictedException(
+					isEdit ? "Role name already used by another role" : "Role already exists");
 		}
 
 		RoleEntity role;
@@ -103,15 +106,14 @@ public class RoleServiceImpl implements RoleService {
 		}
 
 		RoleEntity saved = roleRepository.save(role);
-		
+
 		permissionRepo.deleteByRoleId(saved.getRoleId());
 
 		if (!"Y".equalsIgnoreCase(request.getAdmin()) && request.getModule() != null) {
-		    List<PermissionEntity> perms = request.getModule().stream()
-		            .filter(roleMapper::hasAnyPermission)
-		            .map(m -> roleMapper.toPermissionEntity(saved.getRoleId(), m))
-		            .collect(java.util.stream.Collectors.toList());
-		    permissionRepo.saveAll(perms);
+			List<PermissionEntity> perms = request.getModule().stream().filter(roleMapper::hasAnyPermission)
+					.map(m -> roleMapper.toPermissionEntity(saved.getRoleId(), m))
+					.collect(java.util.stream.Collectors.toList());
+			permissionRepo.saveAll(perms);
 		}
 
 		commonFunction.createHistoryAccess(request.getCreatedBy(), commonFunction.resolveClientIp(httpRequest),

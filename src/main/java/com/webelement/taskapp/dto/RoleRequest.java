@@ -8,6 +8,8 @@ import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
 
+import com.webelement.taskapp.entity.TransactionEntity;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -24,4 +26,5 @@ public class RoleRequest {
     private Integer status;
     private Integer createdBy;
     private List<ModulePermissionDTO> module;
+    private List<TransactionEntity> transactionHistory;
 }

@@ -22,20 +22,22 @@ public interface RoleRepository extends JpaRepository<RoleEntity, Integer> {
 
 	boolean existsByNameIgnoreCaseAndRoleIdNot(String trim, int excludeId);
 
+	boolean existsByNameIgnoreCaseAndRoleIdNotAndStatusNot(String name, Integer roleId, Integer status);
+
 	@EntityGraph(attributePaths = "permissions")
 	@Query("SELECT r FROM RoleEntity r WHERE r.roleId = :roleId")
 	Optional<RoleEntity> findWithPermissions(@Param("roleId") Integer roleId);
 
 	// paged list: deliberately NO entity graph (see note below)
-	@Query(value = "SELECT r FROM RoleEntity r "
-            + " "
-            + "WHERE  (:statusIndex = 0 OR r.status = :statusIndex) "
-            + "AND (:search = '' OR LOWER(r.name) LIKE LOWER(CONCAT('%', :search, '%'))) "
-            + "ORDER BY r.roleId DESC")
-Page<RoleEntity> findBasicRoleInfo(Pageable pageable,
-                                  @Param("statusIndex") int statusIndex,
-                                  @Param("search") String search);
+	@Query(value = "SELECT r FROM RoleEntity r " + " " + "WHERE  (:statusIndex = 0 OR r.status = :statusIndex) "
+			+ "AND (:search = '' OR LOWER(r.name) LIKE LOWER(CONCAT('%', :search, '%'))) " + "ORDER BY r.roleId DESC")
+	Page<RoleEntity> findBasicRoleInfo(Pageable pageable, @Param("statusIndex") int statusIndex,
+			@Param("search") String search);
 
 	@Query("SELECT u FROM RoleEntity u WHERE u.roleId = :roleId")
 	RoleEntity getRoleById(@Param("roleId") int roleId);
+
+	@Query(value = "SELECT DISTINCT i_roleid " + "FROM t_userlogin " + "WHERE i_roleid IS NOT NULL "
+			+ "AND i_roleid = :roleId", nativeQuery = true)
+	List<Integer> findDistinctRoleIds(@Param("roleId") Integer roleId);
 }

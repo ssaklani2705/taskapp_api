@@ -2,17 +2,25 @@ package com.webelement.taskapp.Mapper;
 
 import java.sql.Timestamp;
 import java.util.Arrays;
+import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
+import com.webelement.taskapp.common.CommonFunction;
 import com.webelement.taskapp.dto.ModulePermissionDTO;
 import com.webelement.taskapp.dto.RoleRequest;
 import com.webelement.taskapp.entity.PermissionEntity;
 import com.webelement.taskapp.entity.RoleEntity;
+import com.webelement.taskapp.entity.TransactionEntity;
+
+import lombok.RequiredArgsConstructor;
 
 @Component
+@RequiredArgsConstructor
 public class RoleMapper {
+	
+	private final CommonFunction commonFunction;
 
 	public RoleEntity toEntity(RoleRequest request) {
 		Timestamp now = new Timestamp(System.currentTimeMillis());
@@ -59,8 +67,10 @@ public class RoleMapper {
 	}
 
 	public RoleRequest toRequestWithModules(RoleEntity e) {
+		  List<TransactionEntity> history =
+		            commonFunction.getTransactionLogs(23, e.getRoleId());
 		return RoleRequest.builder().roleId(e.getRoleId()).name(e.getName()).admin(e.getAdmin()).status(e.getStatus())
-				.module(e.getPermissions().stream().map(this::toModuleDto).collect(Collectors.toList())).build();
+				.module(e.getPermissions().stream().map(this::toModuleDto).collect(Collectors.toList())).transactionHistory(history).build();
 	}
 
 	public ModulePermissionDTO toModuleDto(PermissionEntity p) {
