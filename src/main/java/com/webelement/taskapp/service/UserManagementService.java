@@ -37,6 +37,8 @@ import com.webelement.taskapp.entity.CompanyShiftEntity;
 import com.webelement.taskapp.entity.DepartmentEntity;
 import com.webelement.taskapp.entity.DesignationEntity;
 import com.webelement.taskapp.entity.PermissionEntity;
+import com.webelement.taskapp.entity.RoleEntity;
+import com.webelement.taskapp.entity.ServiceEntity;
 import com.webelement.taskapp.entity.TaskCategoryEntity;
 import com.webelement.taskapp.entity.TransactionEntity;
 import com.webelement.taskapp.entity.UserLoginEntity;
@@ -46,6 +48,8 @@ import com.webelement.taskapp.repo.CompanyShiftRepo;
 import com.webelement.taskapp.repo.DepartmentRepository;
 import com.webelement.taskapp.repo.DesignationRepository;
 import com.webelement.taskapp.repo.PermissionRepo;
+import com.webelement.taskapp.repo.RoleRepository;
+import com.webelement.taskapp.repo.ServiceRepo;
 import com.webelement.taskapp.repo.TaskCategoryRepository;
 import com.webelement.taskapp.repo.UserLoginRepository;
 
@@ -62,6 +66,9 @@ public class UserManagementService {
 	private final DesignationRepository designationRepository;
 	private final TaskCategoryRepository taskCategoryRepository;
 	private final Executor taskExecutor;
+	// with the other final fields (Lombok @RequiredArgsConstructor injects them)
+	private final RoleRepository roleRepository;
+	private final ServiceRepo serviceRepository;
 	
 	private final CompanyRepo companyRepository;
 	@Value("${paths:}")
@@ -90,37 +97,25 @@ public class UserManagementService {
 	public List<UserActiveDTO> getActiveUsers() {
 		return loginRepository.findActiveManager();
 	}
-
+	
 	public Page<UserInfo> findBasicUserInfo(int page, int size, int statusIndex, String search, int departmentId,
-			int designationId, int selectedCategoryId, int weeklyOff, Integer companyId, Integer shiftId) {
+			int designationId, int weeklyOff, Integer companyId, Integer shiftId, Integer roleId,
+			Integer serviceId) {
+
 		Page<UserInfo> pageData = loginRepository.findBasicUserInfo(PageRequest.of(page, size), statusIndex, search,
-				departmentId, designationId, selectedCategoryId, weeklyOff, companyId, shiftId);
+				departmentId, designationId, weeklyOff, companyId, shiftId, roleId, serviceId);
+
 		Map<Integer, String> departmentNames = new HashMap<>();
 		for (DepartmentEntity d : departmentRepository.findAll()) {
 			departmentNames.put(d.getDepartmentId(), d.getName());
 		}
+
+		// the query returns the department id CSV in departmentName; turn it into names
 		pageData.getContent().forEach(user -> {
-			UserLoginEntity userEntity = loginRepository.findById(user.getUserId()).orElse(null);
-			if (userEntity != null && userEntity.getTaskcategoryIds() != null
-					&& !userEntity.getTaskcategoryIds().trim().isEmpty()) {
-				List<Integer> categoryIds = toIdList(userEntity.getTaskcategoryIds());
-				user.setWeeklyOffNames(toWeeklyOffName(userEntity.getWeeklyOff()));
-				List<String> categoryNames = taskCategoryRepository.findNamesByIds(categoryIds);
-				user.setTaskCategoryNames(String.join(", ", categoryNames));
-			} else {
-				user.setTaskCategoryNames("");
-			}
-			if (userEntity != null) {
-				String names = toIdList(userEntity.getDepartmentIdsCsv()).stream().map(departmentNames::get)
-						.filter(Objects::nonNull).collect(Collectors.joining(", "));
-
-				user.setDepartmentName(names);
-			} else {
-				user.setDepartmentName("");
-			}
+			String names = toIdList(user.getDepartmentName()).stream().map(departmentNames::get)
+					.filter(Objects::nonNull).collect(Collectors.joining(", "));
+			user.setDepartmentName(names);
 		});
-
-		
 
 		return pageData;
 	}
@@ -191,11 +186,40 @@ public class UserManagementService {
 	public ResponseEntity<?> saveUserDetail(UserLoginEntity userRequest, HttpServletRequest httpRequest)
 			throws Exception {
 		boolean isEdit = userRequest.getUserId() > 0;
-		boolean hod = "Y".equalsIgnoreCase(userRequest.getIsHod());
-		if (!hod && userRequest.getDepartmentIds() != null && userRequest.getDepartmentIds().size() > 1) {
-			return ResponseEntity.badRequest()
-					.body(new ResponseApi<>(false, "Only HOD can have multiple departments", "Invalid"));
+
+		// ---- single department (required) ----
+		Integer departmentId = resolveSingleDepartmentId(userRequest);
+		if (departmentId == null) {
+			return ResponseEntity.badRequest().body(new ResponseApi<>(false, "Department is required", "Invalid"));
 		}
+		userRequest.setDepartmentId(departmentId);
+		userRequest.setDepartmentIds(List.of(departmentId));
+
+		// ---- role & service (required) ----
+		if (userRequest.getRoleId() == null || userRequest.getRoleId() <= 0) {
+			return ResponseEntity.badRequest().body(new ResponseApi<>(false, "Role is required", "Invalid"));
+		}
+		if (userRequest.getServiceId() == null || userRequest.getServiceId() <= 0) {
+			return ResponseEntity.badRequest().body(new ResponseApi<>(false, "Service is required", "Invalid"));
+		}
+		
+		// ---- reporting person ----
+		Integer designation = userRequest.getDesignationId();
+		if (designation != null && REPORTING_RULES.containsKey(designation)) {
+			Integer rp = userRequest.getReportingPersonId();
+			if (rp == null || rp <= 0) {
+				return ResponseEntity.badRequest().body(new ResponseApi<>(false, "Reporting Person is required", "Invalid"));
+			}
+			boolean allowed = getReportingPersons(designation, userRequest.getUserId()).stream()
+					.anyMatch(u -> u.getUserId() == rp.intValue());
+			if (!allowed) {
+				return ResponseEntity.badRequest()
+						.body(new ResponseApi<>(false, "Invalid Reporting Person for the selected designation", "Invalid"));
+			}
+		} else {
+			userRequest.setReportingPersonId(null); // System Admin / CGM
+		}
+
 		if (!isEdit) {
 			int isDuplicateEmail = loginRepository.checkDuplicacy(0, userRequest.getEmail());
 
@@ -223,53 +247,26 @@ public class UserManagementService {
 					commonFunction.getLocalIp(), "Update User", 1, uid, -1);
 		}
 
-		if (!"Y".equalsIgnoreCase(userRequest.getPermission()) && uid > 0) {
-			permissionRepo.deleteByUserId(uid);
-			if (userRequest.getDepartmentIds() != null && userRequest.getDepartmentIds().contains(1)) {
-				int[] autoModuleIds = { 10, 11, 15 };
-				for (int moduleId : autoModuleIds) {
-					PermissionEntity entity = new PermissionEntity();
-					entity.setUserId(uid);
-					entity.setModuleId(moduleId);
-					entity.setAdd("Y");
-					entity.setEdit("Y");
-					entity.setDelete("Y");
-					entity.setApprove("Y");
-					entity.setAdminApprove("Y");
-					entity.setView("Y");
-					entity.setExportExcel("Y");
-					permissionRepo.save(entity);
-				}
-
-			} else if (userRequest.getModule() != null && !userRequest.getModule().isEmpty()) {
-				for (ModulePermissionDTO m : userRequest.getModule()) {
-					if ("Y".equalsIgnoreCase(m.getViewPer()) || "Y".equalsIgnoreCase(m.getAddPer())
-							|| "Y".equalsIgnoreCase(m.getEditPer()) || "Y".equalsIgnoreCase(m.getDeletePer())
-							|| "Y".equalsIgnoreCase(m.getApprovePer()) || "Y".equalsIgnoreCase(m.getAdminApprovePer())
-							|| "Y".equalsIgnoreCase(m.getExportExcel())) {
-						PermissionEntity entity = new PermissionEntity();
-						entity.setUserId(uid);
-						entity.setModuleId(m.getModuleId());
-						entity.setAdd(defaultIfNull(m.getAddPer()));
-						entity.setEdit(defaultIfNull(m.getEditPer()));
-						entity.setDelete(defaultIfNull(m.getDeletePer()));
-						entity.setApprove(defaultIfNull(m.getApprovePer()));
-						entity.setAdminApprove(defaultIfNull(m.getAdminApprovePer()));
-						entity.setView(defaultIfNull(m.getViewPer()));
-						entity.setExportExcel(defaultIfNull(m.getExportExcel()));
-						permissionRepo.save(entity);
-					}
-				}
-			}
-		}
 		return ResponseEntity.ok(
 				new ResponseApi<>(true, "Success", isEdit ? "User updated successfully" : "User added successfully"));
+	}
+	
+	/** Single department: prefer departmentId, fall back to first of departmentIds. */
+	private Integer resolveSingleDepartmentId(UserLoginEntity req) {
+		if (req.getDepartmentId() != null && req.getDepartmentId() > 0) {
+			return req.getDepartmentId();
+		}
+		if (req.getDepartmentIds() != null) {
+			return req.getDepartmentIds().stream().filter(Objects::nonNull).filter(id -> id > 0).findFirst()
+					.orElse(null);
+		}
+		return null;
 	}
 
 	private String defaultIfNull(String value) {
 		return (value != null && !value.isEmpty()) ? value : "N";
 	}
-
+	
 	public int createUser(UserLoginEntity info, String password, int loginuserId) {
 		try {
 			UserLoginEntity user = new UserLoginEntity();
@@ -282,12 +279,16 @@ public class UserManagementService {
 						.collect(Collectors.joining(" "));
 			}
 
+			Integer departmentId = resolveSingleDepartmentId(info);
+
 			user.setCompanyId(info.getCompanyId());
 			user.setShiftId(info.getShiftId());
 			user.setFirstName(formattedName);
 			user.setMobileNo(info.getMobileNo());
 			user.setEmail(info.getEmail());
-			user.setPermission(info.getPermission());
+//			// Admin checkbox removed: new users are never "all modules" admins
+//			user.setPermission(info.getPermission() != null && !info.getPermission().isEmpty() ? info.getPermission()
+//					: "N");
 			user.setPassword(commonFunction.cipher(password)); // keep your encryption logic
 			user.setTelephone(info.getTelephone());
 			user.setExpiryDate(info.getExpiryDate());
@@ -300,9 +301,21 @@ public class UserManagementService {
 			user.setPcb(info.getPcb());
 			user.setDesignationId(info.getDesignationId());
 			user.setWeeklyOff(info.getWeeklyOff());
-			user.setDepartmentIdsCsv(toCsv(info.getDepartmentIds()));
-			user.setIsHod("Y".equalsIgnoreCase(info.getIsHod()) ? "Y" : "N");
-			user.setTaskcategoryIds(toCsv(info.getCategoryIds()));
+
+			// single department stored in the same CSV column
+			user.setDepartmentIdsCsv(departmentId != null ? String.valueOf(departmentId) : "");
+
+			// HOD removed
+//			user.setIsHod("N");
+
+			// NEW
+			user.setRoleId(info.getRoleId());
+			user.setServiceId(info.getServiceId());
+			user.setReportingPersonId(info.getReportingPersonId());
+
+			// task categories derived from department + service
+//			user.setTaskcategoryIds(toCsv(resolveCategoryIds(departmentId, info.getServiceId())));
+
 			UserLoginEntity savedUser = loginRepository.save(user);
 			return savedUser.getUserId();
 		} catch (Exception e) {
@@ -312,50 +325,57 @@ public class UserManagementService {
 	}
 
 	// Update User
-	private int updateUser(UserLoginEntity request) throws Exception {
-		UserLoginEntity existing = loginRepository.findById(request.getUserId())
-				.orElseThrow(() -> new RuntimeException("User not found"));
-		existing.setCompanyId(request.getCompanyId());
-		existing.setShiftId(request.getShiftId());
-		existing.setFirstName(request.getFirstName());
-		existing.setMobileNo(request.getMobileNo());
-		existing.setExpiryDate(request.getExpiryDate());
-		existing.setStatus(request.getStatus());
-		existing.setPermission(request.getPermission());
-		existing.setTelephone(request.getTelephone());
-		existing.setDesignationId(request.getDesignationId());
-		existing.setWeeklyOff(request.getWeeklyOff());
-		existing.setDepartmentIdsCsv(toCsv(request.getDepartmentIds()));
-		existing.setIsHod("Y".equalsIgnoreCase(request.getIsHod()) ? "Y" : "N");
-		existing.setTaskcategoryIds(toCsv(request.getCategoryIds()));
-		if (request.getPassword() != null && !request.getPassword().trim().isEmpty()) {
-			String encodedPassword = commonFunction.cipher(request.getPassword());
-			existing.setPassword(encodedPassword);
+		private int updateUser(UserLoginEntity request) throws Exception {
+			UserLoginEntity existing = loginRepository.findById(request.getUserId())
+					.orElseThrow(() -> new RuntimeException("User not found"));
+
+			Integer departmentId = resolveSingleDepartmentId(request);
+
+			existing.setCompanyId(request.getCompanyId());
+			existing.setShiftId(request.getShiftId());
+			existing.setFirstName(request.getFirstName());
+			existing.setMobileNo(request.getMobileNo());
+			existing.setExpiryDate(request.getExpiryDate());
+			existing.setStatus(request.getStatus());
+			existing.setTelephone(request.getTelephone());
+			existing.setDesignationId(request.getDesignationId());
+			existing.setWeeklyOff(request.getWeeklyOff());
+
+			// permission (admin flag) and isHod are intentionally NOT touched here;
+			// the form no longer sends them, so existing values are preserved.
+
+			existing.setDepartmentIdsCsv(departmentId != null ? String.valueOf(departmentId) : "");
+
+			// NEW
+			existing.setRoleId(request.getRoleId());
+			existing.setServiceId(request.getServiceId());
+			existing.setReportingPersonId(request.getReportingPersonId());
+
+//			existing.setTaskcategoryIds(toCsv(resolveCategoryIds(departmentId, request.getServiceId())));
+
+			if (request.getPassword() != null && !request.getPassword().trim().isEmpty()) {
+				String encodedPassword = commonFunction.cipher(request.getPassword());
+				existing.setPassword(encodedPassword);
+			}
+			loginRepository.save(existing);
+			return existing.getUserId();
 		}
-		loginRepository.save(existing);
-		return existing.getUserId();
-	}
 
 	@Transactional
 	public int updateForgotpasswordlink(String username, String password, String linksentdate) throws Exception {
 		Timestamp linkDateTs = linksentdate != null && !linksentdate.isEmpty() ? Timestamp.valueOf(linksentdate) : null;
 		return loginRepository.updateForgotPasswordLink(username, commonFunction.cipher(password), linkDateTs);
 	}
-
+	
+	
 	public UserLoginEntity getUserById(int userId) {
 
 		UserLoginEntity user = loginRepository.getUserById(userId);
 
+		// add mode (userId 0) or unknown user
 		if (user == null) {
-			UserLoginEntity emptyUser = new UserLoginEntity();
-			emptyUser.setModule(getPermissionsByUserId(userId == 0 ? -1 : userId));
-			return emptyUser;
+			return new UserLoginEntity();
 		}
-
-		int effectiveUserId = "N".equalsIgnoreCase(user.getPermission()) ? userId : -1;
-
-		CompletableFuture<List<ModulePermissionDTO>> moduleFuture = CompletableFuture
-				.supplyAsync(() -> getPermissionsByUserId(effectiveUserId), taskExecutor);
 
 		CompletableFuture<List<TransactionEntity>> historyFuture = CompletableFuture
 				.supplyAsync(() -> getTransactionLogs(1, userId), taskExecutor);
@@ -369,19 +389,33 @@ public class UserManagementService {
 		CompletableFuture<List<String>> categoriesFuture = CompletableFuture
 				.supplyAsync(() -> resolveTaskCategories(user), taskExecutor);
 
-		CompletableFuture.allOf(moduleFuture, historyFuture, departmentFuture, designationFuture, categoriesFuture)
-				.join();
+		CompletableFuture.allOf(historyFuture, departmentFuture, designationFuture, categoriesFuture).join();
 
-		user.setModule(moduleFuture.join());
 		user.setTransactionhistory(historyFuture.join());
 
-		user.setDepartmentIds(toIdList(user.getDepartmentIdsCsv()));
+		List<Integer> departmentIds = toIdList(user.getDepartmentIdsCsv());
+		user.setDepartmentIds(departmentIds);
+		user.setDepartmentId(departmentIds.isEmpty() ? null : departmentIds.get(0));
 
 		if (departmentFuture.join() != null)
 			user.setDepartmentName(departmentFuture.join());
 		if (designationFuture.join() != null)
 			user.setDesignationName(designationFuture.join());
 		user.setTaskCategories(categoriesFuture.join());
+
+		// ---------- NEW: role and service names ----------
+		if (user.getRoleId() != null) {
+			roleRepository.findById(user.getRoleId()).map(RoleEntity::getName).ifPresent(user::setRoleName);
+		}
+
+		if (user.getServiceId() != null) {
+			serviceRepository.findById(user.getServiceId()).map(ServiceEntity::getName).ifPresent(user::setServiceName);
+		}
+		
+		if (user.getReportingPersonId() != null) {
+			loginRepository.findById(user.getReportingPersonId()).map(UserLoginEntity::getFirstName)
+					.ifPresent(user::setReportingPersonName);
+		}
 
 		if (user.getCompany() != null) {
 			user.setCompanyName(user.getCompany().getCompanyName());
@@ -426,6 +460,27 @@ public class UserManagementService {
 
 		return taskCategoryRepository.findAllById(categoryIds).stream().map(TaskCategoryEntity::getName)
 				.collect(Collectors.toList());
+	}
+	
+	// designation -> { designation the reporting person must have, service id (0 = any) }
+	private static final Map<Integer, int[]> REPORTING_RULES = Map.of(
+			3, new int[] { 2, 0 },   // Director        -> CGM
+			4, new int[] { 3, 0 },   // Sales TL        -> Director
+			5, new int[] { 4, 1 },   // Sales Exec      -> Sales TL, service Sales
+			6, new int[] { 3, 0 },   // CRM TL          -> Director
+			7, new int[] { 6, 3 },   // CRM Exec        -> CRM TL, service CRM
+			8, new int[] { 3, 0 },   // Accounts TL     -> Director
+			9, new int[] { 8, 2 },   // Accounts Exec   -> Accounts TL, service Accounts
+			10, new int[] { 3, 0 },  // Taxation TL     -> Director
+			11, new int[] { 10, 4 }  // Taxation Exec   -> Taxation TL, service Taxation
+	);
+
+	public List<UserActiveDTO> getReportingPersons(Integer designationId, Integer excludeUserId) {
+		int[] rule = designationId != null ? REPORTING_RULES.get(designationId) : null;
+		if (rule == null) {
+			return new ArrayList<>(); // System Admin / CGM / unknown: no reporting person
+		}
+		return loginRepository.findReportingCandidates(rule[0], rule[1], excludeUserId != null ? excludeUserId : 0);
 	}
 
 }

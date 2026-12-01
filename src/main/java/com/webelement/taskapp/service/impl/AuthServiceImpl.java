@@ -66,9 +66,9 @@ public class AuthServiceImpl implements AuthService {
 		String loginId = request.getUsername() != null ? request.getUsername().trim().toLowerCase() : "";
 		String password = request.getPassword() != null ? request.getPassword() : "";
 
-		if (attemptService.isBlocked(loginId)) {
-			throw ApiException.tooManyRequests("Too many failed attempts. Please try again in 15 minutes.");
-		}
+//		if (attemptService.isBlocked(loginId)) {
+//			throw ApiException.tooManyRequests("Too many failed attempts. Please try again in 15 minutes.");
+//		}
 
 		String iplocal = commonFunction.getLocalIp();
 		String logintype = request.getLogintype();
@@ -94,7 +94,7 @@ public class AuthServiceImpl implements AuthService {
 		String loginTypeNorm = "manager".equals(logintype) ? "manager" : "other";
 		String token = jwtUtil.generateAccessToken(loginId, userId, loginTypeNorm);
 
-		List<ModulePermissionDTO> modules = getModuleListByName(userId, "Y".equals(permission));
+		List<ModulePermissionDTO> modules = getModuleListByName(info.getRoleId(), "Y".equals(permission));
 		UserAccessLogEntity accessLogEntity = accessLogService.saveLogin(userId, info.getFirstName(), httpRequest);
 
 		List<Integer> categoryIds = new ArrayList<>();
@@ -103,9 +103,12 @@ public class AuthServiceImpl implements AuthService {
 					.filter(s -> !s.isEmpty()).map(Integer::parseInt).collect(Collectors.toList());
 		}
 
-		LoginResponse loginResponse = new LoginResponse(token, userId, info.getFirstName(), accessLogEntity.getLogId(),
-				permission, info.getDesignationName(), modules, info.getIsHod(), info.getEmail(), categoryIds);
+//		LoginResponse loginResponse = new LoginResponse(token, userId, info.getFirstName(), accessLogEntity.getLogId(),
+//				permission, info.getDesignationName(), modules, info.getIsHod(), info.getEmail(), categoryIds);
 
+		LoginResponse loginResponse = new LoginResponse(token, userId, info.getFirstName(), accessLogEntity.getLogId(),
+				permission, info.getDesignationName(), modules, info.getEmail(), info.getRoleId());
+		
 		attemptService.succeeded(loginId);
 		return ResponseEntity.ok(new ResponseApi<>(true, "Login successful", loginResponse));
 

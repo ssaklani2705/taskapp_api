@@ -14,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.webelement.taskapp.dto.TaskCategoryDTO;
+import com.webelement.taskapp.dto.UserActiveDTO;
 import com.webelement.taskapp.entity.TaskCategoryEntity;
 
 @Repository
@@ -106,11 +107,11 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
             + "FROM TaskCategoryEntity t " + "LEFT JOIN DepartmentEntity d ON d.departmentId = t.departmentId "
             + "WHERE t.taskcategoryId > 0 "
             + "AND (:statusIndex IS NULL OR :statusIndex = 0 OR t.status = :statusIndex) "
-            + "AND (:departmentId = 0 OR t.departmentId = :departmentId) "
+//            + "AND (:departmentId = 0 OR t.departmentId = :departmentId) "
             + "AND (:serviceId = 0 OR t.serviceId = :serviceId) " + "AND (:search IS NULL OR :search = '' "
             + "OR LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%'))) " + "ORDER BY t.status, t.regdate DESC, t.name")
     Page<TaskCategoryDTO> findTaskCategoryDetails(Pageable pageable, @Param("statusIndex") int statusIndex,
-            @Param("search") String search, @Param("departmentId") int departmentId,  @Param("serviceId") int serviceId);
+            @Param("search") String search, @Param("serviceId") int serviceId);
 
 	@EntityGraph(attributePaths = { "department" })
 	@Query("SELECT tc FROM TaskCategoryEntity tc " + "WHERE tc.status = :status "
@@ -164,4 +165,13 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 
 	@Query("SELECT t.duedatetime FROM TaskCategoryEntity t " + "WHERE t.taskcategoryId = :categoryId")
 	String findDueTimeByCategoryId(@Param("categoryId") Integer categoryId);
+	
+	@Query("SELECT tc.taskcategoryId FROM TaskCategoryEntity tc WHERE tc.status = 1")
+	List<Integer> findAllActiveIds();
+
+	@Query("SELECT tc.taskcategoryId FROM TaskCategoryEntity tc "
+			+ "WHERE tc.status = 1 AND tc.departmentId = :departmentId AND tc.serviceId = :serviceId")
+	List<Integer> findActiveIdsByDepartmentIdAndServiceId(@Param("departmentId") Integer departmentId,
+			@Param("serviceId") Integer serviceId);
+
 }

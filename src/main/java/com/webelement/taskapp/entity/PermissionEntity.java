@@ -64,4 +64,7 @@ public class PermissionEntity {
 
 	@Column(name = "s_exportexcel")
 	private String exportExcel;
+	
+	@Column(name = "i_roleid")
+	private Integer roleId;
 }
