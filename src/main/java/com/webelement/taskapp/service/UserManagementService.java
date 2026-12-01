@@ -78,6 +78,7 @@ public class UserManagementService {
 	
 	private final ClientRepository clientRepository;
 	private final CompanyShiftRepo companyShiftRepository;
+	
 
 	private static String toCsv(List<Integer> ids) {
 		if (ids == null || ids.isEmpty()) {
@@ -482,5 +483,36 @@ public class UserManagementService {
 		}
 		return loginRepository.findReportingCandidates(rule[0], rule[1], excludeUserId != null ? excludeUserId : 0);
 	}
+	
+	
+	
+	public RoleEntity getRoleById(int roleId) {
+
+		RoleEntity user = roleRepository.getRoleById(roleId);
+
+		if (user == null) {
+			RoleEntity emptyUser = new RoleEntity();
+			emptyUser.setModule(getPermissionsByUserId(roleId == 0 ? -1 : roleId));
+			return emptyUser;
+		}
+
+		int effectiveUserId = "N".equalsIgnoreCase(user.getAdmin()) ? roleId : -1;
+
+		CompletableFuture<List<ModulePermissionDTO>> moduleFuture = CompletableFuture
+				.supplyAsync(() -> getPermissionsByUserId(effectiveUserId), taskExecutor);
+
+		CompletableFuture<List<TransactionEntity>> historyFuture = CompletableFuture
+				.supplyAsync(() -> getTransactionLogs(1, roleId), taskExecutor);
+
+
+		CompletableFuture.allOf(moduleFuture, historyFuture)
+				.join();
+
+		user.setModule(moduleFuture.join());
+		user.setTransactionhistory(historyFuture.join());
+
+		return user;
+	}
+
 
 }

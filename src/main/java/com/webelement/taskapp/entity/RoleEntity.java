@@ -14,6 +14,9 @@ import javax.persistence.NamedAttributeNode;
 import javax.persistence.NamedEntityGraph;
 import javax.persistence.OneToMany;
 import javax.persistence.Table;
+import javax.persistence.Transient;
+
+import com.webelement.taskapp.dto.ModulePermissionDTO;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -63,5 +66,10 @@ public class RoleEntity {
     @EqualsAndHashCode.Exclude
     private List<PermissionEntity> permissions = new ArrayList<>();
     
+    @Transient
+	private List<ModulePermissionDTO> module;
+    
+    @Transient
+	private List<TransactionEntity> transactionhistory;
     					
 }

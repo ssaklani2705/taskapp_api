@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.webelement.taskapp.dto.RoleResponse;
 import com.webelement.taskapp.entity.RoleEntity;
+import com.webelement.taskapp.entity.UserLoginEntity;
 
 public interface RoleRepository extends JpaRepository<RoleEntity, Integer> {
 
@@ -35,4 +36,6 @@ Page<RoleEntity> findBasicRoleInfo(Pageable pageable,
                                   @Param("statusIndex") int statusIndex,
                                   @Param("search") String search);
 
+	@Query("SELECT u FROM RoleEntity u WHERE u.roleId = :roleId")
+	RoleEntity getRoleById(@Param("roleId") int roleId);
 }

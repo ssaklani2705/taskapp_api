@@ -19,8 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 import com.webelement.taskapp.common.ResponseApi;
 import com.webelement.taskapp.dto.RoleRequest;
 import com.webelement.taskapp.dto.RoleResponse;
+import com.webelement.taskapp.entity.RoleEntity;
+import com.webelement.taskapp.entity.UserLoginEntity;
 import com.webelement.taskapp.service.CompanyService;
 import com.webelement.taskapp.service.RoleService;
+import com.webelement.taskapp.service.UserManagementService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -31,6 +34,7 @@ import lombok.RequiredArgsConstructor;
 public class RoleController {
 
 	private final RoleService roleService;
+	private final UserManagementService userService;
 
 	@GetMapping("/list")
 	public Map<String, Object> roleList(@RequestParam(defaultValue = "0") int page,
@@ -65,6 +69,17 @@ public class RoleController {
 	public ResponseEntity<ResponseApi<String>> deleteRole(@PathVariable Integer roleId,
 	                                                      @RequestParam(defaultValue = "0") Integer createdBy) {
 	    return roleService.deleteRole(roleId, createdBy);
+	}
+	
+	
+	@GetMapping("/getUserManagementDetails/{roleId}")
+	public ResponseEntity<?> getUserById(@PathVariable int roleId) {
+		RoleEntity user = userService.getRoleById(roleId);
+		if (user != null) {
+			return ResponseEntity.ok(user);
+		} else {
+			return ResponseEntity.notFound().build();
+		}
 	}
 
 }
