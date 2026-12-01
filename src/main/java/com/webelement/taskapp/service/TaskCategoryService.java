@@ -94,7 +94,7 @@ public class TaskCategoryService {
 			entity = taskCategoryRepository.findById(dto.getTaskcategoryId())
 					.orElseThrow(() -> new RuntimeException("Task Category Record not found"));
 
-			entity.setDepartmentId(dto.getDepartmentId());
+//			entity.setDepartmentId(dto.getDepartmentId());
 			entity.setName(name);
 			entity.setUserId(dto.getUserId());
 			entity.setServiceId(dto.getServiceId());
@@ -113,7 +113,7 @@ public class TaskCategoryService {
 
 			entity = new TaskCategoryEntity();
 
-			entity.setDepartmentId(dto.getDepartmentId());
+//			entity.setDepartmentId(dto.getDepartmentId());
 			entity.setServiceId(dto.getServiceId());
 			entity.setCategoryType(type);            // new
 			entity.setName(name);
@@ -159,7 +159,7 @@ public class TaskCategoryService {
 		TaskCategoryDTO dto = new TaskCategoryDTO();
 
 		dto.setTaskcategoryId(entity.getTaskcategoryId());
-		dto.setDepartmentId(entity.getDepartmentId());
+//		dto.setDepartmentId(entity.getDepartmentId());
 		dto.setName(entity.getName());
 		dto.setStatus(entity.getStatus());
 		dto.setUserId(entity.getUserId());
@@ -170,14 +170,14 @@ public class TaskCategoryService {
 		dto.setCategoryType(entity.getCategoryType());		/*
 		 * Get Department Name
 		 */
-		if (entity.getDepartmentId() != null && entity.getDepartmentId() > 0) {
-
-			departmentRepository.findById(entity.getDepartmentId()).ifPresent(department -> {
-
-				dto.setDepartmentName(department.getName());
-
-			});
-		}
+//		if (entity.getDepartmentId() != null && entity.getDepartmentId() > 0) {
+//
+//			departmentRepository.findById(entity.getDepartmentId()).ifPresent(department -> {
+//
+//				dto.setDepartmentName(department.getName());
+//
+//			});
+//		}
 
 		/*
 		 * Transaction History
@@ -192,9 +192,9 @@ public class TaskCategoryService {
 	}
 
 	public Page<TaskCategoryDTO> findTaskCategoryDetails(int page, int size, int statusIndex, String search,
-            int departmentId, int serviceId) {
+             int serviceId) {
         return taskCategoryRepository.findTaskCategoryDetails(PageRequest.of(page, size), statusIndex, search,
-                departmentId, serviceId);
+                serviceId);
     }
 
 	public ResponseEntity<ApiResponse<String>> deleteTaskCategory(Integer taskcategoryId, Integer userId,

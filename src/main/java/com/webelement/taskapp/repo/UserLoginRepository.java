@@ -34,19 +34,6 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 			+ "AND tc.i_status = 1", nativeQuery = true)
 	String findTaskcategoryIdsByClientId(@Param("clientId") Integer clientId);
 
-//	@Query(value = "SELECT GROUP_CONCAT(DISTINCT tc.i_taskcategoryid) "
-//	        + "FROM t_userlogin u "
-//	        + "JOIN t_client c ON c.i_clientid = :clientId "
-//	        + "JOIN t_plan p ON p.i_planid = c.i_planid "
-//	        + "JOIN t_taskcategory tc "
-//	        + "ON FIND_IN_SET(tc.i_serviceid, p.s_serviceids) > 0 "
-//	        + "WHERE u.i_userid = :userId "
-//	        + "AND FIND_IN_SET(tc.i_taskcategoryid, u.s_taskcategoryids) > 0 "
-//	        + "AND tc.i_status = 1",
-//	        nativeQuery = true)
-//	String findTaskcategoryIdsByUserId(
-//	        @Param("userId") Integer userId,
-//	        @Param("clientId") Integer clientId);
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 			+ "tc.taskcategoryId, tc.name, tc.departmentId, d.name, tc.duedatetime) " + "FROM TaskCategoryEntity tc "
@@ -84,15 +71,19 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 
 	@Query("SELECT new com.webelement.taskapp.dto.UserInfo("
 			+ "u.userId, u.firstName, u.email, u.mobileNo, u.status, u.permission, u.departmentIdsCsv, "
-			+ "de.name, u.isHod, u.weeklyOff, c.companyName, c.companyId, cs.shiftName, cs.fromTime, cs.toTime) "
+			+ "de.name, u.isHod, u.weeklyOff, c.companyName, c.companyId, cs.shiftName, cs.fromTime, cs.toTime, "
+			+ "r.name, sv.name) "
 			+ "FROM UserLoginEntity u " + "LEFT JOIN CompanyEntity c ON c.companyId = u.companyId "
-			+ "LEFT JOIN CompanyShiftEntity cs ON cs.shiftId = u.shiftId " // CHANGED
-			+ "LEFT JOIN DesignationEntity de ON de.designationId = u.designationId " + "WHERE u.userId > 0 "
-			+ "AND (:companyId = 0 OR u.companyId = :companyId) " + "AND (:shiftId = 0 OR u.shiftId = :shiftId) " // CHANGED
+			+ "LEFT JOIN CompanyShiftEntity cs ON cs.shiftId = u.shiftId "
+			+ "LEFT JOIN DesignationEntity de ON de.designationId = u.designationId "
+			+ "LEFT JOIN RoleEntity r ON r.roleId = u.roleId "
+			+ "LEFT JOIN ServiceEntity sv ON sv.serviceId = u.serviceId " + "WHERE u.userId > 0 "
+			+ "AND (:companyId = 0 OR u.companyId = :companyId) " + "AND (:shiftId = 0 OR u.shiftId = :shiftId) "
+			+ "AND (:roleId = 0 OR u.roleId = :roleId) "
+			+ "AND (:serviceId = 0 OR u.serviceId = :serviceId) "
 			+ "AND (:statusIndex = 0 OR u.status = :statusIndex) "
 			+ "AND (:departmentId = 0 OR FIND_IN_SET(CAST(:departmentId AS string), u.departmentIdsCsv) > 0) "
 			+ "AND (:designationId = 0 OR u.designationId = :designationId) "
-			+ "AND (:selectedCategoryId = 0 OR FIND_IN_SET(CAST(:selectedCategoryId AS string), u.taskcategoryIds) > 0) "
 			+ "AND (:weeklyOff = 0 OR u.weeklyOff = :weeklyOff) " + "AND (:search IS NULL OR :search = '' "
 			+ "OR LOWER(u.firstName) LIKE LOWER(CONCAT('%', :search, '%')) "
 			+ "OR LOWER(u.mobileNo) LIKE LOWER(CONCAT('%', :search, '%')) "
@@ -103,10 +94,10 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 			+ "ORDER BY u.status, u.regDate DESC, u.firstName")
 	Page<UserInfo> findBasicUserInfo(Pageable pageable, @Param("statusIndex") int statusIndex,
 			@Param("search") String search, @Param("departmentId") int departmentId,
-			@Param("designationId") int designationId, @Param("selectedCategoryId") int selectedCategoryId,
-			@Param("weeklyOff") int weeklyOff, @Param("companyId") Integer companyId,
-			@Param("shiftId") Integer shiftId);
-
+			@Param("designationId") int designationId, @Param("weeklyOff") int weeklyOff,
+			@Param("companyId") Integer companyId, @Param("shiftId") Integer shiftId,
+			@Param("roleId") Integer roleId, @Param("serviceId") Integer serviceId);
+	
 	@Query("SELECT u.userId FROM UserLoginEntity u WHERE u.email = :email")
 	Optional<Integer> findUserIdByEmail(@Param("email") String email); // fetch only userId
 
@@ -142,10 +133,15 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 	int updateForgotPassword(@Param("userId") Integer userId, @Param("password") String password,
 			@Param("linksentdate") Timestamp linksentdate);
 
+//	@Query(value = "SELECT M.i_moduleid, M.s_name, M.i_type, P1.s_add, P1.s_edit, P1.s_delete, P1.s_approve, P1.s_adminapprove, P1.s_view,P1.s_exportexcel  FROM t_module AS M \r\n"
+//			+ "LEFT JOIN (SELECT P.i_moduleid, P.s_view, P.s_add, P.s_edit, P.s_delete, P.s_approve, P.s_adminapprove, P.i_userid,P.s_exportexcel FROM t_permisson AS P \r\n"
+//			+ "WHERE i_userid = :userid ) AS P1 ON (M.i_moduleid = P1.i_moduleid) WHERE M.i_status = 1 ORDER BY M.i_type, M.i_sequence, M.s_name ", nativeQuery = true)
+//	List<Map<String, Object>> getModuleListByName(@Param("userid") int userid);
+	
 	@Query(value = "SELECT M.i_moduleid, M.s_name, M.i_type, P1.s_add, P1.s_edit, P1.s_delete, P1.s_approve, P1.s_adminapprove, P1.s_view,P1.s_exportexcel  FROM t_module AS M \r\n"
 			+ "LEFT JOIN (SELECT P.i_moduleid, P.s_view, P.s_add, P.s_edit, P.s_delete, P.s_approve, P.s_adminapprove, P.i_userid,P.s_exportexcel FROM t_permisson AS P \r\n"
-			+ "WHERE i_userid = :userid ) AS P1 ON (M.i_moduleid = P1.i_moduleid) WHERE M.i_status = 1 ORDER BY M.i_type, M.i_sequence, M.s_name ", nativeQuery = true)
-	List<Map<String, Object>> getModuleListByName(@Param("userid") int userid);
+			+ "WHERE i_roleid = :roleid ) AS P1 ON (M.i_moduleid = P1.i_moduleid) WHERE M.i_status = 1 ORDER BY M.i_type, M.i_sequence, M.s_name ", nativeQuery = true)
+	List<Map<String, Object>> getModuleListByName(@Param("roleid") int roleid);
 
 	@Query(value = "SELECT P1.i_userid AS userId, M.i_moduleid AS moduleId, M.s_name AS name, M.i_type AS type, P1.s_add AS addPer, P1.s_edit AS editPer, P1.s_delete AS deletePer, P1.s_approve AS approvePer, P1.s_adminapprove AS adminApprovePer, P1.s_view AS viewPer,P1.s_exportexcel AS exportExcel FROM t_module M LEFT JOIN (SELECT P.i_moduleid, P.i_userid, P.s_view, P.s_add, P.s_edit, P.s_delete, P.s_approve, P.s_adminapprove,P.s_exportexcel FROM t_permisson P WHERE P.i_userid = :userId) P1 ON M.i_moduleid = P1.i_moduleid WHERE M.i_status = 1 and  M.i_moduleid!=-1 ORDER BY M.i_type, M.i_sequence, M.s_name", nativeQuery = true)
 	List<Object[]> getModulePermissions(@Param("userId") int userId);
@@ -286,15 +282,23 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 	Optional<Integer> findUserIdByEmailAndStatusAndUserId(@Param("email") String email,
 			@Param("userId") Integer userId);
 
+//	@Query(value = "SELECT u.i_userid, u.s_firstname, u.s_email, u.s_mobileno, "
+//			+ "CURRENT_DATE() <= u.d_expirydate AS d_expirydate, " + "u.s_permission, "
+//			+ "u.s_taskcategoryIds AS taskcategoryIds, " + "d.s_name AS designationName, " + "u.s_ishod AS isHod, "
+//			+ "u.s_password AS storedPassword " + "FROM t_userlogin u " + "LEFT JOIN t_designation d "
+//			+ "ON d.i_designationid = u.i_designationid " + "WHERE u.i_status = 1 " + "AND u.s_email = :email ",nativeQuery = true)
+//	List<Map<String, Object>> findActiveLoginByEmail(@Param("email") String email);
 	@Query(value = "SELECT u.i_userid, u.s_firstname, u.s_email, u.s_mobileno, "
-			+ "CURRENT_DATE() <= u.d_expirydate AS d_expirydate, " + "u.s_permission, "
-			+ "u.s_taskcategoryIds AS taskcategoryIds, " + "d.s_name AS designationName, " + "u.s_ishod AS isHod, "
-			+ "u.s_password AS storedPassword " + "FROM t_userlogin u " + "LEFT JOIN t_designation d "
-			+ "ON d.i_designationid = u.i_designationid " + "WHERE u.i_status = 1 " + "AND u.s_email = :email "
-			+ "AND ( " + "(:logintype = 'manager' AND u.i_designationid = 1) " + "OR "
-			+ "(:logintype <> 'manager' AND u.i_designationid <> 1) " + ")", nativeQuery = true)
-	List<Map<String, Object>> findActiveLoginByEmail(@Param("email") String email,
-			@Param("logintype") String logintype);
+			+ "CURRENT_DATE() <= u.d_expirydate AS d_expirydate, "
+			+ "u.i_roleid AS i_roleid, "
+			+ "r.s_admin AS s_permission, "
+			+ "d.s_name AS designationName, "
+			+ "u.s_password AS storedPassword "
+			+ "FROM t_userlogin u "
+			+ "LEFT JOIN t_designation d ON d.i_designationid = u.i_designationid "
+			+ "LEFT JOIN t_role r ON r.i_roleid = u.i_roleid AND r.i_status = 1 "
+			+ "WHERE u.i_status = 1 AND u.s_email = :email", nativeQuery = true)
+	List<Map<String, Object>> findActiveLoginByEmail(@Param("email") String email);
 
 	@Modifying
 	@Transactional
@@ -307,5 +311,14 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 			+ "(:logintype = 'manager' AND u.i_designationid = 1) OR "
 			+ "(:logintype <> 'manager' AND u.i_designationid <> 1) )", nativeQuery = true)
 	List<Map<String, Object>> findActiveEmail(@Param("email") String email);
+	
+	
+	@Query("SELECT new com.webelement.taskapp.dto.UserActiveDTO(u.userId, u.firstName) "
+			+ "FROM UserLoginEntity u WHERE u.status = 1 AND u.designationId = :designationId "
+			+ "AND (:serviceId = 0 OR u.serviceId = :serviceId) "
+			+ "AND (:excludeUserId = 0 OR u.userId <> :excludeUserId) ORDER BY u.firstName ASC")
+	List<UserActiveDTO> findReportingCandidates(@Param("designationId") Integer designationId,
+			@Param("serviceId") Integer serviceId, @Param("excludeUserId") Integer excludeUserId);
+	
 
 }

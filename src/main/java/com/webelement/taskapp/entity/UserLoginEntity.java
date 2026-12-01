@@ -80,10 +80,10 @@ public class UserLoginEntity {
 
 	@Column(name = "s_taskcategoryIds")
 	private String taskcategoryIds;
-	
+
 	@Column(name = "i_companyId")
 	private Integer companyId;
-	
+
 	@Transient
 	private List<Integer> categoryIds;
 
@@ -102,9 +102,9 @@ public class UserLoginEntity {
 	@Transient
 	private List<TransactionEntity> transactionhistory;
 
-	// ---------- Departments (multiple) ----------
+	// ---------- Department (single, stored in the same CSV column) ----------
 
-	/** Stored in DB as comma separated ids, e.g. "1,2,3" */
+	/** Stored in DB as comma separated ids, e.g. "3" (single value now) */
 	@Column(name = "s_departmentids")
 	private String departmentIdsCsv;
 
@@ -112,7 +112,10 @@ public class UserLoginEntity {
 	@Transient
 	private List<Integer> departmentIds;
 
-	/** Comma separated department names for display, e.g. "HR, IT" */
+	/** NEW: single department id used by the form (request and response) */
+	@Transient
+	private Integer departmentId;
+
 	@Transient
 	private String departmentName;
 
@@ -123,30 +126,41 @@ public class UserLoginEntity {
 	private String designationName;
 
 	@Column(name = "s_ishod")
-	private String isHod; // "Y" / "N"
+	private String isHod; // "Y" / "N" (no longer set from the form)
 
 	@Column(name = "i_weekly_off")
-	private Short weeklyOff; // e.g. "1,7"
+	private Short weeklyOff;
 
 	@Transient
 	private List<Integer> weeklyOffIds; // for the edit form
-	
-	
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JsonIgnore
 	@NotFound(action = NotFoundAction.IGNORE)
 	@JoinColumn(name = "i_companyid", insertable = false, updatable = false)
 	private CompanyEntity company;
-	
-	
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JsonIgnore
 	@NotFound(action = NotFoundAction.IGNORE)
 	@JoinColumn(name = "i_shiftid", insertable = false, updatable = false)
 	private CompanyShiftEntity companyShift;
-	
+
 	@Column(name = "i_shiftid")
-	private Integer shiftId;          // NEW
+	private Integer shiftId;
+
+	// ---------- NEW ----------
+	@Column(name = "i_roleid")
+	private Integer roleId;
+
+	@Column(name = "i_serviceid")
+	private Integer serviceId;
+	
+	@Column(name = "i_reportingpersonid")
+	private Integer reportingPersonId;
+
+	@Transient
+	private String reportingPersonName;
 
 	public UserLoginEntity(Integer userId, String firstName, String mobileNo, String email, String password,
 			String telephone, Date expiryDate, String permission, int status, Timestamp regDate, Timestamp modDate,
@@ -169,9 +183,11 @@ public class UserLoginEntity {
 		this.pcbName = pcbName;
 		this.createdBy = createdBy;
 	}
-	
+
 	@Transient private String companyName;
 	@Transient private String shiftName;
 	@Transient private String shiftTime;
+	@Transient private String roleName;
+	@Transient private String serviceName;
 
 }

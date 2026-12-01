@@ -27,9 +27,9 @@ public class TaskCategoryController {
     @GetMapping("/getTaskCategoryDetails")
     public Map<String, Object> findTaskCategoryDetails(@RequestParam int page, @RequestParam int size,
             @RequestParam int statusIndex, @RequestParam(required = false) String search,
-            @RequestParam int departmentId, @RequestParam int serviceId) {
+            @RequestParam int serviceId) {
         Page<TaskCategoryDTO> pageData = taskCategoryService.findTaskCategoryDetails(page, size, statusIndex, search,
-                departmentId, serviceId);
+                serviceId);
         Map<String, Object> response = new HashMap<>();
         response.put("data", pageData.getContent());
         response.put("totalElements", pageData.getTotalElements());

@@ -35,6 +35,7 @@ public class UserManagementController {
 	private final UserManagementService userService;
 	private final UserLoginRepository accessLogRepo;
 
+<<<<<<< HEAD
 	@GetMapping("/getUserManagementDetails")
 	public Map<String, Object> findBasicUserInfo(@RequestParam() int page, @RequestParam() int size,
 			@RequestParam() int statusIndex, @RequestParam() String search, @RequestParam() int departmentId,
@@ -44,6 +45,17 @@ public class UserManagementController {
 
 		Page<UserInfo> userPage = userService.findBasicUserInfo(page, size, statusIndex, search, departmentId,
 				designationId, selectedCategoryId, weeklyOff, companyId, shiftId);
+=======
+	@GetMapping("/get-list")
+	public Map<String, Object> findBasicUserInfo(@RequestParam() int page, @RequestParam() int size,
+			@RequestParam() int statusIndex, @RequestParam() String search, @RequestParam() int departmentId,
+			@RequestParam() int designationId, @RequestParam(defaultValue = "0") int weeklyOff,
+			@RequestParam(defaultValue = "0") Integer companyId, @RequestParam(defaultValue = "0") Integer shiftId,
+			@RequestParam(defaultValue = "0") Integer roleId, @RequestParam(defaultValue = "0") Integer serviceId) {
+
+		Page<UserInfo> userPage = userService.findBasicUserInfo(page, size, statusIndex, search, departmentId,
+				designationId, weeklyOff, companyId, shiftId, roleId, serviceId);
+>>>>>>> 9d324ecd1e12a48a21ccf60a10cc259406b7c7cc
 
 		Map<String, Object> response = new HashMap<>();
 		response.put("data", userPage.getContent());
@@ -83,4 +95,9 @@ public class UserManagementController {
 		return ResponseEntity.ok(accessLogRepo.findAllUsers());
 	}
 
+	 @GetMapping("/reportingPersons")
+	 public ResponseEntity<List<UserActiveDTO>> getReportingPersons(@RequestParam Integer designationId,
+	 		@RequestParam(defaultValue = "0") Integer userId) {
+	 	return ResponseEntity.ok(userService.getReportingPersons(designationId, userId));
+	 }
 }

@@ -525,9 +525,9 @@ public class CommonFunction {
 	public Integer getInt(Object obj) {
 		return obj instanceof Number ? ((Number) obj).intValue() : 0;
 	}
-
+	
 	public UserInfo getUserAccess(String username, String password, String ip, String logintype) {
-		List<Map<String, Object>> results = userLoginRepository.findActiveLoginByEmail(username, logintype);
+		List<Map<String, Object>> results = userLoginRepository.findActiveLoginByEmail(username);
 		if (results.isEmpty()) {
 			return null;
 		}
@@ -542,12 +542,39 @@ public class CommonFunction {
 			userLoginRepository.updatePasswordHash(userId, passwordService.hash(password));
 		}
 
+		// s_permission comes from t_role.s_admin (aliased in the query)
 		UserInfo info = new UserInfo(userId, (String) row.get("s_firstname"), (String) row.get("s_email"),
 				(String) row.get("s_mobileno"), ((Number) row.get("d_expirydate")).intValue(),
-				(String) row.get("s_permission"), (String) row.get("designationName"), (String) row.get("isHod"));
-		info.setTaskcategoryIds((String) row.get("taskcategoryIds"));
+				(String) row.get("s_permission"), (String) row.get("designationName"));
+
+		Object roleIdValue = row.get("i_roleid");
+		info.setRoleId(roleIdValue != null ? ((Number) roleIdValue).intValue() : null);
+
 		return info;
 	}
+
+//	public UserInfo getUserAccess(String username, String password, String ip, String logintype) {
+//		List<Map<String, Object>> results = userLoginRepository.findActiveLoginByEmail(username);
+//		if (results.isEmpty()) {
+//			return null;
+//		}
+//		Map<String, Object> row = results.get(0);
+//		String stored = (String) row.get("storedPassword");
+//		if (!passwordService.matches(password, stored)) {
+//			return null;
+//		}
+//
+//		Integer userId = ((Number) row.get("i_userid")).intValue();
+//		if (!passwordService.isHashed(stored)) { // upgrade on first good login
+//			userLoginRepository.updatePasswordHash(userId, passwordService.hash(password));
+//		}
+//
+//		UserInfo info = new UserInfo(userId, (String) row.get("s_firstname"), (String) row.get("s_email"),
+//				(String) row.get("s_mobileno"), ((Number) row.get("d_expirydate")).intValue(),
+//				(String) row.get("s_permission"), (String) row.get("designationName"), (String) row.get("isHod"));
+//		info.setTaskcategoryIds((String) row.get("taskcategoryIds"));
+//		return info;
+//	}
 
 	public String escapeApostrophes(String input) {
 		if (input == null) {

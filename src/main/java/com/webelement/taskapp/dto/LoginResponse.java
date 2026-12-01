@@ -1,6 +1,7 @@
 package com.webelement.taskapp.dto;
 
 import java.util.List;
+
 import lombok.Data;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -11,7 +12,6 @@ import lombok.ToString;
 @Getter
 @Setter
 @NoArgsConstructor
-
 @ToString
 public class LoginResponse {
 	private String token;
@@ -21,15 +21,12 @@ public class LoginResponse {
 	private int sessionId;
 	private String isAdmin;
 	private String designationName;
-	private String isHod;
 	private List<ModulePermissionDTO> modules;
-	private List<Integer> categoryIds;
 	private String emailId;
+	private Integer roleId;
 
-	// Added category IDs
 	public LoginResponse(String token, int userId, String username, Integer sessionId, String isAdmin,
-			String designationName, List<ModulePermissionDTO> modules, String isHod, String emailId,
-			List<Integer> categoryIds) {
+			String designationName, List<ModulePermissionDTO> modules, String emailId, Integer roleId) {
 		this.token = token;
 		this.userId = userId;
 		this.username = username;
@@ -37,8 +34,7 @@ public class LoginResponse {
 		this.isAdmin = isAdmin;
 		this.designationName = designationName;
 		this.modules = modules;
-		this.isHod = isHod;
 		this.emailId = emailId;
-		this.categoryIds = categoryIds;
+		this.roleId = roleId;
 	}
 }

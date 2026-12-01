@@ -32,13 +32,32 @@ public class UserInfo {
 	private String weeklyOffNames;
 	private String companyName;
 	private Integer companyId;
-	private String shiftName; 
-	// "Morning, Evening"
+	private String shiftName;
 	@JsonFormat(pattern = "HH:mm")
-	private LocalTime fromTime; 
+	private LocalTime fromTime;
 	@JsonFormat(pattern = "HH:mm")
 	private LocalTime toTime;
 
+	private String roleName;
+	private String serviceName;
+
+	// NEW: used by login
+	private Integer roleId;
+
+	// Login constructor (permission comes from t_role.s_admin)
+	public UserInfo(int userId, String firstName, String email, String mobile, int status, String permission,
+			String designationName) {
+		super();
+		this.userId = userId;
+		this.firstName = firstName;
+		this.email = email;
+		this.mobile = mobile;
+		this.status = status;
+		this.permission = permission;
+		this.designationName = designationName;
+	}
+
+	// Older 8-arg constructor (kept in case other code still uses it)
 	public UserInfo(int userId, String firstName, String email, String mobile, int status, String permission,
 			String designationName, String isHod) {
 		super();
@@ -55,7 +74,8 @@ public class UserInfo {
 	// Used by findBasicUserInfo query (last argument is u.weeklyOff, a Short)
 	public UserInfo(int userId, String firstName, String email, String mobile, int status, String permission,
 			String departmentName, String designationName, String isHod, Short weeklyOff, String companyName,
-			Integer companyId, String shiftName, LocalTime fromTime, LocalTime toTime) {
+			Integer companyId, String shiftName, LocalTime fromTime, LocalTime toTime, String roleName,
+			String serviceName) {
 		super();
 		this.userId = userId;
 		this.firstName = firstName;
@@ -72,5 +92,7 @@ public class UserInfo {
 		this.shiftName = shiftName;
 		this.fromTime = fromTime;
 		this.toTime = toTime;
+		this.roleName = roleName;
+		this.serviceName = serviceName;
 	}
 }
