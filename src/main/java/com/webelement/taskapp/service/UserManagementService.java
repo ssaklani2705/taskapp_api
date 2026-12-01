@@ -27,6 +27,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.webelement.taskapp.common.CommonFunction;
 import com.webelement.taskapp.common.ResponseApi;
@@ -269,6 +270,10 @@ public class UserManagementService {
 	}
 	
 	public int createUser(UserLoginEntity info, String password, int loginuserId) {
+		 String greatHr = normalize(info.getGreatHrEmpId());
+		    if (greatHr != null && loginRepository.existsByGreatHrEmpIdIgnoreCase(greatHr)) {
+		        throw new ResponseStatusException(HttpStatus.CONFLICT, "Employee ID (Great HR) already exists");
+		    }
 		try {
 			UserLoginEntity user = new UserLoginEntity();
 			String rawName = info.getFirstName(); // e.g. "SUNIL SAKLANI"
@@ -313,6 +318,9 @@ public class UserManagementService {
 			user.setRoleId(info.getRoleId());
 			user.setServiceId(info.getServiceId());
 			user.setReportingPersonId(info.getReportingPersonId());
+			
+	        user.setGreatHrEmpId(greatHr);   // <-- add here
+
 
 			// task categories derived from department + service
 //			user.setTaskcategoryIds(toCsv(resolveCategoryIds(departmentId, info.getServiceId())));
@@ -329,6 +337,12 @@ public class UserManagementService {
 		private int updateUser(UserLoginEntity request) throws Exception {
 			UserLoginEntity existing = loginRepository.findById(request.getUserId())
 					.orElseThrow(() -> new RuntimeException("User not found"));
+			
+			String greatHr = normalize(request.getGreatHrEmpId());
+		    if (greatHr != null && loginRepository
+		            .existsByGreatHrEmpIdIgnoreCaseAndUserIdNot(greatHr, request.getUserId())) {
+		        throw new ResponseStatusException(HttpStatus.CONFLICT, "Employee ID (Great HR) already exists");
+		    }
 
 			Integer departmentId = resolveSingleDepartmentId(request);
 
@@ -351,6 +365,9 @@ public class UserManagementService {
 			existing.setRoleId(request.getRoleId());
 			existing.setServiceId(request.getServiceId());
 			existing.setReportingPersonId(request.getReportingPersonId());
+			
+		    existing.setGreatHrEmpId(greatHr);   // <-- add here
+
 
 //			existing.setTaskcategoryIds(toCsv(resolveCategoryIds(departmentId, request.getServiceId())));
 
@@ -514,5 +531,8 @@ public class UserManagementService {
 		return user;
 	}
 
+	private String normalize(String s) {
+	    return (s == null || s.trim().isEmpty()) ? null : s.trim();
+	}
 
 }

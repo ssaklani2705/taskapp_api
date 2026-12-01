@@ -91,4 +91,12 @@ public class UserManagementController {
 	 		@RequestParam(defaultValue = "0") Integer userId) {
 	 	return ResponseEntity.ok(userService.getReportingPersons(designationId, userId));
 	 }
+	 
+	 @GetMapping("/admin/user/check-greathr")
+	 public boolean checkGreatHr(@RequestParam String empId, @RequestParam(required = false) Integer userId) {
+	     String v = empId.trim();
+	     return userId == null
+	         ? accessLogRepo.existsByGreatHrEmpIdIgnoreCase(v)
+	         : accessLogRepo.existsByGreatHrEmpIdIgnoreCaseAndUserIdNot(v, userId);
+	 }
 }

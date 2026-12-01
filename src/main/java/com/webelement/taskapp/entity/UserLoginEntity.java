@@ -158,6 +158,11 @@ public class UserLoginEntity {
 	
 	@Column(name = "i_reportingpersonid")
 	private Integer reportingPersonId;
+	
+//	@Column(name = "s_greathr_emp_id", unique = true, length = 50)
+	@Column(name = "s_greathr_emp_id")
+	private String greatHrEmpId;
+	
 
 	@Transient
 	private String reportingPersonName;

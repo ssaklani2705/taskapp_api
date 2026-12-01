@@ -24,6 +24,9 @@ import com.webelement.taskapp.entity.UserLoginEntity;
 
 @Repository
 public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Integer> {
+	
+	boolean existsByGreatHrEmpIdIgnoreCase(String greatHrEmpId);
+	boolean existsByGreatHrEmpIdIgnoreCaseAndUserIdNot(String greatHrEmpId, Integer userId);
 
 	@Query("SELECT u.taskcategoryIds FROM UserLoginEntity u WHERE u.userId = :userId")
 	String findTaskcategoryIdsByUserId(@Param("userId") Integer userId);
