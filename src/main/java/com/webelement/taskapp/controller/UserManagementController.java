@@ -35,17 +35,8 @@ public class UserManagementController {
 	private final UserManagementService userService;
 	private final UserLoginRepository accessLogRepo;
 
-<<<<<<< HEAD
-	@GetMapping("/getUserManagementDetails")
-	public Map<String, Object> findBasicUserInfo(@RequestParam() int page, @RequestParam() int size,
-			@RequestParam() int statusIndex, @RequestParam() String search, @RequestParam() int departmentId,
-			@RequestParam() int designationId, @RequestParam() int selectedCategoryId,
-			@RequestParam(defaultValue = "0") int weeklyOff, @RequestParam(defaultValue = "0") Integer companyId,
-			@RequestParam(defaultValue = "0") Integer shiftId) {
 
-		Page<UserInfo> userPage = userService.findBasicUserInfo(page, size, statusIndex, search, departmentId,
-				designationId, selectedCategoryId, weeklyOff, companyId, shiftId);
-=======
+
 	@GetMapping("/get-list")
 	public Map<String, Object> findBasicUserInfo(@RequestParam() int page, @RequestParam() int size,
 			@RequestParam() int statusIndex, @RequestParam() String search, @RequestParam() int departmentId,
@@ -55,7 +46,7 @@ public class UserManagementController {
 
 		Page<UserInfo> userPage = userService.findBasicUserInfo(page, size, statusIndex, search, departmentId,
 				designationId, weeklyOff, companyId, shiftId, roleId, serviceId);
->>>>>>> 9d324ecd1e12a48a21ccf60a10cc259406b7c7cc
+
 
 		Map<String, Object> response = new HashMap<>();
 		response.put("data", userPage.getContent());

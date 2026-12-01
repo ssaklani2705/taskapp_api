@@ -68,8 +68,8 @@ public class RoleServiceImpl implements RoleService {
 		            .moddate(new Timestamp(System.currentTimeMillis()))
 		            .build());
 
-		    commonFunction.createHistoryAccess(0, commonFunction.resolveClientIp(httpRequest),
-		            commonFunction.getLocalIp(), "Delete Role", 1, roleId, -1);
+		    commonFunction.createHistoryAccess(createdBy, commonFunction.resolveClientIp(httpRequest),
+		            commonFunction.getLocalIp(), "Delete Role", 23, roleId, -1);
 
 		    return ResponseEntity.ok(new ResponseApi<>(true, "Success", "Role deleted successfully"));
 	}
@@ -115,7 +115,7 @@ public class RoleServiceImpl implements RoleService {
 		}
 
 		commonFunction.createHistoryAccess(request.getCreatedBy(), commonFunction.resolveClientIp(httpRequest),
-				commonFunction.getLocalIp(), isEdit ? "Update Role" : "Add Role", 1, saved.getRoleId(), -1);
+				commonFunction.getLocalIp(), isEdit ? "Update Role" : "Add Role", 23, saved.getRoleId(), -1);
 
 		return ResponseEntity.ok(
 				new ResponseApi<>(true, "Success", isEdit ? "Role updated successfully" : "Role added successfully"));

@@ -28,8 +28,6 @@ public class PermissionEntity {
 	@Column(name = "i_userid")
 	private Integer userId;
 	
-	@Column(name = "i_roleid")
-	private Integer roleId;
 
 	@Column(name = "i_moduleid")
 	private Integer moduleId;
