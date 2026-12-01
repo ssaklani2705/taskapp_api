@@ -24,12 +24,12 @@ public class RoleMapper {
 
 	public RoleEntity toEntity(RoleRequest request) {
 		Timestamp now = new Timestamp(System.currentTimeMillis());
-		return RoleEntity.builder().name(formatName(request.getName())).admin(toYesNo(request.getAdmin()))
+		return RoleEntity.builder().name(request.getName()).admin(toYesNo(request.getAdmin()))
 				.status(request.getStatus() != null ? request.getStatus() : 1).regdate(now).moddate(now).build();
 	}
 
 	public RoleEntity updateEntity(RoleEntity existing, RoleRequest request) {
-		return existing.toBuilder().name(formatName(request.getName())).admin(toYesNo(request.getAdmin()))
+		return existing.toBuilder().name(request.getName()).admin(toYesNo(request.getAdmin()))
 				.status(request.getStatus() != null ? request.getStatus() : existing.getStatus())
 				.moddate(new Timestamp(System.currentTimeMillis())).build();
 	}

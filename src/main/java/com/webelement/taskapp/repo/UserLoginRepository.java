@@ -323,5 +323,15 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 	List<UserActiveDTO> findReportingCandidates(@Param("designationId") Integer designationId,
 			@Param("serviceId") Integer serviceId, @Param("excludeUserId") Integer excludeUserId);
 	
+	
+	@Query("SELECT new com.webelement.taskapp.dto.UserActiveDTO(u.userId, u.firstName) " + "FROM UserLoginEntity u "
+			+ "WHERE u.designationId = :designationId " + "AND u.status = 1 " + "ORDER BY u.firstName ASC")
+	List<UserActiveDTO> getUsersByDesignation(@Param("designationId") Integer designationId);
+
+	@Query("SELECT u.userId FROM UserLoginEntity u " + "WHERE LOWER(TRIM(u.email)) = LOWER(TRIM(:email)) "
+			+ "AND u.designationId = :designationId " + "AND u.status = 1")
+	Optional<Integer> findActiveUserIdByEmailAndDesignation(@Param("email") String email,
+			@Param("designationId") Integer designationId);
+	
 
 }

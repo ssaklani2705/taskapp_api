@@ -185,6 +185,7 @@ public class UserManagementService {
 		}).collect(Collectors.toList());
 	}
 
+	private static final List<Integer> NO_SERVICE_DESIGNATION_IDS = List.of(1, 2); // System Admin, CGM
 	public ResponseEntity<?> saveUserDetail(UserLoginEntity userRequest, HttpServletRequest httpRequest)
 			throws Exception {
 		boolean isEdit = userRequest.getUserId() > 0;
@@ -201,9 +202,19 @@ public class UserManagementService {
 		if (userRequest.getRoleId() == null || userRequest.getRoleId() <= 0) {
 			return ResponseEntity.badRequest().body(new ResponseApi<>(false, "Role is required", "Invalid"));
 		}
-		if (userRequest.getServiceId() == null || userRequest.getServiceId() <= 0) {
-			return ResponseEntity.badRequest().body(new ResponseApi<>(false, "Service is required", "Invalid"));
-		}
+//		if (userRequest.getServiceId() == null || userRequest.getServiceId() <= 0) {
+//			return ResponseEntity.badRequest().body(new ResponseApi<>(false, "Service is required", "Invalid"));
+//		}
+		
+		// ---- service: required except for System Admin / CGM (designation 1, 2) ----
+	    boolean serviceNotNeeded = userRequest.getDesignationId() != null
+	            && NO_SERVICE_DESIGNATION_IDS.contains(userRequest.getDesignationId());
+
+	    if (serviceNotNeeded) {
+	        userRequest.setServiceId(null);   // never store a stale service for these designations
+	    } else if (userRequest.getServiceId() == null || userRequest.getServiceId() <= 0) {
+	        return ResponseEntity.badRequest().body(new ResponseApi<>(false, "Service is required", "Invalid"));
+	    }
 		
 		// ---- reporting person ----
 		Integer designation = userRequest.getDesignationId();

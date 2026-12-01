@@ -32,7 +32,7 @@ public interface DesignationRepository extends JpaRepository<DesignationEntity, 
 	Page<DesignationDTO> findDesignationDetails(Pageable pageable, @Param("statusIndex") int statusIndex,
 			@Param("search") String search);
 
-	List<DesignationEntity> findByStatus(Integer status);
+	List<DesignationEntity> findByStatusOrderBySequenceAsc(Integer status);
 
 	boolean existsByNameIgnoreCaseAndStatusNot(String name, Integer status);
 
