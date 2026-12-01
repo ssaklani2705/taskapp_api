@@ -1,23 +1,35 @@
 package com.webelement.taskapp.entity;
 
 import java.sql.Timestamp;
+import java.util.List;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.JoinColumn;
+import javax.persistence.NamedAttributeNode;
+import javax.persistence.NamedEntityGraph;
+import javax.persistence.OneToMany;
 import javax.persistence.Table;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
-@Setter
-@Getter
-@ToString
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder(toBuilder = true)
 @Entity
 @Table(name = "t_role")
 public class RoleEntity {
@@ -41,5 +53,15 @@ public class RoleEntity {
     	
     @Column(name = "ts_moddate")
     private Timestamp moddate;
+    
+    
+    @OneToMany(fetch = FetchType.LAZY)
+    @JoinColumn(name = "i_roleid", referencedColumnName = "i_roleid",
+                insertable = false, updatable = false)
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private List<PermissionEntity> permissions = new ArrayList<>();
+    
     					
 }

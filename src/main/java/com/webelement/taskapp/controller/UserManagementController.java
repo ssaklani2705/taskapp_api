@@ -34,15 +34,16 @@ public class UserManagementController {
 
 	private final UserManagementService userService;
 	private final UserLoginRepository accessLogRepo;
+
 	@GetMapping("/getUserManagementDetails")
 	public Map<String, Object> findBasicUserInfo(@RequestParam() int page, @RequestParam() int size,
 			@RequestParam() int statusIndex, @RequestParam() String search, @RequestParam() int departmentId,
 			@RequestParam() int designationId, @RequestParam() int selectedCategoryId,
-			@RequestParam(defaultValue = "0") int weeklyOff,@RequestParam(defaultValue = "0") Integer companyId,
+			@RequestParam(defaultValue = "0") int weeklyOff, @RequestParam(defaultValue = "0") Integer companyId,
 			@RequestParam(defaultValue = "0") Integer shiftId) {
 
 		Page<UserInfo> userPage = userService.findBasicUserInfo(page, size, statusIndex, search, departmentId,
-				designationId, selectedCategoryId, weeklyOff,companyId,shiftId);
+				designationId, selectedCategoryId, weeklyOff, companyId, shiftId);
 
 		Map<String, Object> response = new HashMap<>();
 		response.put("data", userPage.getContent());
@@ -76,11 +77,10 @@ public class UserManagementController {
 	public ResponseEntity<List<UserActiveDTO>> getActiveUsers() {
 		return ResponseEntity.ok(userService.getActiveUsers());
 	}
-	
-	 @GetMapping("/active_users")
-	    public ResponseEntity<List<UserActiveDTO>> getUsersList() {
-	        return ResponseEntity.ok(accessLogRepo.findAllUsers());
-	    }
-	
+
+	@GetMapping("/active_users")
+	public ResponseEntity<List<UserActiveDTO>> getUsersList() {
+		return ResponseEntity.ok(accessLogRepo.findAllUsers());
+	}
 
 }

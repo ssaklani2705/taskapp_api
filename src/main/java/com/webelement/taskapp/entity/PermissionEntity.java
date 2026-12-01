@@ -4,6 +4,7 @@ import java.sql.Timestamp;
 import javax.persistence.*;
 
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,6 +17,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @Getter
 @Setter
+@Builder
 public class PermissionEntity {
 
 	@Id
@@ -25,6 +27,9 @@ public class PermissionEntity {
 
 	@Column(name = "i_userid")
 	private Integer userId;
+	
+	@Column(name = "i_roleid")
+	private Integer roleId;
 
 	@Column(name = "i_moduleid")
 	private Integer moduleId;

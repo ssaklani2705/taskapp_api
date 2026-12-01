@@ -1,5 +1,7 @@
 package com.webelement.taskapp.repo;
 
+import java.util.List;
+
 import javax.transaction.Transactional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,5 +17,14 @@ public interface PermissionRepo extends JpaRepository<PermissionEntity, Integer>
 	@Modifying
 	@Query("DELETE FROM PermissionEntity p WHERE p.userId = :userId")
 	void deleteByUserId(@Param("userId") Integer userId);
+	
+	
+	@Transactional
+	@Modifying
+	@Query("DELETE FROM PermissionEntity p WHERE p.roleId = :roleId")
+	void deleteByRoleId(@Param("roleId") Integer roleId);
+
+
+	List<PermissionEntity> findByRoleId(Integer roleId);
 
 }
