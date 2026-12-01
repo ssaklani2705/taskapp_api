@@ -21,25 +21,25 @@ import lombok.ToString;
 @Entity
 @Table(name = "t_role")
 public class RoleEntity {
-
+	
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "i_roleid")
     private Integer roleId;
-
+    	
     @Column(name = "s_name")
     private String name;
-
+    	
     @Column(name = "s_admin")
     private String admin;
-
+    	
     @Column(name = "i_status")
     private Integer status;
-
+    	
     @Column(name = "ts_regdate")
     private Timestamp regdate;
-
+    	
     @Column(name = "ts_moddate")
     private Timestamp moddate;
-
+    					
 }
