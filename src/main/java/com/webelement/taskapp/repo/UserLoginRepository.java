@@ -1,6 +1,7 @@
 package com.webelement.taskapp.repo;
 
 import java.sql.Timestamp;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -296,7 +297,7 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 			+ "u.i_roleid AS i_roleid, "
 			+ "r.s_admin AS s_permission, "
 			+ "d.s_name AS designationName, "
-			+ "u.s_password AS storedPassword "
+			+ "u.s_password AS storedPassword,d.i_designationid AS i_designationid "
 			+ "FROM t_userlogin u "
 			+ "LEFT JOIN t_designation d ON d.i_designationid = u.i_designationid "
 			+ "LEFT JOIN t_role r ON r.i_roleid = u.i_roleid AND r.i_status = 1 "
@@ -334,4 +335,9 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 			@Param("designationId") Integer designationId);
 	
 
+	@Query(value = "SELECT i_userid FROM t_userlogin WHERE i_reportingpersonid = :id", nativeQuery = true)
+	List<Integer> findUserIdsByReportingId(@Param("id") Integer id);
+
+	@Query(value = "SELECT i_userid FROM t_userlogin WHERE i_reportingpersonid IN (:ids)", nativeQuery = true)
+	List<Integer> findUserIdsByReportingIds(@Param("ids") Collection<Integer> ids);
 }
