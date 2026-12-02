@@ -25,6 +25,7 @@ public class RoleRequest {
     private String admin;
     private Integer status;
     private Integer createdBy;
+    private Integer sequence;
     private List<ModulePermissionDTO> module;
     private List<TransactionEntity> transactionHistory;
 }

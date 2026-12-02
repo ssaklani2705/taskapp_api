@@ -74,7 +74,7 @@ public class RoleController {
 	}
 	
 	
-	@GetMapping("/getUserManagementDetails/{roleId}")
+	@GetMapping("/role-permission-details/{roleId}")
 	public ResponseEntity<?> getUserById(@PathVariable int roleId) {
 		RoleEntity user = userService.getRoleById(roleId);
 		if (user != null) {

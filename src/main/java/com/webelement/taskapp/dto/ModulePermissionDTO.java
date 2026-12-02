@@ -29,5 +29,6 @@ public class ModulePermissionDTO {
 	private String adminApprovePer;
 	private String viewPer;
 	private String exportExcel;
+	private Integer sequence;
 
 }

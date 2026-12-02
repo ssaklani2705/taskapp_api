@@ -24,12 +24,16 @@ public class RoleMapper {
 
 	public RoleEntity toEntity(RoleRequest request) {
 		Timestamp now = new Timestamp(System.currentTimeMillis());
-		return RoleEntity.builder().name(request.getName()).admin(toYesNo(request.getAdmin()))
+		return RoleEntity.builder().name(request.getName())
+				.sequence(request.getSequence())
+				.admin(toYesNo(request.getAdmin()))
 				.status(request.getStatus() != null ? request.getStatus() : 1).regdate(now).moddate(now).build();
 	}
 
 	public RoleEntity updateEntity(RoleEntity existing, RoleRequest request) {
-		return existing.toBuilder().name(request.getName()).admin(toYesNo(request.getAdmin()))
+		return existing.toBuilder().name(request.getName())
+				.sequence(request.getSequence())
+				.admin(toYesNo(request.getAdmin()))
 				.status(request.getStatus() != null ? request.getStatus() : existing.getStatus())
 				.moddate(new Timestamp(System.currentTimeMillis())).build();
 	}
@@ -62,14 +66,16 @@ public class RoleMapper {
 	}
 
 	public RoleRequest toRequest(RoleEntity e) {
-		return RoleRequest.builder().roleId(e.getRoleId()).name(e.getName()).admin(e.getAdmin()).status(e.getStatus())
+		return RoleRequest.builder().roleId(e.getRoleId()).sequence(e.getSequence()).name(e.getName()).admin(e.getAdmin()).status(e.getStatus())
 				.build();
 	}
 
 	public RoleRequest toRequestWithModules(RoleEntity e) {
 		  List<TransactionEntity> history =
 		            commonFunction.getTransactionLogs(23, e.getRoleId());
-		return RoleRequest.builder().roleId(e.getRoleId()).name(e.getName()).admin(e.getAdmin()).status(e.getStatus())
+		return RoleRequest.builder().roleId(e.getRoleId()).name(e.getName())
+				.sequence(e.getSequence())
+				.admin(e.getAdmin()).status(e.getStatus())
 				.module(e.getPermissions().stream().map(this::toModuleDto).collect(Collectors.toList())).transactionHistory(history).build();
 	}
 

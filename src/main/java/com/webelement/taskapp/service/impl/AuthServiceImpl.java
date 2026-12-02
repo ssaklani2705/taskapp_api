@@ -1,4 +1,5 @@
 package com.webelement.taskapp.service.impl;
+
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -35,7 +36,6 @@ import com.webelement.taskapp.service.MailService;
 import com.webelement.taskapp.service.UserAccessLogService;
 
 import lombok.RequiredArgsConstructor;
-
 
 @Service
 @RequiredArgsConstructor
@@ -108,7 +108,7 @@ public class AuthServiceImpl implements AuthService {
 
 		LoginResponse loginResponse = new LoginResponse(token, userId, info.getFirstName(), accessLogEntity.getLogId(),
 				permission, info.getDesignationName(), modules, info.getEmail(), info.getRoleId());
-		
+
 		attemptService.succeeded(loginId);
 		return ResponseEntity.ok(new ResponseApi<>(true, "Login successful", loginResponse));
 
@@ -138,7 +138,8 @@ public class AuthServiceImpl implements AuthService {
 	}
 
 	@Override
-	public ResponseEntity<ResponseApi<String>> forgotpassword(String emailId, String userId, String password,String isManager) throws Exception {
+	public ResponseEntity<ResponseApi<String>> forgotpassword(String emailId, String userId, String password,
+			String isManager) throws Exception {
 		String decodedEmail = commonFunction.decipher(emailId).trim();
 		String decodedUserId = commonFunction.decipher(userId).trim();
 		String encodedPassword = commonFunction.cipher(password);
@@ -170,7 +171,8 @@ public class AuthServiceImpl implements AuthService {
 				throw new ResourceNotFoundException("Invalid user details.");
 			}
 		} else {
-			String message = "URL is no longer valid or has expired. " + "Please go to the Login Page, enter your email ID, and use the Forgot Password link again.";
+			String message = "URL is no longer valid or has expired. "
+					+ "Please go to the Login Page, enter your email ID, and use the Forgot Password link again.";
 			throw ApiException.badRequest(message);
 		}
 
@@ -180,26 +182,29 @@ public class AuthServiceImpl implements AuthService {
 	public List<ModulePermissionDTO> getModuleListByName(int userId, boolean isFullList) {
 		List<Map<String, Object>> rows = userLoginRepository.getModuleListByName(userId);
 		List<ModulePermissionDTO> list = new ArrayList<>();
+
 		for (Map<String, Object> row : rows) {
-			ModulePermissionDTO dto = new ModulePermissionDTO(userId, helper.getInt(row.get("i_moduleid")),
-					helper.getString(row.get("s_name")), helper.getInt(row.get("i_type")), helper.getString(row.get("s_add")),
-					helper.getString(row.get("s_edit")), helper.getString(row.get("s_delete")), helper.getString(row.get("s_approve")),
-					helper.getString(row.get("s_adminapprove")), helper.getString(row.get("s_view")),
-					helper.getString(row.get("s_exportexcel")));
+			ModulePermissionDTO.ModulePermissionDTOBuilder builder = ModulePermissionDTO.builder().userId(userId)
+					.moduleId(helper.getInt(row.get("i_moduleid"))).name(helper.getString(row.get("s_name")))
+					.type(helper.getInt(row.get("i_type"))).sequence(helper.getInt(row.get("i_sequence")));
+
 			if (isFullList) {
-				dto.setAddPer("Y");
-				dto.setEditPer("Y");
-				dto.setDeletePer("Y");
-				dto.setApprovePer("Y");
-				dto.setAdminApprovePer("Y");
-				dto.setViewPer("Y");
-				dto.setExportExcel("Y");
+				ModulePermissionDTO dto = builder.addPer("Y").editPer("Y").deletePer("Y").approvePer("Y")
+						.adminApprovePer("Y").viewPer("Y").exportExcel("Y").build();
 				list.add(dto); // always include in full list
-			} else if (helper.anyPermissionGranted(dto)) {
-				list.add(dto);
+			} else {
+				ModulePermissionDTO dto = builder.addPer(helper.getString(row.get("s_add")))
+						.editPer(helper.getString(row.get("s_edit"))).deletePer(helper.getString(row.get("s_delete")))
+						.approvePer(helper.getString(row.get("s_approve")))
+						.adminApprovePer(helper.getString(row.get("s_adminapprove")))
+						.viewPer(helper.getString(row.get("s_view")))
+						.exportExcel(helper.getString(row.get("s_exportexcel"))).build();
+				if (helper.anyPermissionGranted(dto)) {
+					list.add(dto);
+				}
 			}
 		}
-		return list; // Return actual list
+		return list;
 
 	}
 
@@ -242,8 +247,8 @@ public class AuthServiceImpl implements AuthService {
 
 	}
 
-	public int sendUserCreationEmail(UserLoginEntity userRequest, String password, int uid, String ip,
-			String isManager) throws Exception {
+	public int sendUserCreationEmail(UserLoginEntity userRequest, String password, int uid, String ip, String isManager)
+			throws Exception {
 		String usernameN = userRequest.getEmail();
 		int ccv = 0;
 		if (usernameN != null && !usernameN.isEmpty()) {
@@ -268,11 +273,11 @@ public class AuthServiceImpl implements AuthService {
 				String linksentdate = commonFunction.getDateAfter(commonFunction.currDate1(), 4, 24,
 						"yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm:ss");
 				updateForgotpasswordlink(userRequest.getEmail(), "", linksentdate);
-				helper.createMailLog(2, userRequest.getFirstName(), usernameN, "", "", "", subject, filePath + "/" + fname, ip,
-						iplocal, 1);
+				helper.createMailLog(2, userRequest.getFirstName(), usernameN, "", "", "", subject,
+						filePath + "/" + fname, ip, iplocal, 1);
 			} else {
-				helper.createMailLog(2, userRequest.getFirstName(), usernameN, "", "", "", subject, filePath + "/" + fname, ip,
-						iplocal, 2);
+				helper.createMailLog(2, userRequest.getFirstName(), usernameN, "", "", "", subject,
+						filePath + "/" + fname, ip, iplocal, 2);
 			}
 		}
 		return ccv;

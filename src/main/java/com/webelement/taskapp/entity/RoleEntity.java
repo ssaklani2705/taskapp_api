@@ -71,5 +71,8 @@ public class RoleEntity {
     
     @Transient
 	private List<TransactionEntity> transactionhistory;
+    
+    @Column(name = "i_sequence")
+    private Integer sequence;
     					
 }

@@ -17,7 +17,7 @@ import com.webelement.taskapp.service.ReimbursementService;
 @RequestMapping("/admin/reimbursement")
 public class ReimbursementController {
 
-	@Autowired
+	
 	private ReimbursementService reimbursementService;
 
 	// Add / Edit (multipart: fields + file)

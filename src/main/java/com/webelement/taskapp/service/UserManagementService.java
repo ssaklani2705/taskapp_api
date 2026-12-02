@@ -167,22 +167,36 @@ public class UserManagementService {
 	}
 
 	public List<ModulePermissionDTO> getPermissionsByUserId(int userId) {
-		List<Object[]> results = loginRepository.getModulePermissions(userId);
-		return results.stream().map(obj -> {
-			ModulePermissionDTO dto = new ModulePermissionDTO();
-			dto.setUserId(obj[0] != null ? ((Number) obj[0]).intValue() : null);
-			dto.setModuleId(obj[1] != null ? ((Number) obj[1]).intValue() : null);
-			dto.setName(obj[2] != null ? obj[2].toString() : null);
-			dto.setType(obj[3] != null ? ((Number) obj[3]).intValue() : null);
-			dto.setAddPer(obj[4] != null ? obj[4].toString() : null);
-			dto.setEditPer(obj[5] != null ? obj[5].toString() : null);
-			dto.setDeletePer(obj[6] != null ? obj[6].toString() : null);
-			dto.setApprovePer(obj[7] != null ? obj[7].toString() : null);
-			dto.setAdminApprovePer(obj[8] != null ? obj[8].toString() : null);
-			dto.setViewPer(obj[9] != null ? obj[9].toString() : null);
-			dto.setExportExcel(obj[10] != null ? obj[10].toString() : null);
-			return dto;
-		}).collect(Collectors.toList());
+	    List<Object[]> results = loginRepository.getModulePermissions(userId);
+
+	    return results.stream()
+	            .map(obj -> ModulePermissionDTO.builder()
+	                    .userId(toInt(obj, 0))
+	                    .moduleId(toInt(obj, 1))
+	                    .name(toStr(obj, 2))
+	                    .type(toInt(obj, 3))
+	                    .addPer(toStr(obj, 4))
+	                    .editPer(toStr(obj, 5))
+	                    .deletePer(toStr(obj, 6))
+	                    .approvePer(toStr(obj, 7))
+	                    .adminApprovePer(toStr(obj, 8))
+	                    .viewPer(toStr(obj, 9))
+	                    .exportExcel(toStr(obj, 10))
+	                    .sequence(toInt(obj, 11))
+	                    .build())
+	            .sorted(Comparator
+	                    .comparing(ModulePermissionDTO::getType, Comparator.nullsLast(Comparator.naturalOrder()))
+	                    .thenComparing(ModulePermissionDTO::getSequence, Comparator.nullsLast(Comparator.naturalOrder()))
+	                    .thenComparing(ModulePermissionDTO::getName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+	            .collect(Collectors.toList());
+	}
+
+	private static Integer toInt(Object[] row, int index) {
+	    return row.length > index && row[index] != null ? ((Number) row[index]).intValue() : null;
+	}
+
+	private static String toStr(Object[] row, int index) {
+		return row.length > index && row[index] != null ? row[index].toString() : null;
 	}
 
 	private static final List<Integer> NO_SERVICE_DESIGNATION_IDS = List.of(1, 2); // System Admin, CGM

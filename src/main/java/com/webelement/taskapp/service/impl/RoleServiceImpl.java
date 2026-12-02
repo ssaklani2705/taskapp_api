@@ -56,9 +56,6 @@ public class RoleServiceImpl implements RoleService {
 
 	@Override
 	public ResponseEntity<ResponseApi<String>> deleteRole(Integer roleId, Integer createdBy) {
-
-		System.err.println("roleId => " + roleId + "" + "createdBy " + createdBy);
-
 		RoleEntity role = roleRepository.findById(roleId)
 				.filter(r -> !Integer.valueOf(3).equals(r.getStatus()))
 				.orElseThrow(() -> ApiException.notFound("Role not found"));
@@ -89,8 +86,7 @@ public class RoleServiceImpl implements RoleService {
 		int excludeId = isEdit ? request.getRoleId() : 0;
 
 		if (roleRepository.existsByNameIgnoreCaseAndRoleIdNotAndStatusNot(request.getName().trim(), excludeId, 3)) {
-			throw ApiException.conflictedException(
-					isEdit ? "Role name already used by another role" : "Role already exists");
+			throw ApiException.conflictedException("Role already exists");
 		}
 
 		RoleEntity role;
