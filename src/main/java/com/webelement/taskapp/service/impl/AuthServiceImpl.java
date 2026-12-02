@@ -3,9 +3,11 @@ package com.webelement.taskapp.service.impl;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import javax.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,6 +22,7 @@ import com.webelement.taskapp.common.ResponseApi;
 import com.webelement.taskapp.dto.LoginRequest;
 import com.webelement.taskapp.dto.LoginResponse;
 import com.webelement.taskapp.dto.ModulePermissionDTO;
+import com.webelement.taskapp.dto.SubordinateIds;
 import com.webelement.taskapp.dto.UserInfo;
 
 import com.webelement.taskapp.entity.SmtpEntity;
@@ -102,16 +105,47 @@ public class AuthServiceImpl implements AuthService {
 			categoryIds = Arrays.stream(info.getTaskcategoryIds().split(",")).map(String::trim)
 					.filter(s -> !s.isEmpty()).map(Integer::parseInt).collect(Collectors.toList());
 		}
-
 //		LoginResponse loginResponse = new LoginResponse(token, userId, info.getFirstName(), accessLogEntity.getLogId(),
 //				permission, info.getDesignationName(), modules, info.getIsHod(), info.getEmail(), categoryIds);
-
 		LoginResponse loginResponse = new LoginResponse(token, userId, info.getFirstName(), accessLogEntity.getLogId(),
 				permission, info.getDesignationName(), modules, info.getEmail(), info.getRoleId());
-
+		loginResponse.setSubordinates(getSubordinateIds(userId, info.getDesignationId()));
 		attemptService.succeeded(loginId);
 		return ResponseEntity.ok(new ResponseApi<>(true, "Login successful", loginResponse));
 
+	}
+	
+	private static final Set<Integer> ADMIN_LEVEL_DESIGNATIONS = Set.of(1, 2);
+	private static final Set<Integer> DIRECTOR_DESIGNATIONS = Set.of(3);
+	private static final Set<Integer> TL_DESIGNATIONS = Set.of(4, 6, 8, 10);
+
+	private SubordinateIds getSubordinateIds(int userId, Integer designationId) {
+		SubordinateIds s = new SubordinateIds();
+		if (designationId == null) {
+			return s;
+		}
+
+		if (ADMIN_LEVEL_DESIGNATIONS.contains(designationId)) {
+			// CGM / Admin: directors -> team leaders -> employees
+			s.setDids(userLoginRepository.findUserIdsByReportingId(userId));
+			s.setTlids(childrenOf(s.getDids()));
+			s.setEids(childrenOf(s.getTlids()));
+		} else if (DIRECTOR_DESIGNATIONS.contains(designationId)) {
+			// Director: team leaders -> employees
+			s.setTlids(userLoginRepository.findUserIdsByReportingId(userId));
+			s.setEids(childrenOf(s.getTlids()));
+		} else if (TL_DESIGNATIONS.contains(designationId)) {
+			// TL: employees
+			s.setEids(userLoginRepository.findUserIdsByReportingId(userId));
+		}
+		return s;
+	}
+
+	private List<Integer> childrenOf(Collection<Integer> parentIds) {
+		if (parentIds == null || parentIds.isEmpty()) {
+			return new ArrayList<>(); // an empty IN () list would fail
+		}
+		return userLoginRepository.findUserIdsByReportingIds(parentIds);
 	}
 
 	@Override

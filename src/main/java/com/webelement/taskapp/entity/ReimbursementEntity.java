@@ -12,6 +12,7 @@ import javax.persistence.Id;
 import javax.persistence.Table;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
+import javax.persistence.Transient;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 
@@ -61,5 +62,8 @@ public class ReimbursementEntity {
 
 	@Column(name = "ts_moddate")
 	private Timestamp moddate;
+	
+	@Transient
+	private String addedByName;
 
 }

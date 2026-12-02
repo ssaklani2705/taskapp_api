@@ -545,7 +545,7 @@ public class CommonFunction {
 		// s_permission comes from t_role.s_admin (aliased in the query)
 		UserInfo info = new UserInfo(userId, (String) row.get("s_firstname"), (String) row.get("s_email"),
 				(String) row.get("s_mobileno"), ((Number) row.get("d_expirydate")).intValue(),
-				(String) row.get("s_permission"), (String) row.get("designationName"));
+				(String) row.get("s_permission"), (String) row.get("designationName"),((Number) row.get("i_designationid")).intValue());
 
 		Object roleIdValue = row.get("i_roleid");
 		info.setRoleId(roleIdValue != null ? ((Number) roleIdValue).intValue() : null);

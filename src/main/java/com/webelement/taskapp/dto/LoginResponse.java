@@ -24,6 +24,7 @@ public class LoginResponse {
 	private List<ModulePermissionDTO> modules;
 	private String emailId;
 	private Integer roleId;
+	private SubordinateIds subordinates = new SubordinateIds();
 
 	public LoginResponse(String token, int userId, String username, Integer sessionId, String isAdmin,
 			String designationName, List<ModulePermissionDTO> modules, String emailId, Integer roleId) {
