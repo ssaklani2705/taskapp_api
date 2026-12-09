@@ -80,24 +80,6 @@ public class ClientEntity {
 	@Column(name = "d_outstanding")
 	private Double outstanding;
 
-//	@Column(name = "s_name1")
-//	private String name1;
-//
-//	@Column(name = "s_emailid1")
-//	private String emailId1;
-//
-//	@Column(name = "s_name2")
-//	private String name2;
-//
-//	@Column(name = "s_emailid2")
-//	private String emailId2;
-//
-//	@Column(name = "s_name3")
-//	private String name3;
-//
-//	@Column(name = "s_emailid3")
-//	private String emailId3;
-//
 	@Column(name = "i_managerid")
 	private Integer managerId;
 
@@ -398,6 +380,12 @@ public class ClientEntity {
 
 	@Column(name = "s_email19")
 	private String contactEmail19;
+
+	@Column(name = "i_crmflag")
+	private Short crmFlag;
+
+	@Column(name = "i_accountsflag")
+	private Short accountsFlag;
 
 	// Transient fields for Excel
 	@Transient

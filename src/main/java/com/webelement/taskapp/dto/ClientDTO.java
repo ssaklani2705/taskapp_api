@@ -42,15 +42,6 @@ public class ClientDTO {
 	private Double monthlyCharge;
 	private Double outstanding;
 
-//	private String name1;
-//	private String emailId1;
-//
-//	private String name2;
-//	private String emailId2;
-//
-//	private String name3;
-//	private String emailId3;
-
 	private Integer userId;
 
 	@JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
@@ -82,6 +73,9 @@ public class ClientDTO {
 
 	private String registrationNo;
 	private Integer noOfMembers;
+	
+	private Short crmFlag;
+	private Short accountsFlag;
 
 	private Integer crmTl;
 	private Integer crmExecutive;
@@ -206,6 +200,9 @@ public class ClientDTO {
 	private String crmExecutiveName;
 	private String accTlName;
 	private String accExecutiveName;
+	
+	private String teamType;
+	private Integer assignedUserId;
 
 	private List<TransactionEntity> transactionHistory;
 
@@ -215,7 +212,7 @@ public class ClientDTO {
 			String contactName, String contactEmail, String contactMobile, String emails, LocalDate startDate,
 			Double monthlyCharge, Double outstanding, Integer userId, Date regdate, Date moddate, Short taxFlag,
 			String location, Integer planId, String planName, String tan, LocalDate lastElection, LocalDate coopDate,
-			LocalDate nextElectionDue, LocalDate societyDate, String registrationNo, Integer noOfMembers, Integer crmTl,
+			LocalDate nextElectionDue, LocalDate societyDate, String registrationNo, Integer noOfMembers, Short crmFlag, Short accountsFlag, Integer crmTl,
 			Integer crmExecutive, Integer accTl, Integer accExecutive, String contactName1, String contactFlat1,
 			String contactMobile1, String contactEmail1, String contactName2, String contactFlat2,
 			String contactMobile2, String contactEmail2, String contactName3, String contactFlat3,
@@ -280,6 +277,8 @@ public class ClientDTO {
 		this.registrationNo = registrationNo;
 		this.noOfMembers = noOfMembers;
 
+		this.crmFlag = crmFlag;
+		this.accountsFlag = accountsFlag;
 		this.crmTl = crmTl;
 		this.crmExecutive = crmExecutive;
 		this.accTl = accTl;
@@ -407,7 +406,7 @@ public class ClientDTO {
 			String contactName, String contactEmail, String contactMobile, String emails, LocalDate startDate,
 			Double monthlyCharge, Double outstanding, Integer userId, Date regdate, Date moddate, Short taxFlag,
 			String location, Integer planId, String planName, String tan, LocalDate lastElection, LocalDate coopDate,
-			LocalDate nextElectionDue, LocalDate societyDate, String registrationNo, Integer noOfMembers, Integer crmTl,
+			LocalDate nextElectionDue, LocalDate societyDate, String registrationNo, Integer noOfMembers, Short crmFlag, Short accountsFlag, Integer crmTl,
 			Integer crmExecutive, Integer accTl, Integer accExecutive, String contactName1, String contactFlat1,
 			String contactMobile1, String contactEmail1, String contactName2, String contactFlat2,
 			String contactMobile2, String contactEmail2, String contactName3, String contactFlat3,
@@ -473,6 +472,8 @@ public class ClientDTO {
 		this.registrationNo = registrationNo;
 		this.noOfMembers = noOfMembers;
 
+		this.crmFlag = crmFlag;
+		this.accountsFlag = accountsFlag;
 		this.crmTl = crmTl;
 		this.crmExecutive = crmExecutive;
 		this.accTl = accTl;

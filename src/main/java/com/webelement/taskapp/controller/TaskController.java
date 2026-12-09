@@ -6,7 +6,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
-import javax.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.webelement.taskapp.common.ResponseApi;
 import com.webelement.taskapp.dto.ApiResponse;
 import com.webelement.taskapp.dto.DepartmentFilterProjection;
+import com.webelement.taskapp.dto.TaskCategoryDTO;
 import com.webelement.taskapp.dto.TaskDetailsDTO;
 import com.webelement.taskapp.dto.TaskEditDTO;
 import com.webelement.taskapp.dto.TaskRatingSummaryProjection;
@@ -30,12 +30,12 @@ import com.webelement.taskapp.dto.UserActiveDTO;
 import com.webelement.taskapp.entity.ClientEntity;
 import com.webelement.taskapp.entity.PlanEntity;
 import com.webelement.taskapp.entity.TaskEntity;
+import com.webelement.taskapp.entity.UserLoginEntity;
 import com.webelement.taskapp.repo.ClientRepository;
 import com.webelement.taskapp.repo.PlanRepo;
 import com.webelement.taskapp.repo.TaskCategoryRepository;
 import com.webelement.taskapp.repo.UserLoginRepository;
 import com.webelement.taskapp.service.TaskService;
-import com.webelement.taskapp.service.impl.TaskServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -51,37 +51,38 @@ public class TaskController {
 	private final TaskCategoryRepository taskCategoryRepository;
 	private final UserLoginRepository userLoginRepository;
 	private static final Logger logger = LoggerFactory.getLogger(TaskController.class);
-	
+
 	@GetMapping("/rating-summary")
-    public Page<TaskRatingSummaryProjection> getTaskRatingSummary(
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
-            @RequestParam(required = false) String username,
-            @RequestParam(required = false) List<Integer> departmentIds, @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        return taskService.getTaskRatingSummary(fromDate, toDate, username, departmentIds, page, size);
-    }
-	
+	public Page<TaskRatingSummaryProjection> getTaskRatingSummary(
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+			@RequestParam(required = false) String username,
+			@RequestParam(required = false) List<Integer> departmentIds, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "10") int size) {
+		return taskService.getTaskRatingSummary(fromDate, toDate, username, departmentIds, page, size);
+	}
+
 	@GetMapping("/rating-summary/departments")
-    public List<DepartmentFilterProjection> getRatingReportDepartments(
-            @RequestParam(required = false) String username) {
-        return taskService.getRatingReportDepartments(username);
-    }
+	public List<DepartmentFilterProjection> getRatingReportDepartments(
+			@RequestParam(required = false) String username) {
+		return taskService.getRatingReportDepartments(username);
+	}
 
 	@PutMapping("/updateAssignedUser")
 	public ResponseEntity<ApiResponse<?>> updateTaskAssignedUser(@RequestBody UpdateTaskAssignedUserDTO request) {
 		return taskService.updateTaskAssignedUser(request.getTaskId(), request.getAssignedTo(), request.getUserId(),
-				request.getRemarks(), request.getDate(), request.getEndDate(),request.getBuddyId());
+				request.getRemarks(), request.getDate(), request.getEndDate(), request.getBuddyId());
 	}
 
 	@PutMapping("/updateTaskBuddy")
 	public ResponseEntity<ApiResponse<?>> updateTaskBuddy(@RequestBody UpdateTaskBuddyDTO request) {
-	    return taskService.updateTaskBuddy(request.getTaskId(), request.getBuddyId(), request.getUserId(),
-	            request.getRemarks(), request.getStartDate(), request.getEndDate());
+		return taskService.updateTaskBuddy(request.getTaskId(), request.getBuddyId(), request.getUserId(),
+				request.getRemarks(), request.getStartDate(), request.getEndDate());
 	}
-	
+
 	@PostMapping("/deleteTask")
-	public ResponseEntity<ResponseApi<String>> deleteTask(@RequestParam int taskId, @RequestParam int createdBy) throws Exception {
+	public ResponseEntity<ResponseApi<String>> deleteTask(@RequestParam int taskId, @RequestParam int createdBy)
+			throws Exception {
 
 		return taskService.deleteTask(taskId, createdBy);
 	}
@@ -133,11 +134,10 @@ public class TaskController {
 			@RequestParam(required = false, defaultValue = "-1") String taskStatusIds,
 			@RequestParam(required = false) String loginType,
 			@RequestParam(required = false, defaultValue = "") String dashboardFilter,
-			@RequestParam(required = false) String isHod,@RequestParam(required = true) Integer taskId,
+			@RequestParam(required = false) String isHod, @RequestParam(required = true) Integer taskId,
 			@RequestParam(defaultValue = "0") Integer assignedToMe,
 			@RequestParam(defaultValue = "0") Integer assignedByMe) {
-		
-			
+
 //			System.err.println("[ "+ statusIndex +" ]");
 		boolean ignoreTaskStatusFilter = false;
 		LinkedHashSet<Short> taskStatusSet = new LinkedHashSet<>();
@@ -148,82 +148,84 @@ public class TaskController {
 
 		Page<TaskDetailsDTO> pageData = taskService.findTaskDetails(page, size, statusIndex, search, clientId,
 				taskCategoryId, assignedTo, priority, fromDate, toDate, isAdmin, userId, taskStatusSet, loginType,
-				dashboardFilter, isHod, ignoreTaskStatusFilter,taskId,assignedToMe,assignedByMe);
+				dashboardFilter, isHod, ignoreTaskStatusFilter, taskId, assignedToMe, assignedByMe);
 		Map<String, Object> response = new HashMap<>();
 		response.put("data", pageData.getContent());
 		response.put("totalElements", pageData.getTotalElements());
 		return response;
 	}
-	
-//	@Autowired private ClientRepository clientRepository;
-	@Autowired private PlanRepo planRepository;   // JpaRepository<PlanEntity, Integer>
 
-	private static final int HIDE_FROM_MANAGER_TYPE = 1;   // i_type value hidden from managers
+	// service of the logged-in user; 0 when the user has none (System Admin, CGM)
+	private int findUserServiceId(Integer userId) {
+		return userLoginRepository.findById(userId).map(UserLoginEntity::getServiceId).filter(id -> id > 0).orElse(0);
+	}
+
+//	@Autowired private ClientRepository clientRepository;
+	@Autowired
+	private PlanRepo planRepository; // JpaRepository<PlanEntity, Integer>
+
+	private static final int HIDE_FROM_MANAGER_TYPE = 1; // i_type value hidden from managers
+
 	@GetMapping("/getTaskFilterDataOnChange")
 	public Map<String, Object> getTaskFilterDataOnChange(@RequestParam String isAdmin, @RequestParam Integer userId,
-	        @RequestParam String loginType, @RequestParam(required = false) Integer clientId,
-	        @RequestParam String isHod,
-	        @RequestParam(value = "userType", required = false) Integer userType) {
+			@RequestParam String loginType, @RequestParam(required = false) Integer clientId,
+			@RequestParam String isHod, @RequestParam(value = "userType", required = false) Integer userType) {
 
-	    Map<String, Object> response = new HashMap<>();
+		Map<String, Object> response = new HashMap<>();
 
-	    boolean managerLogin = "manager".equalsIgnoreCase(loginType);
-	    boolean managerType = userType != null && userType == 2; // 1 = Employee, 2 = Manager
-	    boolean excludeDepts = managerLogin || managerType;
-	    boolean hideEmployeeOnly = managerLogin || managerType;
-	    
-	    boolean clientSelected = clientId != null && clientId > 0;
+		boolean managerLogin = "manager".equalsIgnoreCase(loginType);
+		boolean managerType = userType != null && userType == 2; // 1 = Employee, 2 = Manager
+		boolean excludeDepts = managerLogin || managerType;
+		boolean hideEmployeeOnly = managerLogin || managerType;
 
-	    // Plan-based service filter (only when a client is selected)
-	    boolean filterByPlan = false;
-	    List<Integer> serviceIds = List.of(-1);
+		boolean clientSelected = clientId != null && clientId > 0;
 
-	    if (clientSelected) {
-	        Integer planId = clientRepository.findById(clientId)
-	                .map(ClientEntity::getPlanId)
-	                .orElse(null);
+		// Plan-based service filter (only when a client is selected)
+		boolean filterByPlan = false;
+		List<Integer> serviceIds = List.of(-1);
 
-	        if (planId != null) {
-	            String csv = planRepository.findById(planId)
-	                    .map(PlanEntity::getServiceIds)
-	                    .orElse(null);
+		if (clientSelected) {
+			Integer planId = clientRepository.findById(clientId).map(ClientEntity::getPlanId).orElse(null);
 
-	            List<Integer> parsed = parseIds(csv);
-	            if (!parsed.isEmpty()) {
-	                filterByPlan = true;
-	                serviceIds = parsed;
-	            }
-	        }
-	    }
+			if (planId != null) {
+				String csv = planRepository.findById(planId).map(PlanEntity::getServiceIds).orElse(null);
 
-//	    response.put("taskCategories", taskCategoryRepository.findActiveTaskCategoriesFiltered(
-//	            excludeDepts, List.of(2, 3, 4, 5), filterByPlan, serviceIds));
+				List<Integer> parsed = parseIds(csv);
+				if (!parsed.isEmpty()) {
+					filterByPlan = true;
+					serviceIds = parsed;
+				}
+			}
+		}
 
-	    response.put("taskCategories", taskCategoryRepository.findActiveTaskCategoriesFiltered(
-	            hideEmployeeOnly, HIDE_FROM_MANAGER_TYPE, filterByPlan, serviceIds));	
-	    
-	    // Assigned users depend on the client, so load them only when one is selected
-	    if (clientSelected) {
-	        response.put("assignedUsers", userLoginRepository.findActiveUsers(clientId));
-	    }
-	    return response;
+		response.put("taskCategories", taskCategoryRepository.findActiveTaskCategoriesFilteredNew(hideEmployeeOnly,
+				HIDE_FROM_MANAGER_TYPE, filterByPlan, serviceIds, findUserServiceId(userId)));
+
+		// Assigned users depend on the client, so load them only when one is selected
+		if (clientSelected) {
+			response.put("assignedUsers", userLoginRepository.findActiveUsers(clientId));
+		}
+		return response;
 	}
 
 	private List<Integer> parseIds(String csv) {
-	    if (csv == null || csv.trim().isEmpty()) return Collections.emptyList();
-	    return Arrays.stream(csv.split(","))
-	            .map(String::trim)
-	            .filter(s -> !s.isEmpty())
-	            .map(s -> { try { return Integer.valueOf(s); } catch (NumberFormatException e) { return null; } })
-	            .filter(Objects::nonNull)
-	            .collect(Collectors.toList());
+		if (csv == null || csv.trim().isEmpty())
+			return Collections.emptyList();
+		return Arrays.stream(csv.split(",")).map(String::trim).filter(s -> !s.isEmpty()).map(s -> {
+			try {
+				return Integer.valueOf(s);
+			} catch (NumberFormatException e) {
+				return null;
+			}
+		}).filter(Objects::nonNull).collect(Collectors.toList());
 	}
 
 	@GetMapping("/changesCategoryIdgetUserFilterData")
 	public Map<String, Object> changesCategoryIdgetUserFilterData(@RequestParam String isAdmin,
-			@RequestParam Integer userId, @RequestParam String loginType, @RequestParam(required = false) Integer clientId,
-			@RequestParam Integer categoryId, @RequestParam String startDate, @RequestParam String endDate,
-			int systemFlag,@RequestParam(required = false) Integer userType) {
+			@RequestParam Integer userId, @RequestParam String loginType,
+			@RequestParam(required = false) Integer clientId, @RequestParam Integer categoryId,
+			@RequestParam String startDate, @RequestParam String endDate, int systemFlag,
+			@RequestParam(required = false) Integer userType) {
 
 		Map<String, Object> response = new HashMap<>();
 
@@ -236,9 +238,8 @@ public class TaskController {
 		}
 		int safeClientId = (clientId != null) ? clientId : 0;
 
-		
 		response.put("assignedUsers",
-				userLoginRepository.findActiveUsers(safeClientId, categoryId, weeklyOffDays, systemFlag,userType));
+				userLoginRepository.findActiveUsers(safeClientId, categoryId, weeklyOffDays, systemFlag, userType));
 		response.put("maxHours", taskCategoryRepository.findDueTimeByCategoryId(categoryId));
 		return response;
 	}
@@ -247,25 +248,102 @@ public class TaskController {
 	public Map<String, Object> getTaskFilterData(@RequestParam String isAdmin, @RequestParam Integer userId,
 			@RequestParam String loginType, @RequestParam String isHod) {
 
+		// CHANGED: clients are now filtered by the user's designation and service
 		CompletableFuture<List<?>> clientsFuture = CompletableFuture
-				.supplyAsync(() -> clientRepository.findAllActiveClients(userId, loginType));
+				.supplyAsync(() -> findClientsForUser(userId, loginType));
+
 		CompletableFuture<List<?>> taskCategoriesFuture = CompletableFuture
-				.supplyAsync(() -> taskCategoryRepository.findAllActiveTaskCategories());// New Changes
+				.supplyAsync(() -> findTaskCategoriesForUser(userId));
+
 		CompletableFuture<List<UserActiveDTO>> assignedUsersFuture = CompletableFuture.supplyAsync(() -> {
 			List<UserActiveDTO> users = new ArrayList<>(userLoginRepository.findActiveUsers());
-			users.add(0, new UserActiveDTO(0, "Unassigned User",""));
+			users.add(0, new UserActiveDTO(0, "Unassigned User", ""));
 			return users;
 		});
-		CompletableFuture.allOf(clientsFuture, taskCategoriesFuture, assignedUsersFuture).join();
-		Map<String, Object> response = new HashMap<>();
 
+		CompletableFuture.allOf(clientsFuture, taskCategoriesFuture, assignedUsersFuture).join();
+
+		Map<String, Object> response = new HashMap<>();
 		response.put("clients", clientsFuture.join());
 		response.put("taskCategories", taskCategoriesFuture.join());
 		response.put("assignedUsers", assignedUsersFuture.join());
 
-//		response.put("clients", clientRepository.findAllActiveClients(isAdmin, userId,loginType));
-
 		return response;
+	}
+
+	// category list
+	private List<TaskCategoryDTO> findTaskCategoriesForUser(Integer userId) {
+
+		// service of the logged-in user (System Admin / CGM have none)
+		Integer serviceId = userLoginRepository.findById(userId).map(UserLoginEntity::getServiceId).orElse(null);
+
+		// no service on the user: show every active category
+		if (serviceId == null || serviceId <= 0) {
+			return taskCategoryRepository.findAllActiveTaskCategories();
+		}
+
+		return taskCategoryRepository.findActiveTaskCategoriesByService(serviceId);
+	}
+
+	// Client list
+	private static final Short ACTIVE = 1;
+
+	private static final int SERVICE_ACCOUNTS = 2;
+	private static final int SERVICE_CRM = 3;
+	private static final int SERVICE_TAXATION = 4;
+
+	private static final Set<Integer> TL_DESIGNATIONS = Set.of(4, 6, 8, 10);
+	private static final Set<Integer> EXECUTIVE_DESIGNATIONS = Set.of(5, 7, 9, 11);
+
+	private static final Set<Integer> DIRECTOR_DESIGNATIONS = Set.of(3);// new
+
+	private List<ClientEntity> findClientsForUser(Integer userId, String loginType) {
+
+		// manager login: keep the existing behaviour
+		if ("manager".equalsIgnoreCase(loginType)) {
+			return clientRepository.findAllActiveClients(userId, loginType);
+		}
+
+		UserLoginEntity user = userLoginRepository.findById(userId).orElse(null);
+		if (user == null || user.getDesignationId() == null || user.getServiceId() == null) {
+			return clientRepository.findAllActiveClients(userId, loginType);
+		}
+
+		int designationId = user.getDesignationId();
+		int serviceId = user.getServiceId();
+
+		// Director (login type 2) of Accounts: only clients with the accounts flag
+		if (DIRECTOR_DESIGNATIONS.contains(designationId) && serviceId == SERVICE_ACCOUNTS) {
+			return clientRepository.findByStatusAndAccountsFlagOrderByNameAsc(ACTIVE, (short) 1);
+		}
+
+		boolean isTl = TL_DESIGNATIONS.contains(designationId);
+		boolean isExecutive = EXECUTIVE_DESIGNATIONS.contains(designationId);
+
+		// System Admin, CGM, other Directors and anyone else: all active clients
+		if (!isTl && !isExecutive) {
+			return clientRepository.findAllActiveClients(userId, loginType);
+		}
+
+		switch (serviceId) {
+
+		case SERVICE_TAXATION: {
+			// only GST clients; if no client has the GST flag, show all
+			List<ClientEntity> gstClients = clientRepository.findByStatusAndGstFlagOrderByNameAsc(ACTIVE, (short) 1);
+			return gstClients.isEmpty() ? clientRepository.findAllActiveClients(userId, loginType) : gstClients;
+		}
+
+		case SERVICE_CRM:
+			return isTl ? clientRepository.findByStatusAndCrmTlOrderByNameAsc(ACTIVE, userId)
+					: clientRepository.findByStatusAndCrmExecutiveOrderByNameAsc(ACTIVE, userId);
+
+		case SERVICE_ACCOUNTS:
+			return isTl ? clientRepository.findByStatusAndAccTlOrderByNameAsc(ACTIVE, userId)
+					: clientRepository.findByStatusAndAccExecutiveOrderByNameAsc(ACTIVE, userId);
+
+		default: // Sales: no client column exists
+			return clientRepository.findAllActiveClients(userId, loginType);
+		}
 	}
 
 	@GetMapping("/getTaskFilterDataForIndex")
@@ -294,10 +372,11 @@ public class TaskController {
 	}
 
 	@PostMapping(value = "/saveTask", consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-	public ResponseEntity<?> saveTask(@RequestParam(required = false) Integer taskId,@RequestParam Integer userType, @RequestParam(required = false) Integer clientId,
-			@RequestParam String startDate, @RequestParam Integer taskCategoryId, @RequestParam String description,
-			@RequestParam Integer assignedTo, @RequestParam Short priority, @RequestParam String title,
-			@RequestParam Integer addedBy, @RequestParam(required = false) Short status,
+	public ResponseEntity<?> saveTask(@RequestParam(required = false) Integer taskId, @RequestParam Integer userType,
+			@RequestParam(required = false) Integer clientId, @RequestParam String startDate,
+			@RequestParam Integer taskCategoryId, @RequestParam String description, @RequestParam Integer assignedTo,
+			@RequestParam Short priority, @RequestParam String title, @RequestParam Integer addedBy,
+			@RequestParam(required = false) Short status,
 			@RequestParam(required = false, name = "fileName1") MultipartFile fileName1,
 			@RequestParam(required = false, name = "fileName2") MultipartFile fileName2, @RequestParam String endDate,
 			@RequestParam(value = "buddyId", required = false) Integer buddyId) {
@@ -307,8 +386,9 @@ public class TaskController {
 			DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 			LocalDateTime taskStartDate = LocalDateTime.parse(startDate, formatter);
 			LocalDateTime taskEndDate = LocalDateTime.parse(endDate, formatter);
-			TaskEntity savedTask = taskService.saveTask(taskId, userType, clientId, taskStartDate, taskCategoryId, description,
-					assignedTo, priority, title, addedBy, status, fileName1, fileName2, taskEndDate,buddyId);
+			TaskEntity savedTask = taskService.saveTask(taskId, userType, clientId, taskStartDate, taskCategoryId,
+					description, assignedTo, priority, title, addedBy, status, fileName1, fileName2, taskEndDate,
+					buddyId);
 			response.put("success", true);
 			response.put("message", isUpdate ? "Task updated successfully" : "Task created successfully");
 			response.put("data", savedTask);
@@ -341,20 +421,9 @@ public class TaskController {
 		}
 	}
 
-//	@GetMapping("/assignee_workload")
-//	public ResponseEntity<ResponseApi<List<Map<String, Object>>>> getAssigneeWorkload(@RequestParam Integer taskCatId,
-//			@RequestParam String startDate, @RequestParam String endDate) {
-//		List<Map<String, Object>> data = taskService.getAssigneeWorkload(taskCatId, startDate, endDate);
-//		String message = data.isEmpty() ? "No workload found for this category"
-//				: "Assignee workload fetched successfully";
-//		return ResponseEntity.ok(new ResponseApi<List<Map<String, Object>>>(true, message, data));
-//	}
-	
 	@GetMapping("/assignee_workload")
-	public ResponseEntity<ResponseApi<List<Map<String, Object>>>> getAssigneeWorkload(
-			@RequestParam Integer taskCatId,
-			@RequestParam String startDate,
-			@RequestParam String endDate,
+	public ResponseEntity<ResponseApi<List<Map<String, Object>>>> getAssigneeWorkload(@RequestParam Integer taskCatId,
+			@RequestParam String startDate, @RequestParam String endDate,
 			@RequestParam(required = false) Integer excludeUserId) {
 		List<Map<String, Object>> data = taskService.getAssigneeWorkload(taskCatId, startDate, endDate, excludeUserId);
 		String message = data.isEmpty() ? "No workload found for this category"

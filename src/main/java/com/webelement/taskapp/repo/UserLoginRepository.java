@@ -18,6 +18,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.webelement.taskapp.dto.ReportingPersonDTO;
 import com.webelement.taskapp.dto.TaskCategoryDTO;
 import com.webelement.taskapp.dto.UserActiveDTO;
 import com.webelement.taskapp.dto.UserInfo;
@@ -76,18 +77,21 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 	@Query("SELECT new com.webelement.taskapp.dto.UserInfo("
 			+ "u.userId, u.firstName, u.email, u.mobileNo, u.status, u.permission, u.departmentIdsCsv, "
 			+ "de.name, u.isHod, u.weeklyOff, c.companyName, c.companyId, cs.shiftName, cs.fromTime, cs.toTime, "
-			+ "r.name, sv.name) "
+			+ "r.name, sv.name,rp.firstName) "
 			+ "FROM UserLoginEntity u " + "LEFT JOIN CompanyEntity c ON c.companyId = u.companyId "
 			+ "LEFT JOIN CompanyShiftEntity cs ON cs.shiftId = u.shiftId "
 			+ "LEFT JOIN DesignationEntity de ON de.designationId = u.designationId "
 			+ "LEFT JOIN RoleEntity r ON r.roleId = u.roleId "
-			+ "LEFT JOIN ServiceEntity sv ON sv.serviceId = u.serviceId " + "WHERE u.userId > 0 "
+			+ "LEFT JOIN ServiceEntity sv ON sv.serviceId = u.serviceId " 
+			 + "LEFT JOIN UserLoginEntity rp ON rp.userId = u.reportingPersonId "
+			+ "WHERE u.userId > 0 "
 			+ "AND (:companyId = 0 OR u.companyId = :companyId) " + "AND (:shiftId = 0 OR u.shiftId = :shiftId) "
 			+ "AND (:roleId = 0 OR u.roleId = :roleId) "
 			+ "AND (:serviceId = 0 OR u.serviceId = :serviceId) "
 			+ "AND (:statusIndex = 0 OR u.status = :statusIndex) "
 			+ "AND (:departmentId = 0 OR FIND_IN_SET(CAST(:departmentId AS string), u.departmentIdsCsv) > 0) "
 			+ "AND (:designationId = 0 OR u.designationId = :designationId) "
+			+ "AND (:reportingPersonId = 0 OR u.reportingPersonId = :reportingPersonId) "   // NEW
 			+ "AND (:weeklyOff = 0 OR u.weeklyOff = :weeklyOff) " + "AND (:search IS NULL OR :search = '' "
 			+ "OR LOWER(u.firstName) LIKE LOWER(CONCAT('%', :search, '%')) "
 			+ "OR LOWER(u.mobileNo) LIKE LOWER(CONCAT('%', :search, '%')) "
@@ -100,7 +104,8 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 			@Param("search") String search, @Param("departmentId") int departmentId,
 			@Param("designationId") int designationId, @Param("weeklyOff") int weeklyOff,
 			@Param("companyId") Integer companyId, @Param("shiftId") Integer shiftId,
-			@Param("roleId") Integer roleId, @Param("serviceId") Integer serviceId);
+			@Param("roleId") Integer roleId, @Param("serviceId") Integer serviceId,
+			@Param("reportingPersonId") Integer reportingPersonId);
 	
 	@Query("SELECT u.userId FROM UserLoginEntity u WHERE u.email = :email")
 	Optional<Integer> findUserIdByEmail(@Param("email") String email); // fetch only userId
@@ -162,8 +167,18 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 			+ "FROM UserLoginEntity u WHERE u.status = 1 order by u.firstName asc")
 	List<UserActiveDTO> findActiveUsers(int clientId);
 
+//	@Query("SELECT new com.webelement.taskapp.dto.UserActiveDTO(u.userId, u.firstName) "
+//			+ "FROM UserLoginEntity u WHERE u.status = 1 ORDER BY u.firstName ASC")
+//	List<UserActiveDTO> findAllUsers();
+	
 	@Query("SELECT new com.webelement.taskapp.dto.UserActiveDTO(u.userId, u.firstName) "
-			+ "FROM UserLoginEntity u WHERE u.status = 1 ORDER BY u.firstName ASC")
+	        + "FROM UserLoginEntity u "
+	        + "LEFT JOIN DesignationEntity d ON u.designationId = d.designationId "
+	        + "WHERE u.status = 1 "
+	        + "ORDER BY "
+	        + "CASE WHEN d.sequence IS NULL THEN 1 ELSE 0 END ASC, "
+	        + "d.sequence ASC, "
+	        + "u.firstName ASC")
 	List<UserActiveDTO> findAllUsers();
 
 	@Query("SELECT new com.webelement.taskapp.dto.UserActiveDTO(u.userId, u.firstName, u.isHod) "
@@ -286,23 +301,22 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 	Optional<Integer> findUserIdByEmailAndStatusAndUserId(@Param("email") String email,
 			@Param("userId") Integer userId);
 
-//	@Query(value = "SELECT u.i_userid, u.s_firstname, u.s_email, u.s_mobileno, "
-//			+ "CURRENT_DATE() <= u.d_expirydate AS d_expirydate, " + "u.s_permission, "
-//			+ "u.s_taskcategoryIds AS taskcategoryIds, " + "d.s_name AS designationName, " + "u.s_ishod AS isHod, "
-//			+ "u.s_password AS storedPassword " + "FROM t_userlogin u " + "LEFT JOIN t_designation d "
-//			+ "ON d.i_designationid = u.i_designationid " + "WHERE u.i_status = 1 " + "AND u.s_email = :email ",nativeQuery = true)
-//	List<Map<String, Object>> findActiveLoginByEmail(@Param("email") String email);
+
 	@Query(value = "SELECT u.i_userid, u.s_firstname, u.s_email, u.s_mobileno, "
 			+ "CURRENT_DATE() <= u.d_expirydate AS d_expirydate, "
 			+ "u.i_roleid AS i_roleid, "
 			+ "r.s_admin AS s_permission, "
 			+ "d.s_name AS designationName, "
-			+ "u.s_password AS storedPassword,d.i_designationid AS i_designationid "
+			+ "u.s_password AS storedPassword,d.i_designationid AS i_designationid, u.i_serviceid AS i_serviceid "
 			+ "FROM t_userlogin u "
 			+ "LEFT JOIN t_designation d ON d.i_designationid = u.i_designationid "
 			+ "LEFT JOIN t_role r ON r.i_roleid = u.i_roleid AND r.i_status = 1 "
 			+ "WHERE u.i_status = 1 AND u.s_email = :email", nativeQuery = true)
 	List<Map<String, Object>> findActiveLoginByEmail(@Param("email") String email);
+	
+	@Query("SELECT u.reportingPersonId FROM UserLoginEntity u " + "WHERE u.userId = :userId "
+			+ "AND u.designationId = :designationId " + "AND u.status = 1")
+	Integer findReportingPersonId(@Param("userId") Integer userId, @Param("designationId") Integer designationId);
 
 	@Modifying
 	@Transactional
@@ -338,6 +352,69 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 	@Query(value = "SELECT i_userid FROM t_userlogin WHERE i_reportingpersonid = :id", nativeQuery = true)
 	List<Integer> findUserIdsByReportingId(@Param("id") Integer id);
 
-	@Query(value = "SELECT i_userid FROM t_userlogin WHERE i_reportingpersonid IN (:ids)", nativeQuery = true)
-	List<Integer> findUserIdsByReportingIds(@Param("ids") Collection<Integer> ids);
+//	@Query(value = "SELECT i_userid FROM t_userlogin WHERE i_reportingpersonid IN (:ids) AND i_status = 1 ", nativeQuery = true)
+//	List<Integer> findUserIdsByReportingIds(@Param("ids") Collection<Integer> ids);
+	
+	@Query(value = "SELECT u.i_userid "
+	        + "FROM t_userlogin u "
+	        + "LEFT JOIN t_designation d "
+	        + "ON u.i_designationid = d.i_designationid "
+	        + "WHERE u.i_reportingpersonid IN (:ids) "
+	        + "AND u.i_status = 1 "
+	        + "ORDER BY COALESCE(d.i_sequence, 999999) ASC, "
+	        + "u.s_firstname ASC",
+	        nativeQuery = true)
+	List<Integer> findUserIdsByReportingIds(
+	        @Param("ids") Collection<Integer> ids);
+	
+	
+	// all active users that hold the given designation
+	@Query("SELECT u.userId FROM UserLoginEntity u "
+	     + "WHERE u.designationId = :designationId AND u.status = 1")
+	List<Integer> findUserIdsByDesignationId(@Param("designationId") Integer designationId);
+	
+	@Query(value = "SELECT i_designationid FROM t_userlogin WHERE i_userid = :userId",
+		       nativeQuery = true)
+		Integer findDesignationIdByUserId(@Param("userId") Integer userId);
+	
+	@Query("SELECT new com.webelement.taskapp.dto.UserActiveDTO(u.userId, u.firstName) "
+			+ "FROM UserLoginEntity u WHERE u.status = 1 AND u.designationId IN :designationIds "
+			+ "ORDER BY u.firstName ASC")
+	List<UserActiveDTO> findAllReportingCandidates(@Param("designationIds") Collection<Integer> designationIds);
+	
+//	@Query("SELECT new com.webelement.taskapp.dto.UserActiveDTO(u.userId, u.firstName) "
+//		     + "FROM UserLoginEntity u "
+//		     + "JOIN DesignationEntity d ON d.designationId = u.designationId "
+//		     + "WHERE u.status = 1 AND u.designationId IN :designationIds "
+//		     + "AND (:serviceId = 0 "
+//		     + "     OR u.designationId IN :commonDesignationIds "
+//		     + "     OR u.serviceId = :serviceId) "
+//		     + "ORDER BY d.sequence ASC, u.firstName ASC")
+//		List<UserActiveDTO> findAllReportingCandidates(
+//		        @Param("designationIds") Collection<Integer> designationIds,
+//		        @Param("commonDesignationIds") Collection<Integer> commonDesignationIds,
+//		        @Param("serviceId") Integer serviceId);
+	
+	@Query("SELECT new com.webelement.taskapp.dto.UserActiveDTO(u.userId, u.firstName) "
+		     + "FROM UserLoginEntity u "
+		     + "JOIN DesignationEntity d ON d.designationId = u.designationId "
+		     + "WHERE u.status = 1 AND u.designationId IN :designationIds "
+		     + "AND (:serviceId = 0 "
+		     + "     OR u.designationId IN :commonDesignationIds "
+		     + "     OR (u.designationId = :directorDesignationId AND u.serviceId IN :directorServiceIds) "
+		     + "     OR (u.designationId <> :directorDesignationId AND u.serviceId = :serviceId)) "
+		     + "ORDER BY d.sequence ASC, u.firstName ASC")
+		List<UserActiveDTO> findAllReportingCandidates(
+		        @Param("designationIds") Collection<Integer> designationIds,
+		        @Param("commonDesignationIds") Collection<Integer> commonDesignationIds,
+		        @Param("directorDesignationId") Integer directorDesignationId,
+		        @Param("directorServiceIds") Collection<Integer> directorServiceIds,
+		        @Param("serviceId") Integer serviceId);
+	
+	
+	@Query("SELECT new com.webelement.taskapp.dto.UserActiveDTO(u.userId, u.firstName) " + "FROM UserLoginEntity u "
+			+ "WHERE u.designationId = :designationId " + "AND u.reportingPersonId = :reportingPersonId "
+			+ "AND u.status = 1 " + "ORDER BY u.firstName ASC")
+	List<UserActiveDTO> getExecutivesByTL(@Param("designationId") Integer designationId,
+			@Param("reportingPersonId") Integer reportingPersonId);
 }

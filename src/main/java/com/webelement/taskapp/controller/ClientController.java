@@ -105,7 +105,8 @@ public class ClientController {
 	private static final Map<String, String> CLIENT_SORT_MAP = Map.ofEntries(Map.entry("name", "c.name"),
 			Map.entry("code", "c.code"), Map.entry("status", "c.status"), Map.entry("stateName", "s.name"),
 			Map.entry("contactName", "c.contactName"), Map.entry("contactEmail", "c.contactEmail"),
-			Map.entry("city", "c.city"), Map.entry("regdate", "c.regdate"), Map.entry("tan", "c.tan"),
+			Map.entry("contactMobile", "c.contactMobile"), Map.entry("city", "c.city"),
+			Map.entry("regdate", "c.regdate"), Map.entry("tan", "c.tan"),
 			Map.entry("registrationNo", "c.registrationNo"), Map.entry("lastElection", "c.lastElection"),
 			Map.entry("coopDate", "c.coopDate"), Map.entry("nextElectionDue", "c.nextElectionDue"),
 			Map.entry("societyDate", "c.societyDate"), Map.entry("crmTl", "c.crmTl"),
@@ -204,9 +205,13 @@ public class ClientController {
 		return ResponseEntity.ok(clientService.getCrmTlUsers());
 	}
 
+//	@GetMapping("/getCrmExecutiveUsers")
+//	public ResponseEntity<List<UserActiveDTO>> getCrmExecutiveUsers() {
+//		return ResponseEntity.ok(clientService.getCrmExecutiveUsers());
+//	}
 	@GetMapping("/getCrmExecutiveUsers")
-	public ResponseEntity<List<UserActiveDTO>> getCrmExecutiveUsers() {
-		return ResponseEntity.ok(clientService.getCrmExecutiveUsers());
+	public ResponseEntity<List<UserActiveDTO>> getCrmExecutiveUsers(@RequestParam Integer crmTlId) {
+		return ResponseEntity.ok(clientService.getCrmExecutiveUsers(crmTlId));
 	}
 
 	@GetMapping("/getAccountsTlUsers")
@@ -214,8 +219,19 @@ public class ClientController {
 		return ResponseEntity.ok(clientService.getAccountsTlUsers());
 	}
 
+//	@GetMapping("/getAccountsExecutiveUsers")
+//	public ResponseEntity<List<UserActiveDTO>> getAccountsExecutiveUsers() {
+//		return ResponseEntity.ok(clientService.getAccountsExecutiveUsers());
+//	}
 	@GetMapping("/getAccountsExecutiveUsers")
-	public ResponseEntity<List<UserActiveDTO>> getAccountsExecutiveUsers() {
-		return ResponseEntity.ok(clientService.getAccountsExecutiveUsers());
+	public ResponseEntity<List<UserActiveDTO>> getAccountsExecutiveUsers(@RequestParam Integer accountsTlId) {
+		return ResponseEntity.ok(clientService.getAccountsExecutiveUsers(accountsTlId));
+	}
+
+	@PostMapping("/update-team-assignment")
+	public ApiResponse<ClientEntity> updateClientTeamAssignment(@RequestBody ClientDTO dto,
+			HttpServletRequest httpRequest) {
+
+		return clientService.updateClientTeamAssignment(dto, httpRequest);
 	}
 }

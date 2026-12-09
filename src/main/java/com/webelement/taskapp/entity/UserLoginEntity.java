@@ -194,5 +194,40 @@ public class UserLoginEntity {
 	@Transient private String shiftTime;
 	@Transient private String roleName;
 	@Transient private String serviceName;
+	
+	@Transient
+	private Integer excelRowNumber;
+
+
+	@Transient
+	private String departmentNameForExcel;
+
+
+	@Transient
+	private String roleNameForExcel;
+
+
+	@Transient
+	private String designationNameForExcel;
+
+
+	@Transient
+	private String serviceNameForExcel;
+
+
+	@Transient
+	private String reportingPersonEmailForExcel;
+
+
+	@Transient
+	private String companyNameForExcel;
+
+
+	@Transient
+	private String shiftNameForExcel;
+
+
+	@Transient
+	private String weeklyOffNameForExcel;
 
 }

@@ -1,9 +1,11 @@
 package com.webelement.taskapp.controller;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.webelement.taskapp.dto.ClientAssignmentCheckDTO;
 import com.webelement.taskapp.dto.ClientDashboardDTO;
+import com.webelement.taskapp.dto.ClientSummaryDTO;
 import com.webelement.taskapp.dto.TaskDashboardResponse;
 import com.webelement.taskapp.dto.TaskEditDTO;
 import com.webelement.taskapp.entity.ClientEntity;
@@ -187,4 +190,17 @@ public class DashboardController {
 		return ResponseEntity.ok(clients);
 	}
 
+	@GetMapping("/client-summary")
+	public ResponseEntity<ClientSummaryDTO> getClientSummary(@RequestParam Integer userId) {
+		// 1 = System Admin, 2 = CGM, 3 = Director
+		boolean allowed = userLoginRepository.findById(userId)
+				.filter(user -> Arrays.asList("1", "2", "3")
+						.contains(String.valueOf(user.getDesignationId())))
+				.isPresent();
+
+		if (!allowed) {
+			return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+		}
+		return ResponseEntity.ok(dashboardService.getClientSummary());
+	}
 }

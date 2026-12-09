@@ -24,10 +24,12 @@ public class LoginResponse {
 	private List<ModulePermissionDTO> modules;
 	private String emailId;
 	private Integer roleId;
+	private int designationId;
+	private Integer serviceId;
 	private SubordinateIds subordinates = new SubordinateIds();
 
 	public LoginResponse(String token, int userId, String username, Integer sessionId, String isAdmin,
-			String designationName, List<ModulePermissionDTO> modules, String emailId, Integer roleId) {
+			String designationName, List<ModulePermissionDTO> modules, String emailId, Integer roleId,Integer designationId,Integer serviceId) {
 		this.token = token;
 		this.userId = userId;
 		this.username = username;
@@ -37,5 +39,7 @@ public class LoginResponse {
 		this.modules = modules;
 		this.emailId = emailId;
 		this.roleId = roleId;
+		this.designationId = designationId;
+		this.serviceId = serviceId;
 	}
 }

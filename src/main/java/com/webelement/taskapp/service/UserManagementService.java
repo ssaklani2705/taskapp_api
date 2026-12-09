@@ -1,13 +1,23 @@
 package com.webelement.taskapp.service;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.sql.Timestamp;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -20,6 +30,15 @@ import java.util.stream.Collectors;
 import javax.servlet.http.HttpServletRequest;
 import javax.transaction.Transactional;
 
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.DateUtil;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -27,19 +46,26 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.webelement.taskapp.common.CommonFunction;
 import com.webelement.taskapp.common.ResponseApi;
+import com.webelement.taskapp.dto.ApiResponse;
 import com.webelement.taskapp.dto.ModulePermissionDTO;
+import com.webelement.taskapp.dto.RoleResponse;
 import com.webelement.taskapp.dto.UserActiveDTO;
 import com.webelement.taskapp.dto.UserInfo;
+import com.webelement.taskapp.entity.CompanyEntity;
 import com.webelement.taskapp.entity.CompanyShiftEntity;
 import com.webelement.taskapp.entity.DepartmentEntity;
 import com.webelement.taskapp.entity.DesignationEntity;
+import com.webelement.taskapp.entity.MailLogEntity;
 import com.webelement.taskapp.entity.PermissionEntity;
 import com.webelement.taskapp.entity.RoleEntity;
 import com.webelement.taskapp.entity.ServiceEntity;
+import com.webelement.taskapp.entity.SmtpEntity;
 import com.webelement.taskapp.entity.TaskCategoryEntity;
 import com.webelement.taskapp.entity.TransactionEntity;
 import com.webelement.taskapp.entity.UserLoginEntity;
@@ -48,9 +74,11 @@ import com.webelement.taskapp.repo.CompanyRepo;
 import com.webelement.taskapp.repo.CompanyShiftRepo;
 import com.webelement.taskapp.repo.DepartmentRepository;
 import com.webelement.taskapp.repo.DesignationRepository;
+import com.webelement.taskapp.repo.MailLogRepo;
 import com.webelement.taskapp.repo.PermissionRepo;
 import com.webelement.taskapp.repo.RoleRepository;
 import com.webelement.taskapp.repo.ServiceRepo;
+import com.webelement.taskapp.repo.SmtpRepo;
 import com.webelement.taskapp.repo.TaskCategoryRepository;
 import com.webelement.taskapp.repo.UserLoginRepository;
 
@@ -66,6 +94,9 @@ public class UserManagementService {
 	private final DepartmentRepository departmentRepository;
 	private final DesignationRepository designationRepository;
 	private final TaskCategoryRepository taskCategoryRepository;
+	
+	@Autowired
+	private MailLogRepo mailLogRepo;
 	private final Executor taskExecutor;
 	// with the other final fields (Lombok @RequiredArgsConstructor injects them)
 	private final RoleRepository roleRepository;
@@ -77,8 +108,16 @@ public class UserManagementService {
 	@Value("${file_maillog:}")
 	private String file_maillog;
 	
+	@Value("${client_file_path:}")
+	private String uploadBasePath;
+	
 	private final ClientRepository clientRepository;
 	private final CompanyShiftRepo companyShiftRepository;
+	
+	@Autowired
+	private MailService mailService;
+	@Autowired
+	private SmtpRepo smtpRepo;
 	
 
 	private static String toCsv(List<Integer> ids) {
@@ -102,10 +141,10 @@ public class UserManagementService {
 	
 	public Page<UserInfo> findBasicUserInfo(int page, int size, int statusIndex, String search, int departmentId,
 			int designationId, int weeklyOff, Integer companyId, Integer shiftId, Integer roleId,
-			Integer serviceId) {
+			Integer serviceId,Integer reportingPersonId) {
 
 		Page<UserInfo> pageData = loginRepository.findBasicUserInfo(PageRequest.of(page, size), statusIndex, search,
-				departmentId, designationId, weeklyOff, companyId, shiftId, roleId, serviceId);
+				departmentId, designationId, weeklyOff, companyId, shiftId, roleId, serviceId,reportingPersonId);
 
 		Map<Integer, String> departmentNames = new HashMap<>();
 		for (DepartmentEntity d : departmentRepository.findAll()) {
@@ -264,8 +303,34 @@ public class UserManagementService {
 		}
 
 		int uid;
+		String password = null;
 		if (!isEdit) {
-			uid = createUser(userRequest, userRequest.getPassword(), 0);
+			
+			String fNameRaw = userRequest.getFirstName(); // e.g. "Sunil Saklani" or "Sunil"
+			String fName = "";
+			// Handle null / empty
+			if (fNameRaw != null && !fNameRaw.trim().isEmpty()) {
+			    // Get only first word
+			    String firstWord = fNameRaw.trim().split("\\s+")[0];
+
+			    // Capitalize first letter, lower rest
+			    fName = firstWord.substring(0, 1).toUpperCase() + firstWord.substring(1).toLowerCase();
+
+			    // Append @123
+			    fName = fName + "@123";
+			}
+
+			password = fName;
+			uid = createUser(userRequest, password, 0);
+			
+			
+			
+			// Optionally send welcome/reset email
+			String ip = commonFunction.resolveClientIp(httpRequest);
+			String subject = "Task App :: Login Credentials";
+			int type = 1;
+
+			sendUserCreationEmail(userRequest, password, uid, ip, subject, type);
 			commonFunction.createHistoryAccess(userRequest.getCreatedBy(), commonFunction.resolveClientIp(httpRequest),
 					commonFunction.getLocalIp(), "Add User", 1, uid, -1);
 		} else {
@@ -294,6 +359,7 @@ public class UserManagementService {
 		return (value != null && !value.isEmpty()) ? value : "N";
 	}
 	
+	int uid;
 	public int createUser(UserLoginEntity info, String password, int loginuserId) {
 		 String greatHr = normalize(info.getGreatHrEmpId());
 		    if (greatHr != null && loginRepository.existsByGreatHrEmpIdIgnoreCase(greatHr)) {
@@ -320,7 +386,7 @@ public class UserManagementService {
 //			// Admin checkbox removed: new users are never "all modules" admins
 //			user.setPermission(info.getPermission() != null && !info.getPermission().isEmpty() ? info.getPermission()
 //					: "N");
-			user.setPassword(commonFunction.cipher(password)); // keep your encryption logic
+//			user.setPassword(commonFunction.cipher(password)); // keep your encryption logic
 			user.setTelephone(info.getTelephone());
 			user.setExpiryDate(info.getExpiryDate());
 			user.setStatus((short) 1); // status is hardcoded as in JDBC
@@ -351,6 +417,7 @@ public class UserManagementService {
 //			user.setTaskcategoryIds(toCsv(resolveCategoryIds(departmentId, info.getServiceId())));
 
 			UserLoginEntity savedUser = loginRepository.save(user);
+			
 			return savedUser.getUserId();
 		} catch (Exception e) {
 			e.printStackTrace();
@@ -560,4 +627,918 @@ public class UserManagementService {
 	    return (s == null || s.trim().isEmpty()) ? null : s.trim();
 	}
 
+	public List<UserActiveDTO> getAllReportingPersons() {
+		// rule[0] is the designation a reporting person must have: 2, 3, 4, 6, 8, 10
+		Set<Integer> designationIds = REPORTING_RULES.values().stream()
+				.map(rule -> rule[0])
+				.collect(Collectors.toSet());
+
+		return loginRepository.findAllReportingCandidates(designationIds);
+	}
+	
+	// designations that are not tied to a service: always shown (CGM)
+//	private static final Set<Integer> SERVICE_INDEPENDENT_REPORTING_DESIGNATIONS = Set.of(2);
+//	public List<UserActiveDTO> getAllReportingPersons(Integer serviceId) {
+//	    // 2 CGM, 3 Director, 4 / 6 / 8 / 10 TLs
+//	    Set<Integer> designationIds = REPORTING_RULES.values().stream()
+//	            .map(rule -> rule[0])
+//	            .collect(Collectors.toSet());
+//
+//	    return loginRepository.findAllReportingCandidates(designationIds,
+//	            SERVICE_INDEPENDENT_REPORTING_DESIGNATIONS,
+//	            serviceId == null ? 0 : serviceId);
+//	}
+//	public List<UserActiveDTO> getAllReportingPersons(Integer serviceId) {
+//	    // every designation that can be a reporting person: 2, 3, 4, 6, 8, 10
+//	    Set<Integer> designationIds = REPORTING_RULES.values().stream()
+//	            .map(rule -> rule[0])
+//	            .collect(Collectors.toSet());
+//
+//	    // designations tied to one service (the TLs): rule[1] != 0
+//	    Set<Integer> serviceSpecific = REPORTING_RULES.values().stream()
+//	            .filter(rule -> rule[1] != 0)
+//	            .map(rule -> rule[0])
+//	            .collect(Collectors.toSet());
+//
+//	    // not tied to a service (CGM, Director): always shown
+//	    Set<Integer> common = new HashSet<>(designationIds);
+//	    common.removeAll(serviceSpecific);
+//
+//	    return loginRepository.findAllReportingCandidates(designationIds, common,
+//	            serviceId == null ? 0 : serviceId);
+//	}
+	
+	
+	private static final int DIRECTOR_DESIGNATION_ID = 3;
+	private static final Set<Integer> SERVICE_INDEPENDENT_REPORTING_DESIGNATIONS = Set.of(2);
+
+	// selected service -> services whose Directors are also shown
+	// Taxation (4) also shows the Accounts (2) Director (Gitanjali)
+	private static final Map<Integer, Set<Integer>> DIRECTOR_SERVICE_SHARING = Map.of(
+	        4, Set.of(4, 2));
+	public List<UserActiveDTO> getAllReportingPersons(Integer serviceId) {
+	    int sid = serviceId == null ? 0 : serviceId;
+
+	    Set<Integer> designationIds = REPORTING_RULES.values().stream()
+	            .map(rule -> rule[0])
+	            .collect(Collectors.toSet());
+
+	    Set<Integer> directorServiceIds = DIRECTOR_SERVICE_SHARING.getOrDefault(sid, Set.of(sid));
+
+	    return loginRepository.findAllReportingCandidates(designationIds,
+	            SERVICE_INDEPENDENT_REPORTING_DESIGNATIONS,
+	            DIRECTOR_DESIGNATION_ID, directorServiceIds, sid);
+	}
+	
+	
+	
+	private int sendUserCreationEmail(UserLoginEntity userRequest, String password, int uid, String ip, String subject,
+			int type) throws Exception {
+		String usernameN = userRequest.getEmail();
+		int ccv = 0;
+		if (usernameN != null && !usernameN.isEmpty()) {
+			String websitePath = paths;
+//			String link = websitePath + "recoapp/Forgotpassword?emailId=" + commonFunction.cipher(usernameN)
+			String link = websitePath + "forgot-password?emailId=" + commonFunction.cipher(usernameN) + "&userId="
+					+ commonFunction.cipher(Integer.toString(uid));
+			String mailBody = commonFunction.getForgotMessageCreate(userRequest.getFirstName(), link, websitePath);
+			String filePath = commonFunction.createFolder(file_maillog);
+			String fname = commonFunction.writeHTMLFile(mailBody, file_maillog + "/" + filePath,
+					"np-" + System.currentTimeMillis());
+			String[] to = { usernameN };
+//			String[] to = { "sunil.saklani@webelementinc.com" };
+//			to [0]= "sunil.saklani@webelementinc.com";
+			String cc[] = new String[0];
+			String bcc[] = new String[0];
+//			String subject = "";
+//			subject = "RECO: Login Credentials";
+
+			SmtpEntity findLatestSmtpDetail = smtpRepo.findLatestSmtpDetails();
+//			System.out.println("findLatestSmtpDetail : " + findLatestSmtpDetail);
+			ccv = mailService.postMailAttach(to, cc, bcc, mailBody, subject, "", "", -1, "", findLatestSmtpDetail);
+			String iplocal = commonFunction.getLocalIp();
+			if (ccv > 0) {
+				@SuppressWarnings("static-access")
+				String linksentdate = commonFunction.getDateAfter(commonFunction.currDate1(), 4, 24,
+						"yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm:ss");
+//				System.out.println("linksentdate : " + linksentdate);
+				updateForgotpasswordlink(userRequest.getEmail(), password, linksentdate);
+
+				createMailLog(type, userRequest.getFirstName(), usernameN, "", "", "", subject, filePath + "/" + fname,
+						ip, iplocal, 1);
+				// "/" + fname, ipAddrStr, iplocal, 1);
+
+			} else {
+				createMailLog(type, userRequest.getFirstName(), usernameN, "", "", "", subject, filePath + "/" + fname,
+						ip, iplocal, 2);
+			}
+		}
+		return ccv;
+	}
+	
+	private void createMailLog(int type, String name, String to, String cc, String bcc, String from, String subject,
+			String filename, String ip, String iplocal, int status) {
+		MailLogEntity log = new MailLogEntity();
+		log.setType(type);
+		log.setName(name);
+		log.setTo(to);
+		log.setCc(cc);
+		log.setBcc(bcc);
+		log.setFrom(from);
+		log.setSubject(subject);
+		log.setStatus(status);
+		log.setFilename(filename);
+		log.setRegDate(LocalDateTime.now());
+		log.setModDate(LocalDateTime.now());
+		log.setIpAddress(ip);
+		log.setLocalIp(iplocal);
+		mailLogRepo.save(log);
+
+	}
+	
+	
+	public List<UserLoginEntity> readUsersFromExcel(MultipartFile file) throws IOException {
+
+
+		List<UserLoginEntity> users = new ArrayList<>();
+
+
+		try (Workbook workbook = WorkbookFactory.create(file.getInputStream())) {
+
+
+			Sheet sheet = workbook.getSheetAt(0);
+
+
+			if (sheet == null || sheet.getLastRowNum() < 1) {
+				throw new IllegalArgumentException("Excel file is empty");
+			}
+
+
+			validateUserExcelHeaders(sheet.getRow(0));
+
+
+			for (int i = 1; i <= sheet.getLastRowNum(); i++) {
+
+
+				Row row = sheet.getRow(i);
+
+
+				if (row == null || isEmptyRow(row)) {
+					continue;
+				}
+
+
+				try {
+					UserLoginEntity user = new UserLoginEntity();
+
+
+					user.setExcelRowNumber(i + 1);
+
+
+					user.setFirstName(toCamelCase(getCellValue(row, 1)));
+					user.setEmail(getCellValue(row, 2));
+//					user.setExpiryDate(getDateCellValue(row, 3));
+					LocalDate expiryDate = getDateCellValue(row, 3);
+					user.setExpiryDate(expiryDate != null ? java.sql.Date.valueOf(expiryDate) : null);
+					user.setMobileNo(getCellValue(row, 4));
+					user.setTelephone(getCellValue(row, 5));
+					user.setGreatHrEmpId(getCellValue(row, 6));
+
+
+					String departmentName = getCellValue(row, 7);
+					user.setDepartmentNameForExcel(departmentName);
+
+
+					String roleName = getCellValue(row, 8);
+					user.setRoleNameForExcel(roleName);
+
+
+					String designationName = getCellValue(row, 9);
+					user.setDesignationNameForExcel(designationName);
+
+
+					String serviceName = getCellValue(row, 10);
+					user.setServiceNameForExcel(serviceName);
+
+
+					user.setReportingPersonEmailForExcel(getCellValue(row, 11));
+
+
+					String companyName = getCellValue(row, 12);
+					user.setCompanyNameForExcel(companyName);
+
+
+					user.setShiftNameForExcel(getCellValue(row, 13));
+
+
+					user.setWeeklyOffNameForExcel(getCellValue(row, 14));
+
+
+					users.add(user);
+
+
+				} catch (Exception e) {
+
+
+					String errorMessage = e.getMessage() != null ? e.getMessage() : "Unknown error";
+
+
+					throw new IllegalArgumentException("Error at Excel Row " + (i + 1) + ": " + errorMessage, e);
+				}
+			}
+		}
+
+
+		return users;
+	}
+
+
+	public ApiResponse<List<UserLoginEntity>> saveUsersFromExcel(List<UserLoginEntity> users, Integer userId,
+			HttpServletRequest request) {
+
+
+		List<UserLoginEntity> validUsers = new ArrayList<>();
+		List<UserLoginEntity> savedUsers = new ArrayList<>();
+		List<Map<String, String>> failedRecords = new ArrayList<>();
+
+
+		Set<String> excelEmails = new HashSet<>();
+		Set<String> excelGreatHrIds = new HashSet<>();
+
+
+		// Load active master records once.
+		List<DepartmentEntity> departments = departmentRepository.findAllActiveDepartments();
+		List<DesignationEntity> designations = designationRepository.findByStatusOrderBySequenceAsc(1);
+		List<RoleResponse> roles = roleRepository.findActiveRoles();
+		List<ServiceEntity> services = serviceRepository.findByStatus(Short.valueOf((short) 1));
+		List<CompanyEntity> companies = companyRepository.activeCompany();
+
+
+		for (UserLoginEntity user : users) {
+
+
+			List<String> reasons = new ArrayList<>();
+
+
+			String email = trimValue(user.getEmail()).toLowerCase();
+			String greatHr = trimValue(user.getGreatHrEmpId());
+			String departmentName = trimValue(user.getDepartmentNameForExcel());
+			String roleName = trimValue(user.getRoleNameForExcel());
+			String designationName = trimValue(user.getDesignationNameForExcel());
+			String serviceName = trimValue(user.getServiceNameForExcel());
+			String reportingEmail = trimValue(user.getReportingPersonEmailForExcel()).toLowerCase();
+			String companyName = trimValue(user.getCompanyNameForExcel());
+			String shiftName = trimValue(user.getShiftNameForExcel());
+			String weeklyOffName = trimValue(user.getWeeklyOffNameForExcel());
+
+
+			try {
+
+
+				// 1. USER NAME
+				if (trimValue(user.getFirstName()).isEmpty()) {
+					reasons.add("User Name is required");
+				}
+
+
+				// 2. EMAIL
+				if (email.isEmpty()) {
+					reasons.add("Email ID is required");
+				} else if (!email.matches("^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$".toLowerCase())) {
+					reasons.add("Invalid Email ID: " + email);
+				} else {
+					user.setEmail(email);
+
+
+					if (loginRepository.checkDuplicacy(0, email) > 0) {
+						reasons.add("Email ID already exists: " + email);
+					}
+
+
+					if (!excelEmails.add(email)) {
+						reasons.add("Duplicate Email ID in uploaded file: " + email);
+					}
+				}
+
+
+				// 3. EXPIRY DATE
+				if (user.getExpiryDate() == null) {
+					reasons.add("Expiry Date is required");
+				} else {
+					LocalDate expiryDate = new java.sql.Date(user.getExpiryDate().getTime()).toLocalDate();
+
+
+					if (expiryDate.isBefore(LocalDate.now(ZoneId.of("Asia/Kolkata")))) {
+						reasons.add("Expiry Date cannot be in the past");
+					}
+				}
+
+
+				// 4. MOBILE NUMBER
+				String mobile = trimValue(user.getMobileNo());
+
+
+				if (mobile.isEmpty()) {
+					reasons.add("Mobile Number is required");
+				} else if (!mobile.matches("^[0-9]{1,10}$")) {
+					reasons.add("Mobile Number must contain a maximum of 10 digits");
+				} else {
+					user.setMobileNo(mobile);
+				}
+
+
+				// 5. TELEPHONE NUMBER
+				String telephone = trimValue(user.getTelephone());
+
+
+				if (!telephone.isEmpty() && !telephone.matches("^[0-9]{1,15}$")) {
+					reasons.add("Telephone Number must contain a maximum of 15 digits");
+				} else {
+					user.setTelephone(telephone.isEmpty() ? null : telephone);
+				}
+
+
+				// 6. GREYTHR EMPLOYEE ID
+				if (!greatHr.isEmpty()) {
+					user.setGreatHrEmpId(greatHr);
+
+
+					if (loginRepository.existsByGreatHrEmpIdIgnoreCase(greatHr)) {
+						reasons.add("greytHR Employee ID already exists: " + greatHr);
+					}
+
+
+					if (!excelGreatHrIds.add(greatHr.toLowerCase())) {
+						reasons.add("Duplicate greytHR Employee ID in uploaded file: " + greatHr);
+					}
+				} else {
+					user.setGreatHrEmpId(null);
+				}
+
+
+				// 7. DEPARTMENT
+				DepartmentEntity department = null;
+
+
+				if (departmentName.isEmpty()) {
+					reasons.add("Department is required");
+				} else {
+					department = departments.stream()
+							.filter(d -> d.getName() != null && d.getName().equalsIgnoreCase(departmentName))
+							.findFirst().orElse(null);
+
+
+					if (department == null) {
+						reasons.add("Invalid or inactive Department: " + departmentName);
+					} else {
+						user.setDepartmentIdsCsv(String.valueOf(department.getDepartmentId()));
+					}
+				}
+
+
+				// 8. ROLE
+				RoleResponse role = null;
+
+
+				if (roleName.isEmpty()) {
+					reasons.add("Role is required");
+				} else {
+					role = roles.stream().filter(r -> r.getName() != null && r.getName().equalsIgnoreCase(roleName))
+							.findFirst().orElse(null);
+
+
+					if (role == null) {
+						reasons.add("Invalid or inactive Role: " + roleName);
+					} else {
+						user.setRoleId(role.getRoleId());
+					}
+				}
+
+
+				// 9. DESIGNATION
+				DesignationEntity designation = null;
+
+
+				if (designationName.isEmpty()) {
+					reasons.add("Designation is required");
+				} else {
+					designation = designations.stream()
+							.filter(d -> d.getName() != null && d.getName().equalsIgnoreCase(designationName))
+							.findFirst().orElse(null);
+
+
+					if (designation == null) {
+						reasons.add("Invalid or inactive Designation: " + designationName);
+					} else {
+						user.setDesignationId(designation.getDesignationId());
+					}
+				}
+
+
+				// 10. SERVICE AND REPORTING PERSON
+				Integer designationId = designation != null ? designation.getDesignationId() : null;
+
+
+				boolean serviceNotNeeded = designationId != null && NO_SERVICE_DESIGNATION_IDS.contains(designationId);
+
+
+				if (serviceNotNeeded) {
+
+
+					// System Admin / CGM: ignore Excel values.
+					user.setServiceId(null);
+					user.setReportingPersonId(null);
+
+
+				} else if (designationId != null) {
+
+
+					int[] reportingRule = REPORTING_RULES.get(designationId);
+
+
+					// SERVICE
+					ServiceEntity service = null;
+
+
+					if (serviceName.isEmpty()) {
+						reasons.add("Service is required");
+					} else {
+						service = services.stream()
+								.filter(s -> s.getName() != null && s.getName().equalsIgnoreCase(serviceName))
+								.findFirst().orElse(null);
+
+
+						if (service == null) {
+							reasons.add("Invalid or inactive Service: " + serviceName);
+						} else {
+							user.setServiceId(service.getServiceId());
+
+
+							// Validate the service required by the existing hierarchy rule.
+							if (reportingRule != null && reportingRule[1] > 0
+									&& reportingRule[1] != service.getServiceId()) {
+								reasons.add("Selected Service is invalid for Designation: " + designationName);
+							}
+						}
+					}
+
+
+					// REPORTING PERSON
+					if (reportingRule == null) {
+						user.setReportingPersonId(null);
+						reasons.add("Reporting Person rule is not configured for Designation: " + designationName);
+
+
+					} else if (reportingEmail.isEmpty()) {
+						reasons.add("Reporting Person is required");
+
+
+					} else if (!reportingEmail.matches("^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$".toLowerCase())) {
+						reasons.add("Invalid Reporting Person Email: " + reportingEmail);
+
+
+					} else {
+						Integer reportingDesignationId = reportingRule[0];
+
+
+						Optional<Integer> reportingUserId = loginRepository
+								.findActiveUserIdByEmailAndDesignation(reportingEmail, reportingDesignationId);
+
+
+						if (!reportingUserId.isPresent()) {
+							reasons.add("Reporting Person must be an active user with the required designation: "
+									+ reportingEmail);
+							user.setReportingPersonId(null);
+
+
+						} else {
+							Integer candidateId = reportingUserId.get();
+
+
+							boolean allowed = getReportingPersons(designationId, 0).stream()
+									.anyMatch(r -> r.getUserId() == candidateId.intValue());
+
+
+							if (!allowed) {
+								reasons.add(
+										"Invalid Reporting Person for selected Designation/Service: " + reportingEmail);
+								user.setReportingPersonId(null);
+							} else {
+								user.setReportingPersonId(candidateId);
+							}
+						}
+					}
+
+
+				} else {
+					user.setServiceId(null);
+					user.setReportingPersonId(null);
+				}
+
+
+				// 11. COMPANY
+				CompanyEntity company = null;
+
+
+				if (companyName.isEmpty()) {
+					reasons.add("Company is required");
+				} else {
+					company = companies.stream()
+							.filter(c -> c.getCompanyName() != null && c.getCompanyName().equalsIgnoreCase(companyName))
+							.findFirst().orElse(null);
+
+
+					if (company == null) {
+						reasons.add("Invalid or inactive Company: " + companyName);
+					} else {
+						user.setCompanyId(company.getCompanyId());
+					}
+				}
+
+
+				// 12. SHIFT (OPTIONAL)
+				if (shiftName.isEmpty()) {
+					user.setShiftId(null);
+				} else if (company == null) {
+					reasons.add("Shift cannot be validated because Company is invalid");
+					user.setShiftId(null);
+				} else {
+					List<CompanyShiftEntity> shifts = companyRepository.activeCompanyShiftList(company.getCompanyId());
+
+
+					CompanyShiftEntity shift = shifts.stream()
+							.filter(s -> s.getShiftName() != null && s.getShiftName().equalsIgnoreCase(shiftName))
+							.findFirst().orElse(null);
+
+
+					if (shift == null) {
+						reasons.add("Invalid or inactive Shift for selected Company: " + shiftName);
+						user.setShiftId(null);
+					} else {
+						user.setShiftId(shift.getShiftId());
+					}
+				}
+
+
+				// 13. WEEKLY OFF (OPTIONAL)
+				if (weeklyOffName.isEmpty()) {
+					user.setWeeklyOff(null);
+				} else {
+					Integer weeklyOff = getWeeklyOffId(weeklyOffName);
+
+
+					if (weeklyOff == null) {
+						reasons.add("Invalid Weekly off: " + weeklyOffName
+								+ ". Allowed values: Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday");
+						user.setWeeklyOff(null);
+					} else {
+						user.setWeeklyOff(weeklyOff.shortValue());
+					}
+				}
+
+
+				// 14. DEFAULT VALUES
+				user.setStatus((short) 1);
+
+
+				if (!reasons.isEmpty()) {
+					addFailedUserRecord(failedRecords, user, String.join("; ", reasons));
+					continue;
+				}
+
+
+				// Add only. No update of existing users.
+				validUsers.add(user);
+
+
+			} catch (Exception e) {
+				String reason = e.getMessage() != null ? e.getMessage() : "Unknown error";
+				addFailedUserRecord(failedRecords, user, "Exception: " + reason);
+			}
+		}
+
+
+		// Save all valid users.
+		if (!validUsers.isEmpty()) {
+
+
+			Timestamp timestamp = new Timestamp(System.currentTimeMillis());
+
+
+			for (UserLoginEntity user : validUsers) {
+				user.setRegDate(timestamp);
+				user.setModDate(timestamp);
+			}
+
+
+			savedUsers = loginRepository.saveAll(validUsers);
+		}
+
+
+		// Transaction history.
+		for (UserLoginEntity saved : savedUsers) {
+			commonFunction.createHistoryAccess(userId, commonFunction.resolveClientIp(request),
+					commonFunction.getLocalIp(), "User Added from Excel", 1, saved.getUserId(), -1);
+		}
+
+
+		String msg = String.format("Users processed. Added: %d, Failed: %d", savedUsers.size(), failedRecords.size());
+
+
+		String downloadPath = null;
+
+
+		if (!failedRecords.isEmpty()) {
+			try {
+				String fileName = "failed_users_" + System.currentTimeMillis() + ".xlsx";
+
+
+				File dir = new File(uploadBasePath);
+
+
+				if (!dir.exists()) {
+					dir.mkdirs();
+				}
+
+
+				String fullPath = uploadBasePath + File.separator + fileName;
+
+
+				exportFailedUsersToExcel(failedRecords, fullPath);
+
+
+				downloadPath = ServletUriComponentsBuilder.fromCurrentContextPath().path("/uploads/").path(fileName)
+						.toUriString();
+				
+				System.out.println("USER PATH: " + uploadBasePath);
+
+
+			} catch (Exception e) {
+				msg += ". Failed to export failed records: " + e.getMessage();
+			}
+		}
+
+
+		return new ApiResponse<>(true, msg, savedUsers, downloadPath);
+	}
+
+
+	private void addFailedUserRecord(List<Map<String, String>> failedRecords, UserLoginEntity user, String reason) {
+
+
+		Map<String, String> map = new LinkedHashMap<>();
+
+
+		map.put("Excel Row Number", user.getExcelRowNumber() != null ? user.getExcelRowNumber().toString() : "");
+
+
+		map.put("User Name", trimValue(user.getFirstName()));
+		map.put("User Name (Email)", trimValue(user.getEmail()));
+
+
+		map.put("Expiry Date (DD-MM-YYYY)",
+				user.getExpiryDate() != null ? new java.text.SimpleDateFormat("dd-MM-yyyy").format(user.getExpiryDate())
+						: "");
+
+
+		map.put("Mobile Number", trimValue(user.getMobileNo()));
+		map.put("Telephone Number", trimValue(user.getTelephone()));
+		map.put("greytHR - Employee ID", trimValue(user.getGreatHrEmpId()));
+
+
+		map.put("Department", trimValue(user.getDepartmentNameForExcel()));
+		map.put("Role", trimValue(user.getRoleNameForExcel()));
+		map.put("Designation", trimValue(user.getDesignationNameForExcel()));
+		map.put("Service", trimValue(user.getServiceNameForExcel()));
+		map.put("Reporting Person (Email ID)", trimValue(user.getReportingPersonEmailForExcel()));
+		map.put("Company", trimValue(user.getCompanyNameForExcel()));
+		map.put("Shift", trimValue(user.getShiftNameForExcel()));
+		map.put("Weekly off", trimValue(user.getWeeklyOffNameForExcel()));
+
+
+		map.put("Import Status", "Unsuccessful");
+		map.put("Reason", reason);
+
+
+		failedRecords.add(map);
+	}
+
+
+	private void exportFailedUsersToExcel(List<Map<String, String>> failedRecords, String fullPath) throws IOException {
+
+
+		if (failedRecords == null || failedRecords.isEmpty()) {
+			return;
+		}
+
+
+		try (Workbook workbook = new XSSFWorkbook()) {
+
+
+			Sheet sheet = workbook.createSheet("Failed Users");
+
+
+			List<String> headers = new ArrayList<>(failedRecords.get(0).keySet());
+
+
+			Row headerRow = sheet.createRow(0);
+
+
+			for (int c = 0; c < headers.size(); c++) {
+				headerRow.createCell(c).setCellValue(headers.get(c));
+			}
+
+
+			for (int r = 0; r < failedRecords.size(); r++) {
+
+
+				Row row = sheet.createRow(r + 1);
+				Map<String, String> record = failedRecords.get(r);
+
+
+				for (int c = 0; c < headers.size(); c++) {
+					String key = headers.get(c);
+					row.createCell(c).setCellValue(record.getOrDefault(key, ""));
+				}
+			}
+
+
+			for (int c = 0; c < headers.size(); c++) {
+				sheet.autoSizeColumn(c);
+			}
+
+
+			File outFile = new File(fullPath);
+
+
+			if (outFile.getParentFile() != null) {
+				outFile.getParentFile().mkdirs();
+			}
+
+
+			try (FileOutputStream fos = new FileOutputStream(outFile)) {
+				workbook.write(fos);
+			}
+		}
+	}
+
+
+	private void validateUserExcelHeaders(Row headerRow) {
+
+
+		if (headerRow == null) {
+			throw new IllegalArgumentException("Excel header row is missing");
+		}
+
+
+		List<String> expectedHeaders = Arrays.asList("Sr No.", "User Name", "User Name (Email)",
+				"Expiry Date (DD-MM-YYYY)", "Mobile Number", "Telephone Number", "greytHR - Employee ID", "Department",
+				"Role", "Designation", "Service", "Reporting Person (Email ID)", "Company", "Shift", "Weekly off");
+
+
+		if (headerRow.getLastCellNum() != expectedHeaders.size()) {
+			throw new IllegalArgumentException("Invalid Excel column count. Expected: " + expectedHeaders.size()
+					+ ", Found: " + headerRow.getLastCellNum());
+		}
+
+
+		for (int i = 0; i < expectedHeaders.size(); i++) {
+
+
+			String actual = getCellValue(headerRow, i);
+			String expected = expectedHeaders.get(i);
+
+
+			actual = actual == null ? "" : actual.replace("*", "").trim();
+
+
+			if (!expected.equalsIgnoreCase(actual)) {
+				throw new IllegalArgumentException(
+						"Invalid Excel header at column " + (i + 1) + ". Expected: " + expected + ", Found: " + actual);
+			}
+		}
+	}
+
+
+	private String getCellValue(Row row, int cellIndex) {
+		Cell cell = row.getCell(cellIndex);
+
+
+		if (cell == null) {
+			return "";
+		}
+
+
+		DataFormatter formatter = new DataFormatter();
+
+
+		return formatter.formatCellValue(cell).trim();
+	}
+
+
+	private boolean isEmptyRow(Row row) {
+		if (row == null) {
+			return true;
+		}
+
+
+		for (int i = 0; i < row.getLastCellNum(); i++) {
+			Cell cell = row.getCell(i);
+
+
+			if (cell != null && cell.getCellType() != CellType.BLANK && !getCellValue(row, i).trim().isEmpty()) {
+				return false;
+			}
+		}
+
+
+		return true;
+	}
+
+
+	private LocalDate getDateCellValue(Row row, int cellIndex) {
+
+
+		Cell cell = row.getCell(cellIndex);
+
+
+		if (cell == null || cell.getCellType() == CellType.BLANK) {
+			return null;
+		}
+
+
+		if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
+
+
+			return DateUtil.getLocalDateTime(cell.getNumericCellValue()).toLocalDate();
+		}
+
+
+		String value = getCellValue(row, cellIndex);
+
+
+		if (value == null || value.trim().isEmpty()) {
+			return null;
+		}
+
+
+		try {
+			DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-uuuu")
+					.withResolverStyle(ResolverStyle.STRICT);
+
+
+			return LocalDate.parse(value.trim(), formatter);
+
+
+		} catch (DateTimeParseException e) {
+			throw new IllegalArgumentException(
+					"Invalid date at column " + (cellIndex + 1) + ": " + value + ". Expected format DD-MM-YYYY");
+		}
+	}
+
+
+	private String toCamelCase(String input) {
+		if (input == null || input.trim().isEmpty()) {
+			return input;
+		}
+
+
+		return Arrays.stream(input.trim().toLowerCase().split("\\s+"))
+				.map(word -> Character.toUpperCase(word.charAt(0)) + word.substring(1))
+				.collect(Collectors.joining(" "));
+	}
+
+
+	private Integer getWeeklyOffId(String weeklyOff) {
+
+
+		if (weeklyOff == null || weeklyOff.trim().isEmpty()) {
+			return null;
+		}
+
+
+		switch (weeklyOff.trim().toLowerCase()) {
+		case "sunday":
+			return 1;
+		case "monday":
+			return 2;
+		case "tuesday":
+			return 3;
+		case "wednesday":
+			return 4;
+		case "thursday":
+			return 5;
+		case "friday":
+			return 6;
+		case "saturday":
+			return 7;
+		default:
+			return null;
+		}
+	}
+
+
+	private String trimValue(String value) {
+		return value == null ? "" : value.trim();
+	}
 }

@@ -4,9 +4,13 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,7 +20,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.webelement.taskapp.dto.ClientDashboardDTO;
+import com.webelement.taskapp.dto.ClientSummaryDTO;
 import com.webelement.taskapp.dto.DashboardMetricDTO;
+import com.webelement.taskapp.dto.ElectionDueDTO;
 import com.webelement.taskapp.dto.StatusCountsResponse;
 import com.webelement.taskapp.dto.TaskDashboardItem;
 import com.webelement.taskapp.dto.TaskDashboardResponse;
@@ -230,6 +236,22 @@ public class DashboardService {
 	
 	private boolean isUnassigned(TaskEntity task) {
 		return task.getAssignedTo() == null || task.getAssignedTo() == 0;
+	}
+	
+	public ClientSummaryDTO getClientSummary() {
+		// Run on 04-Dec-2026 this gives 01-Jan-2027 to 31-Jan-2027
+		YearMonth nextMonth = YearMonth.now(ZoneId.of("Asia/Kolkata")).plusMonths(1);
+
+		List<ElectionDueDTO> elections = clientRepository
+				.findElectionsDue(nextMonth.atDay(1), nextMonth.atEndOfMonth());
+
+		return new ClientSummaryDTO(
+				clientRepository.countActiveClients(),
+				clientRepository.sumActiveMembers(),
+				clientRepository.sumActiveOutstanding(),
+				nextMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)),
+				elections,
+				clientRepository.findActiveOutstanding());
 	}
 	
 //	private long countUnassigned(List<TaskEntity> tasks) {

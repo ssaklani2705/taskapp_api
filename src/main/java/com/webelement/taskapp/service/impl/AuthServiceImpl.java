@@ -4,6 +4,7 @@ import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -108,7 +109,7 @@ public class AuthServiceImpl implements AuthService {
 //		LoginResponse loginResponse = new LoginResponse(token, userId, info.getFirstName(), accessLogEntity.getLogId(),
 //				permission, info.getDesignationName(), modules, info.getIsHod(), info.getEmail(), categoryIds);
 		LoginResponse loginResponse = new LoginResponse(token, userId, info.getFirstName(), accessLogEntity.getLogId(),
-				permission, info.getDesignationName(), modules, info.getEmail(), info.getRoleId());
+				permission, info.getDesignationName(), modules, info.getEmail(), info.getRoleId(),info.getDesignationId(),info.getServiceId());
 		loginResponse.setSubordinates(getSubordinateIds(userId, info.getDesignationId()));
 		attemptService.succeeded(loginId);
 		return ResponseEntity.ok(new ResponseApi<>(true, "Login successful", loginResponse));
@@ -119,6 +120,9 @@ public class AuthServiceImpl implements AuthService {
 	private static final Set<Integer> DIRECTOR_DESIGNATIONS = Set.of(3);
 	private static final Set<Integer> TL_DESIGNATIONS = Set.of(4, 6, 8, 10);
 
+	
+	private static final int SUPER_ADMIN_USER_ID = 1;
+	private static final int DIRECTOR_DESIGNATION_ID = 3; // 1 = System Admin, 2 = CGM, 3 = Director
 	private SubordinateIds getSubordinateIds(int userId, Integer designationId) {
 		SubordinateIds s = new SubordinateIds();
 		if (designationId == null) {
@@ -126,18 +130,42 @@ public class AuthServiceImpl implements AuthService {
 		}
 
 		if (ADMIN_LEVEL_DESIGNATIONS.contains(designationId)) {
+			 // CGM / Admin: directors -> team leaders -> employees
+	        s.setLoginType(1);
+
+	        // direct reports plus every director (System Admin and CGM both see all directors)
+//	        Set<Integer> directors = new LinkedHashSet<>(userLoginRepository.findUserIdsByReportingId(userId));
+//	        directors.addAll(userLoginRepository.findUserIdsByDesignationId(DIRECTOR_DESIGNATION_ID));
+//	        directors.remove(userId); // never list the logged-in user as their own director
+
+	     // only users with the Director designation (no direct reports of other designations)
+	        Set<Integer> directors = new LinkedHashSet<>(
+	                userLoginRepository.findUserIdsByDesignationId(DIRECTOR_DESIGNATION_ID));
+	        directors.remove(userId);
+	        
+	        s.setDids(new ArrayList<>(directors));
+	        s.setTlids(childrenOf(s.getDids()));
+	        s.setEids(childrenOf(s.getTlids()));
+
 			// CGM / Admin: directors -> team leaders -> employees
-			s.setDids(userLoginRepository.findUserIdsByReportingId(userId));
-			s.setTlids(childrenOf(s.getDids()));
-			s.setEids(childrenOf(s.getTlids()));
+//			s.setLoginType(1);
+//			s.setDids(userLoginRepository.findUserIdsByReportingId(userId));
+//			s.setTlids(childrenOf(s.getDids()));
+//			s.setEids(childrenOf(s.getTlids()));
 		} else if (DIRECTOR_DESIGNATIONS.contains(designationId)) {
 			// Director: team leaders -> employees
+			s.setLoginType(2);
 			s.setTlids(userLoginRepository.findUserIdsByReportingId(userId));
 			s.setEids(childrenOf(s.getTlids()));
 		} else if (TL_DESIGNATIONS.contains(designationId)) {
 			// TL: employees
+	        s.setLoginType(3);
 			s.setEids(userLoginRepository.findUserIdsByReportingId(userId));
-		}
+		} else {
+
+	        // Other designations
+	        s.setLoginType(4);
+	    }
 		return s;
 	}
 

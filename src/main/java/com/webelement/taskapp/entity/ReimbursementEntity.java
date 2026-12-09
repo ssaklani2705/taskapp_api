@@ -2,7 +2,9 @@ package com.webelement.taskapp.entity;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.util.Date;
+import java.util.List;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
@@ -37,10 +39,10 @@ public class ReimbursementEntity {
 	@Column(name = "d_amount", precision = 6, scale = 2)
 	private BigDecimal amount;
 
-	@Temporal(TemporalType.DATE)
+//	@Temporal(TemporalType.DATE)
 	@JsonFormat(pattern = "yyyy-MM-dd")
 	@Column(name = "d_date")
-	private Date date;
+	private LocalDate  date;
 
 	@Column(name = "s_remarks", length = 500)
 	private String remarks;
@@ -65,5 +67,11 @@ public class ReimbursementEntity {
 	
 	@Transient
 	private String addedByName;
+	
+	@Transient   // not a database column, but still included in the JSON
+	private List<TransactionEntity> transactionHistory;
+	
+	@Column(name = "s_approvalremarks", length = 500)
+	private String approvalRemarks;     // column length 500
 
 }

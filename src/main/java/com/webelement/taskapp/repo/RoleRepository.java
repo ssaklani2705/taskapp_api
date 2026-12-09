@@ -30,7 +30,7 @@ public interface RoleRepository extends JpaRepository<RoleEntity, Integer> {
 
 	// paged list: deliberately NO entity graph (see note below)
 	@Query(value = "SELECT r FROM RoleEntity r " + " " + "WHERE  (:statusIndex = 0 OR r.status = :statusIndex) "
-			+ "AND (:search = '' OR LOWER(r.name) LIKE LOWER(CONCAT('%', :search, '%'))) " + "ORDER BY r.sequence,r.name,r.status ASC")
+			+ "AND (:search = '' OR LOWER(r.name) LIKE LOWER(CONCAT('%', :search, '%'))) " + "ORDER BY r.status,r.sequence,r.name ASC")
 	Page<RoleEntity> findBasicRoleInfo(Pageable pageable, @Param("statusIndex") int statusIndex,
 			@Param("search") String search);
 

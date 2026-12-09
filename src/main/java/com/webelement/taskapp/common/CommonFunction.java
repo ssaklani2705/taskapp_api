@@ -527,30 +527,47 @@ public class CommonFunction {
 	}
 	
 	public UserInfo getUserAccess(String username, String password, String ip, String logintype) {
-		List<Map<String, Object>> results = userLoginRepository.findActiveLoginByEmail(username);
-		if (results.isEmpty()) {
-			return null;
-		}
-		Map<String, Object> row = results.get(0);
-		String stored = (String) row.get("storedPassword");
-		if (!passwordService.matches(password, stored)) {
-			return null;
-		}
 
-		Integer userId = ((Number) row.get("i_userid")).intValue();
-		if (!passwordService.isHashed(stored)) { // upgrade on first good login
-			userLoginRepository.updatePasswordHash(userId, passwordService.hash(password));
-		}
+	    List<Map<String, Object>> results =
+	            userLoginRepository.findActiveLoginByEmail(username);
 
-		// s_permission comes from t_role.s_admin (aliased in the query)
-		UserInfo info = new UserInfo(userId, (String) row.get("s_firstname"), (String) row.get("s_email"),
-				(String) row.get("s_mobileno"), ((Number) row.get("d_expirydate")).intValue(),
-				(String) row.get("s_permission"), (String) row.get("designationName"),((Number) row.get("i_designationid")).intValue());
+	    if (results.isEmpty()) {
+	        return null;
+	    }
 
-		Object roleIdValue = row.get("i_roleid");
-		info.setRoleId(roleIdValue != null ? ((Number) roleIdValue).intValue() : null);
+	    Map<String, Object> row = results.get(0);
 
-		return info;
+	    String stored = (String) row.get("storedPassword");
+
+	    if (!passwordService.matches(password, stored)) {
+	        return null;
+	    }
+
+	    Integer userId = getIntegerValue(row.get("i_userid"));
+
+	    if (!passwordService.isHashed(stored)) {
+	        userLoginRepository.updatePasswordHash(
+	                userId, passwordService.hash(password));
+	    }
+
+	    UserInfo info = new UserInfo(
+	            userId,
+	            (String) row.get("s_firstname"),
+	            (String) row.get("s_email"),
+	            (String) row.get("s_mobileno"),
+	            getIntegerValue(row.get("d_expirydate")),
+	            (String) row.get("s_permission"),
+	            (String) row.get("designationName"),
+	            getIntegerValue(row.get("i_designationid")),
+	            getIntegerValue(row.get("i_serviceid"))
+	    );
+
+	    info.setRoleId(getIntegerValue(row.get("i_roleid")));
+
+	    return info;
+	}
+	private Integer getIntegerValue(Object value) {
+	    return value != null ? ((Number) value).intValue() : null;
 	}
 
 //	public UserInfo getUserAccess(String username, String password, String ip, String logintype) {
@@ -721,6 +738,61 @@ public class CommonFunction {
 	        logger.error("Error loading task buddy assigned email template", e);
 	        return "";
 	    }
+	}
+	
+	
+	public String getReimbursementApprovalMailTemplate(
+	        String claimDate,
+	        String claimBy,
+	        String status,
+	        String remarks,
+	        String approverName,
+	        String amount) {
+
+	    try {
+
+	        Resource resource = resourceLoader.getResource(
+	                "classpath:templates/reimbursement_approval_mail.html"
+	        );
+
+	        String content;
+
+	        try (InputStream inputStream = resource.getInputStream()) {
+	            content = new String(
+	                    inputStream.readAllBytes(),
+	                    StandardCharsets.UTF_8
+	            );
+	        }
+
+	        content = content.replace("__CLAIM_DATE__", escapeHtml(claimDate));
+	        content = content.replace("__CLAIM_BY__", escapeHtml(claimBy));
+	        content = content.replace("__STATUS__", escapeHtml(status));
+	        content = content.replace("__REMARKS__", escapeHtml(remarks));
+	        content = content.replace("__APPROVER_NAME__", escapeHtml(approverName));
+	        content = content.replace("__AMOUNT__", escapeHtml(amount));
+
+	        return content;
+
+	    } catch (IOException e) {
+
+	        logger.error("Error loading reimbursement approval email template", e);
+
+	        return "";
+	    }
+	}
+
+	private String escapeHtml(String value) {
+
+	    if (value == null) {
+	        return "";
+	    }
+
+	    return value
+	            .replace("&", "&amp;")
+	            .replace("<", "&lt;")
+	            .replace(">", "&gt;")
+	            .replace("\"", "&quot;")
+	            .replace("'", "&#39;");
 	}
 
 }

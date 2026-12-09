@@ -25,7 +25,6 @@ import com.webelement.taskapp.dto.ApiResponse;
 import com.webelement.taskapp.dto.TaskCategoryDTO;
 import com.webelement.taskapp.entity.TaskCategoryEntity;
 import com.webelement.taskapp.entity.TransactionEntity;
-import com.webelement.taskapp.repo.DepartmentRepository;
 import com.webelement.taskapp.repo.TaskCategoryRepository;
 import com.webelement.taskapp.repo.UserLoginRepository;
 
@@ -34,9 +33,6 @@ public class TaskCategoryService {
 
 	@Autowired
 	private TaskCategoryRepository taskCategoryRepository;
-
-	@Autowired
-	private DepartmentRepository departmentRepository;
 
 	@Autowired
 	private CommonFunction commonFunction;
@@ -53,13 +49,13 @@ public class TaskCategoryService {
 		if (name.isEmpty()) {
 			return new ApiResponse<>(false, "Task Category name is required", null);
 		}
-		
+
 		Integer type = dto.getCategoryType();
 		if (type == null || (type != 1 && type != 2)) {
-		    return new ApiResponse<>(false, "Task Category type is required", null);
+			return new ApiResponse<>(false, "Task Category type is required", null);
 		}
 		if (type == 2 && (dto.getServiceId() == null || dto.getServiceId() <= 0)) {
-		    return new ApiResponse<>(false, "Service is required for External task categories", null);
+			return new ApiResponse<>(false, "Service is required for External task categories", null);
 		}
 
 		// Internal: service is optional, store NULL instead of 0
@@ -98,7 +94,7 @@ public class TaskCategoryService {
 			entity.setName(name);
 			entity.setUserId(dto.getUserId());
 			entity.setServiceId(dto.getServiceId());
-			entity.setCategoryType(type);            // new
+			entity.setCategoryType(type); // new
 			entity.setDuedatetime(dto.getDueDateTime());
 
 			if (dto.getStatus() != null) {
@@ -115,7 +111,7 @@ public class TaskCategoryService {
 
 //			entity.setDepartmentId(dto.getDepartmentId());
 			entity.setServiceId(dto.getServiceId());
-			entity.setCategoryType(type);            // new
+			entity.setCategoryType(type); // new
 			entity.setName(name);
 			entity.setUserId(dto.getUserId());
 			entity.setStatus(1);
@@ -167,21 +163,8 @@ public class TaskCategoryService {
 		dto.setModdate(entity.getModdate());
 		dto.setDueDateTime(entity.getDuedatetime());
 		dto.setServiceId(entity.getServiceId());
-		dto.setCategoryType(entity.getCategoryType());		/*
-		 * Get Department Name
-		 */
-//		if (entity.getDepartmentId() != null && entity.getDepartmentId() > 0) {
-//
-//			departmentRepository.findById(entity.getDepartmentId()).ifPresent(department -> {
-//
-//				dto.setDepartmentName(department.getName());
-//
-//			});
-//		}
+		dto.setCategoryType(entity.getCategoryType());
 
-		/*
-		 * Transaction History
-		 */
 		List<TransactionEntity> history = commonFunction.getTransactionLogs(5, taskcategoryId);
 
 		if (history != null && !history.isEmpty()) {
@@ -192,10 +175,10 @@ public class TaskCategoryService {
 	}
 
 	public Page<TaskCategoryDTO> findTaskCategoryDetails(int page, int size, int statusIndex, String search,
-             int serviceId) {
-        return taskCategoryRepository.findTaskCategoryDetails(PageRequest.of(page, size), statusIndex, search,
-                serviceId);
-    }
+			int serviceId) {
+		return taskCategoryRepository.findTaskCategoryDetails(PageRequest.of(page, size), statusIndex, search,
+				serviceId);
+	}
 
 	public ResponseEntity<ApiResponse<String>> deleteTaskCategory(Integer taskcategoryId, Integer userId,
 			HttpServletRequest httpRequest) {
@@ -247,15 +230,6 @@ public class TaskCategoryService {
 
 		// All active categories, with department already joined
 		List<TaskCategoryDTO> list = taskCategoryRepository.findByStatusWithDepartment(1);
-		
-		System.err.print(" [ list=> ]"+ list.toString());
-		
-		
-
-		// ADMIN / MANAGER: all active categories
-//		if ("Y".equalsIgnoreCase(isAdmin) || "manager".equalsIgnoreCase(loginType)) {
-//			return list;
-//		}
 
 		// ADMIN: all active categories
 		if ("Y".equalsIgnoreCase(isAdmin)) {
@@ -273,7 +247,7 @@ public class TaskCategoryService {
 
 		// EMPLOYEE: only the categories assigned in t_userlogin
 		String taskcategoryIds = userLoginRepository.findTaskcategoryIdsByUserId(userId);
-			
+
 		if (taskcategoryIds == null || taskcategoryIds.trim().isEmpty()) {
 			return Collections.emptyList();
 		}
@@ -290,81 +264,63 @@ public class TaskCategoryService {
 		return list.stream().filter(t -> allowedCategoryIds.contains(t.getTaskcategoryId()))
 				.collect(Collectors.toList());
 	}
-	
-	private static final int EMPLOYEE_ONLY_TYPE = 1;   // i_type = 1: hidden from managers
-	public List<TaskCategoryDTO> getActiveTaskCategoriesForRecurringFInal(
-	        Integer userId, String isAdmin, String loginType,
-	        String isHod, Integer clientId) {
 
-	   
-	    // All active categories
-	    List<TaskCategoryDTO> list =
-	            taskCategoryRepository.findByStatusWithDepartment(1);
-	    
-	    if (clientId != null && clientId > 0) {
+	private static final int EMPLOYEE_ONLY_TYPE = 1; // i_type = 1: hidden from managers
 
-	        String taskcategoryIds = userLoginRepository.findTaskcategoryIdsByClientId(clientId);
+	public List<TaskCategoryDTO> getActiveTaskCategoriesForRecurringFInal(Integer userId, String isAdmin,
+			String loginType, String isHod, Integer clientId) {
 
-	        System.out.println("Client categories: " + taskcategoryIds);
+		// All active categories
+		List<TaskCategoryDTO> list = taskCategoryRepository.findByStatusWithDepartment(1);
 
-	        if (taskcategoryIds == null || taskcategoryIds.trim().isEmpty()) {
-	            return Collections.emptyList();
-	        }
+		if (clientId != null && clientId > 0) {
 
-	        Set<Integer> allowedCategoryIds = Arrays.stream(taskcategoryIds.split(","))
-	                .map(String::trim)
-	                .filter(value -> !value.isEmpty())
-	                .map(Integer::valueOf)
-	                .collect(Collectors.toSet());
+			String taskcategoryIds = userLoginRepository.findTaskcategoryIdsByClientId(clientId);
 
-	        boolean isManager = "manager".equalsIgnoreCase(loginType);
+			System.out.println("Client categories: " + taskcategoryIds);
 
-	        return list.stream()
-	                .filter(t -> allowedCategoryIds.contains(t.getTaskcategoryId()))
-	                // managers never get employee-only categories, even for a client
-	                .filter(t -> !isManager
-	                        || t.getCategoryType() == null
-	                        || t.getCategoryType() != EMPLOYEE_ONLY_TYPE)
-	                .collect(Collectors.toList());
-	    }
-	    
+			if (taskcategoryIds == null || taskcategoryIds.trim().isEmpty()) {
+				return Collections.emptyList();
+			}
 
-	    // MANAGER: No client selected - all active categories except departments 2, 3, 4, 5 sunny
-	    if ("manager".equalsIgnoreCase(loginType)) {
+			Set<Integer> allowedCategoryIds = Arrays.stream(taskcategoryIds.split(",")).map(String::trim)
+					.filter(value -> !value.isEmpty()).map(Integer::valueOf).collect(Collectors.toSet());
 
-	    	return list.stream()
-	                .filter(t -> t.getCategoryType() == null
-	                        || t.getCategoryType() != EMPLOYEE_ONLY_TYPE)
-	                .collect(Collectors.toList());	    	
-	    }
+			boolean isManager = "manager".equalsIgnoreCase(loginType);
 
-	    // EMPLOYEE: No client selected - only categories assigned in t_userlogin
-	    String taskcategoryIds =
-	            userLoginRepository.findTaskcategoryIdsByUserId(userId);
+			return list.stream().filter(t -> allowedCategoryIds.contains(t.getTaskcategoryId()))
+					// managers never get employee-only categories, even for a client
+					.filter(t -> !isManager || t.getCategoryType() == null || t.getCategoryType() != EMPLOYEE_ONLY_TYPE)
+					.collect(Collectors.toList());
+		}
 
-	    System.out.println("Employee categories: " + taskcategoryIds);
-	    if (taskcategoryIds == null || taskcategoryIds.trim().isEmpty()) {
-	        return Collections.emptyList();
-	    }
-	    Set<Integer> allowedCategoryIds = Arrays.stream(taskcategoryIds.split(","))
-	            .map(String::trim)
-	            .filter(value -> !value.isEmpty())
-	            .map(value -> {
-	                try {
-	                    return Integer.valueOf(value);
-	                } catch (NumberFormatException e) {
-	                    return null;
-	                }
-	            })
-	            .filter(Objects::nonNull)
-	            .collect(Collectors.toSet());
+		// MANAGER: No client selected - all active categories except departments 2, 3,
+		// 4, 5 sunny
+		if ("manager".equalsIgnoreCase(loginType)) {
 
-	    return list.stream()
-	            .filter(t -> allowedCategoryIds.contains(t.getTaskcategoryId()))
-	            .collect(Collectors.toList());
+			return list.stream().filter(t -> t.getCategoryType() == null || t.getCategoryType() != EMPLOYEE_ONLY_TYPE)
+					.collect(Collectors.toList());
+		}
+
+		// EMPLOYEE: No client selected - only categories assigned in t_userlogin
+		String taskcategoryIds = userLoginRepository.findTaskcategoryIdsByUserId(userId);
+
+		System.out.println("Employee categories: " + taskcategoryIds);
+		if (taskcategoryIds == null || taskcategoryIds.trim().isEmpty()) {
+			return Collections.emptyList();
+		}
+		Set<Integer> allowedCategoryIds = Arrays.stream(taskcategoryIds.split(",")).map(String::trim)
+				.filter(value -> !value.isEmpty()).map(value -> {
+					try {
+						return Integer.valueOf(value);
+					} catch (NumberFormatException e) {
+						return null;
+					}
+				}).filter(Objects::nonNull).collect(Collectors.toSet());
+
+		return list.stream().filter(t -> allowedCategoryIds.contains(t.getTaskcategoryId()))
+				.collect(Collectors.toList());
 	}
-	
-
 
 	public List<TaskCategoryDTO> getActiveTaskCategoriesForRecurringForIndex(Integer userId, String isAdmin,
 			String loginType) {
@@ -372,10 +328,6 @@ public class TaskCategoryService {
 		// Active categories that have recurring records, with department joined
 		List<TaskCategoryDTO> list = taskCategoryRepository.findByStatusForIndex(1);
 
-		// ADMIN / MANAGER: all of them
-//		if ("Y".equalsIgnoreCase(isAdmin) || "manager".equalsIgnoreCase(loginType)) {
-//			return list;
-//		}
 		if ("Y".equalsIgnoreCase(isAdmin)) {
 			return list;
 		}

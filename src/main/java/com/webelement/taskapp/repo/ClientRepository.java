@@ -14,6 +14,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.webelement.taskapp.dto.ClientDTO;
+import com.webelement.taskapp.dto.ClientOutstandingDTO;
+import com.webelement.taskapp.dto.ElectionDueDTO;
 import com.webelement.taskapp.entity.ClientEntity;
 
 @Repository
@@ -29,16 +31,6 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 
 	Optional<ClientEntity> findByCodeIgnoreCase(String code);
 
-//	@Query("SELECT new com.webelement.taskapp.dto.ClientDTO("
-//			+ "c.clientId, c.name, c.code, c.pan, c.status, c.gstFlag, c.gstNo, c.stateId, s.name, c.addressLine1, c.addressLine2, "
-//			+ "c.city, c.pincode, c.contactName, c.contactEmail, c.emails, c.startDate, c.monthlyCharge, c.outstanding, "
-//			+ "c.name1, c.emailId1, c.name2, c.emailId2, c.name3, c.emailId3, c.managerId, u.firstName, c.userId, "
-//			+ "c.regdate, c.moddate, c.taxFlag, c.location, c.planId, p.name) "
-//			+ " FROM ClientEntity c LEFT JOIN StateEntity s "
-//			+ "ON c.stateId = s.stateId LEFT JOIN UserLoginEntity u ON c.managerId = u.userId "
-//			+ "LEFT JOIN PlanEntity p ON c.planId = p.planId WHERE c.clientId = :clientId")
-//	ClientDTO getClientById(@Param("clientId") int clientId);
-
 	@Query("SELECT new com.webelement.taskapp.dto.ClientDTO("
 			+ "c.clientId, c.name, c.code, c.pan, c.status, c.gstFlag, c.gstNo, "
 			+ "c.stateId, s.name, c.addressLine1, c.addressLine2, "
@@ -46,8 +38,8 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 			+ "c.startDate, c.monthlyCharge, c.outstanding, "
 //			+ "c.name1, c.emailId1, c.name2, c.emailId2, c.name3, c.emailId3, "
 			+ "c.userId, c.regdate, c.moddate, c.taxFlag, c.location, " + "c.planId, p.name, "
-			+ "c.tan, c.lastElection, c.coopDate, c.nextElectionDue, "
-			+ "c.societyDate, c.registrationNo, c.noOfMembers, c.crmTl, c.crmExecutive, " + "c.accTl, c.accExecutive, "
+			+ "c.tan, c.lastElection, c.coopDate, c.nextElectionDue, c.societyDate, c.registrationNo, "
+			+ "c.noOfMembers, c.crmFlag, c.accountsFlag, c.crmTl, c.crmExecutive, " + "c.accTl, c.accExecutive, "
 			+ "c.contactName1, c.contactFlat1, c.contactMobile1, c.contactEmail1, "
 			+ "c.contactName2, c.contactFlat2, c.contactMobile2, c.contactEmail2, "
 			+ "c.contactName3, c.contactFlat3, c.contactMobile3, c.contactEmail3, "
@@ -115,8 +107,8 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 			+ "c.userId, c.regdate, c.moddate, c.taxFlag, c.location, " + "c.planId, p.name, "
 
 			// Additional client details
-			+ "c.tan, c.lastElection, c.coopDate, c.nextElectionDue, "
-			+ "c.societyDate, c.registrationNo, c.noOfMembers, c.crmTl, c.crmExecutive, " + "c.accTl, c.accExecutive, "
+			+ "c.tan, c.lastElection, c.coopDate, c.nextElectionDue, c.societyDate, c.registrationNo, "
+			+ "c.noOfMembers, c.crmFlag, c.accountsFlag, c.crmTl, c.crmExecutive, " + "c.accTl, c.accExecutive, "
 
 			// Contact 1
 			+ "c.contactName1, c.contactFlat1, c.contactMobile1, c.contactEmail1, "
@@ -391,5 +383,41 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 			+ "WHERE c.status = 1 AND (:clientId = 0 OR c.clientId = :clientId) "
 			+ "AND (c.managerId = :userId OR c.userId = :userId)")
 	Double getTotalOutstanding(@Param("clientId") Integer clientId, @Param("userId") Integer userId);
+	
+	//For Dashboard Use
+	@Query("SELECT COUNT(c) FROM ClientEntity c WHERE c.status = 1")
+	long countActiveClients();
+
+	@Query("SELECT COALESCE(SUM(c.noOfMembers), 0) FROM ClientEntity c WHERE c.status = 1")
+	Long sumActiveMembers();
+	
+
+	@Query("SELECT new com.webelement.taskapp.dto.ElectionDueDTO(c.clientId, c.name, c.nextElectionDue) "
+			+ "FROM ClientEntity c "
+			+ "WHERE c.status = 1 AND c.nextElectionDue BETWEEN :fromDate AND :toDate "
+			+ "ORDER BY c.nextElectionDue, c.name")
+	List<ElectionDueDTO> findElectionsDue(@Param("fromDate") LocalDate fromDate,
+			@Param("toDate") LocalDate toDate);
+	
+	@Query("SELECT COALESCE(SUM(c.outstanding), 0.0) FROM ClientEntity c WHERE c.status = 1 AND c.outstanding > 0")
+	Double sumActiveOutstanding();
+
+	// Only dues: zero and credit (negative) balances are excluded, same as the sum
+	@Query("SELECT new com.webelement.taskapp.dto.ClientOutstandingDTO(c.clientId, c.name, c.outstanding) "
+			+ "FROM ClientEntity c "
+			+ "WHERE c.status = 1 AND c.outstanding > 0 "
+			+ "ORDER BY c.outstanding DESC, c.name")
+	List<ClientOutstandingDTO> findActiveOutstanding();
+	
+	//New Change
+	List<ClientEntity> findByStatusAndGstFlagOrderByNameAsc(Short status, Short gstFlag);
+
+	List<ClientEntity> findByStatusAndCrmTlOrderByNameAsc(Short status, Integer crmTl);
+	List<ClientEntity> findByStatusAndCrmExecutiveOrderByNameAsc(Short status, Integer crmExecutive);
+
+	List<ClientEntity> findByStatusAndAccTlOrderByNameAsc(Short status, Integer accTl);
+	List<ClientEntity> findByStatusAndAccExecutiveOrderByNameAsc(Short status, Integer accExecutive);
+	
+	List<ClientEntity> findByStatusAndAccountsFlagOrderByNameAsc(Short status, Short accountsFlag);
 
 }

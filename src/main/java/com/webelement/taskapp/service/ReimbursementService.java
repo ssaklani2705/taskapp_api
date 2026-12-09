@@ -10,10 +10,14 @@ import java.nio.file.StandardCopyOption;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+
+import javax.servlet.http.HttpServletRequest;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,9 +31,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.webelement.taskapp.common.CommonFunction;
 import com.webelement.taskapp.common.ResponseApi;
 import com.webelement.taskapp.entity.ReimbursementEntity;
+import com.webelement.taskapp.entity.SettingEntity;
+import com.webelement.taskapp.entity.SmtpEntity;
+import com.webelement.taskapp.entity.TransactionEntity;
 import com.webelement.taskapp.repo.ReimbursementRepository;
+import com.webelement.taskapp.repo.SettingRepository;
+import com.webelement.taskapp.repo.SmtpRepo;
 // import your ResponseApi
 
 @Service
@@ -51,23 +61,68 @@ public class ReimbursementService {
 
 	@Autowired
 	private ReimbursementRepository reimbursementRepository;
+	
+	@Autowired
+	private SettingRepository settingRepository;
+	@Autowired
+	private CommonFunction commonFunction;
+	
+
+	@Autowired
+	private MailService mailService;
+
+	@Autowired
+	private SmtpRepo smtpRepo;
+	
+	private BigDecimal getLimitForLoginType(Integer loginType) {
+	    if (loginType == null) {
+	        return null; // no limit configured
+	    }
+	    Optional<SettingEntity> opt = settingRepository.findFirstByOrderBySettingIdAsc();
+	    if (opt.isEmpty()) {
+	        return null;
+	    }
+	    SettingEntity s = opt.get();
+
+	    Integer limit;
+	    switch (loginType) {
+	        case 1:
+	            limit = s.getAmount1();
+	            break;
+	        case 2:
+	            limit = s.getAmount2();
+	            break;
+	        case 3:
+	            limit = s.getAmount3();
+	            break;
+	        case 4:
+	            limit = s.getAmount4();
+	            break;
+	        default:
+	            limit = null;
+	    }
+	    return (limit == null || limit <= 0) ? null : BigDecimal.valueOf(limit);
+	}
 
 	// ===================== SAVE (ADD / EDIT) =====================
 	public ResponseEntity<?> saveReimbursement(Integer reimbursementId, BigDecimal amount, String dateStr,
-			String remarks, Integer addedBy, MultipartFile file,Short status) {
-
+			String remarks, Integer addedBy, MultipartFile file,Short status,Integer loginType,HttpServletRequest httpRequest) {
+		System.out.println("loginType : "+loginType);
 		boolean isEdit = reimbursementId != null && reimbursementId > 0;
+		
+		BigDecimal limit = getLimitForLoginType(loginType);
+		System.out.println("limit : "+limit);
 
 		// ---- validations ----
 		if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
 			return bad("Amount is required and must be greater than 0");
 		}
-		if (amount.compareTo(MAX_AMOUNT) > 0) {
-			return bad("Amount cannot be more than " + MAX_AMOUNT);
-		}
-		if (amount.scale() > 2) {
-			return bad("Amount can have at most 2 decimal places");
-		}
+//		if (amount.compareTo(MAX_AMOUNT) > 0) {
+//			return bad("Amount cannot be more than " + MAX_AMOUNT);
+//		}
+//		if (amount.scale() > 2) {
+//			return bad("Amount can have at most 2 decimal places");
+//		}
 		
 		// status is only accepted on update: 1 = Active, 2 = Inactive
 		if (isEdit && status != null && status != 1 && status != 2) {
@@ -89,6 +144,18 @@ public class ReimbursementService {
 		}
 		if (addedBy == null || addedBy <= 0) {
 			return bad("Added by is required");
+		}
+		
+		if (limit != null) {
+		    BigDecimal alreadyUsed = reimbursementRepository.sumForMonth(
+		            addedBy, localDate, isEdit ? reimbursementId : 0);
+		    BigDecimal total = alreadyUsed.add(amount);
+		    if (total.compareTo(limit) > 0) {
+		        BigDecimal remaining = limit.subtract(alreadyUsed).max(BigDecimal.ZERO);
+		        return bad("Monthly limit of " + limit.toPlainString() + " exceeded. "
+		                + "Already claimed: " + alreadyUsed.toPlainString()
+		                + ", remaining: " + remaining.toPlainString());
+		    }
 		}
 
 		boolean hasFile = file != null && !file.isEmpty();
@@ -134,7 +201,7 @@ public class ReimbursementService {
 		}
 
 		entity.setAmount(amount);
-		entity.setDate(java.sql.Date.valueOf(localDate));
+		entity.setDate(localDate);
 		entity.setRemarks(remarks == null ? null : remarks.trim());
 		if (isEdit && status != null) {
 		    entity.setStatus(status);        // new records always stay Active (set earlier as 1)
@@ -143,6 +210,9 @@ public class ReimbursementService {
 
 		try {
 			ReimbursementEntity saved = reimbursementRepository.save(entity);
+			
+			addHistory(addedBy, saved.getReimbursementId(),
+					isEdit ? "Reimbursement Updated" : "Reimbursement Added", httpRequest);
 
 			// remove the replaced file only after the new record is saved
 			if (newFileName != null && oldFileName != null) {
@@ -182,11 +252,18 @@ public class ReimbursementService {
 
 	// ===================== GET BY ID =====================
 	public ResponseEntity<?> getReimbursementById(Integer id) {
-		Optional<ReimbursementEntity> entity = reimbursementRepository.findById(id);
-		if (entity.isEmpty() || entity.get().getStatus() == STATUS_DELETED) {
+		Optional<ReimbursementEntity> opt = reimbursementRepository.findById(id);
+		if (opt.isEmpty() || opt.get().getStatus() == STATUS_DELETED) {
 			return bad("Reimbursement not found");
 		}
-		return ResponseEntity.ok(new ResponseApi<>(true, "Success", entity.get()));
+		ReimbursementEntity entity = opt.get();
+
+		List<TransactionEntity> history = commonFunction.getTransactionLogs(24, id);
+		if (history != null && !history.isEmpty()) {
+			entity.setTransactionHistory(history);
+		}
+
+		return ResponseEntity.ok(new ResponseApi<>(true, "Success", entity));
 	}
 
 	// ===================== APPROVE / REJECT =====================
@@ -210,7 +287,7 @@ public class ReimbursementService {
 	}
 
 	// ===================== DELETE (soft) =====================
-	public ResponseEntity<?> deleteReimbursement(Integer id) {
+	public ResponseEntity<?> deleteReimbursement(Integer id,HttpServletRequest httpRequest) {
 		Optional<ReimbursementEntity> opt = reimbursementRepository.findById(id);
 		if (opt.isEmpty() || opt.get().getStatus() == STATUS_DELETED) {
 			return bad("Reimbursement not found");
@@ -219,6 +296,7 @@ public class ReimbursementService {
 		entity.setStatus(STATUS_DELETED);
 		entity.setModdate(new Timestamp(System.currentTimeMillis()));
 		reimbursementRepository.save(entity);
+//		addHistory(userId, id, "Reimbursement Deleted", httpRequest);
 		return ResponseEntity.ok(new ResponseApi<>(true, "Reimbursement deleted successfully", id));
 	}
 
@@ -334,4 +412,18 @@ public class ReimbursementService {
 	private ResponseEntity<?> bad(String message) {
 		return ResponseEntity.badRequest().body(new ResponseApi<>(false, message, "Invalid"));
 	}
+	
+	
+	private void addHistory(Integer userId, Integer recordId, String action, HttpServletRequest request) {
+		try {
+			commonFunction.createHistoryAccess(userId, commonFunction.resolveClientIp(request),
+					commonFunction.getLocalIp(), action, 24, recordId, -1);
+		} catch (Exception e) {
+			e.printStackTrace(); // the claim is already saved, so don't report it as failed
+		}
+	}
+	
+	
+	
+	
 }
