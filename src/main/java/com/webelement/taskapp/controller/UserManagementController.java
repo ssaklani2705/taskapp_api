@@ -22,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.webelement.taskapp.common.ResponseApi;
 import com.webelement.taskapp.dto.ApiResponse;
 import com.webelement.taskapp.dto.UserActiveDTO;
+import com.webelement.taskapp.dto.UserClientCountDTO;
 import com.webelement.taskapp.dto.UserInfo;
 import com.webelement.taskapp.entity.UserLoginEntity;
 import com.webelement.taskapp.repo.UserLoginRepository;
@@ -158,5 +159,12 @@ public class UserManagementController {
 				return new ApiResponse<>(false, e.getMessage() != null ? e.getMessage() : "User Excel upload failed.", null,
 						null);
 			}
+		}
+	 
+	 @GetMapping("/user-client-counts")
+		public ResponseEntity<Page<UserClientCountDTO>> getUserClientCounts(@RequestParam(defaultValue = "0") int page,
+				@RequestParam(defaultValue = "10") int size, @RequestParam(required = false) String search,
+				@RequestParam(defaultValue = "0") Integer serviceId) {
+			return ResponseEntity.ok(userService.getUserClientCounts(page, size, search, serviceId));
 		}
 }

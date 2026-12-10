@@ -7,7 +7,6 @@ import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -424,7 +423,7 @@ public class ClientService {
 						}
 					}
 
-					client.setStatus(getStatusCellValue(row, 109));
+//					client.setStatus(getStatusCellValue(row, 109));
 
 					clients.add(client);
 				} catch (Exception e) {
@@ -453,18 +452,18 @@ public class ClientService {
 		Set<String> excelGsts = new HashSet<>();
 		Set<String> excelCodes = new HashSet<>();
 
-		Map<String, ClientEntity> existingClientsByCode = new HashMap<>();
+//		Map<String, ClientEntity> existingClientsByCode = new HashMap<>();
 
-		for (ClientEntity client : clients) {
-			String code = client.getCode();
-
-			if (code != null && !code.trim().isEmpty()) {
-				String normalizedCode = code.trim().toLowerCase();
-
-				clientRepository.findByCodeIgnoreCase(code.trim())
-						.ifPresent(existing -> existingClientsByCode.put(normalizedCode, existing));
-			}
-		}
+//		for (ClientEntity client : clients) {
+//			String code = client.getCode();
+//
+//			if (code != null && !code.trim().isEmpty()) {
+//				String normalizedCode = code.trim().toLowerCase();
+//
+//				clientRepository.findByCodeIgnoreCase(code.trim())
+//						.ifPresent(existing -> existingClientsByCode.put(normalizedCode, existing));
+//			}
+//		}
 
 		for (int rowIndex = 0; rowIndex < clients.size(); rowIndex++) {
 
@@ -479,325 +478,6 @@ public class ClientService {
 			List<String> reasons = new ArrayList<>();
 
 			try {
-
-//				String name = trimValue(client.getName());
-//
-//				if (name.isEmpty()) {
-//					reasons.add("Client Name is required");
-//				} else if (name.length() < 2 || name.length() > 100) {
-//					reasons.add("Client Name must be between 2 and 100 characters");
-//				} else {
-//					client.setName(name);
-//				}
-//
-//				String code = trimValue(client.getCode());
-//
-//				if (code.isEmpty()) {
-//					reasons.add("Client Code is required");
-//				} else {
-//					client.setCode(code);
-//
-//					if (!excelCodes.add(code.toLowerCase())) {
-//						reasons.add("Duplicate Client Code in uploaded file");
-//					}
-//				}
-//
-//				ClientEntity existingClient = code.isEmpty() ? null : existingClientsByCode.get(code.toLowerCase());
-//
-//				String pan = trimValue(client.getPan()).toUpperCase();
-//
-//				if (pan.isEmpty()) {
-//					reasons.add("PAN is required");
-//				} else if (!pan.matches("^[A-Z]{5}[0-9]{4}[A-Z]$")) {
-//					reasons.add("Invalid PAN format");
-//				} else {
-//					client.setPan(pan);
-//
-//					boolean sameExistingPan = existingClient != null && existingClient.getPan() != null
-//							&& existingClient.getPan().trim().equalsIgnoreCase(pan);
-//
-//					if (!sameExistingPan && clientRepository.existsByPan(pan)) {
-//						reasons.add("PAN already exists: " + pan);
-//					}
-//				}
-//
-//				Short gstFlag = client.getGstFlag();
-//
-//				if (gstFlag == null) {
-//					reasons.add("GST Applicable is required");
-//				} else if (gstFlag != 0 && gstFlag != 1) {
-//					reasons.add("GST Applicable must be Yes/No or 1/0");
-//				}
-//
-//				String gst = trimValue(client.getGstNo()).toUpperCase();
-//
-//				if (gstFlag != null && gstFlag == 1) {
-//
-//					if (gst.isEmpty()) {
-//						reasons.add("GST Number is required when GST Applicable is Yes");
-//					} else if (!gst.matches("^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")) {
-//						reasons.add("Invalid GST format");
-//					} else {
-//						client.setGstNo(gst);
-//
-//						boolean sameExistingGst = existingClient != null && existingClient.getGstNo() != null
-//								&& existingClient.getGstNo().trim().equalsIgnoreCase(gst);
-//
-//						if (!sameExistingGst && existingGsts.contains(gst)) {
-//							reasons.add("GST Number already exists");
-//						}
-//
-//						if (!excelGsts.add(gst)) {
-//							reasons.add("Duplicate GST Number in uploaded file");
-//						}
-//					}
-//
-//				} else if (!gst.isEmpty()) {
-//
-//					if (!gst.matches("^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")) {
-//						reasons.add("Invalid GST format");
-//					} else {
-//						client.setGstNo(gst);
-//					}
-//
-//				} else {
-//					client.setGstNo(null);
-//				}
-//
-//				Short taxFlag = client.getTaxFlag();
-//
-//				if (taxFlag == null) {
-//					reasons.add("TDS Applicable is required");
-//				} else if (taxFlag != 0 && taxFlag != 1) {
-//					reasons.add("TDS Applicable must be Yes/No or 1/0");
-//				}
-//
-//				String tan = trimValue(client.getTan()).toUpperCase();
-//
-//				if (tan.isEmpty()) {
-//					reasons.add("TAN is required");
-//				} else if (!tan.matches("^[A-Z]{4}[0-9]{5}[A-Z]$")) {
-//					reasons.add("Invalid TAN format");
-//				} else {
-//					client.setTan(tan);
-//				}
-//
-//				Short crmFlag = client.getCrmFlag();
-//
-//				if (crmFlag == null) {
-//					reasons.add("CRM Applicable is required");
-//				} else if (crmFlag != 0 && crmFlag != 1) {
-//					reasons.add("CRM Applicable must be Yes/No or 1/0");
-//				}
-//
-//				Short accountsFlag = client.getAccountsFlag();
-//
-//				if (accountsFlag == null) {
-//					reasons.add("Accounts Applicable is required");
-//				} else if (accountsFlag != 0 && accountsFlag != 1) {
-//					reasons.add("Accounts Applicable must be Yes/No or 1/0");
-//				}
-//
-//				if (client.getStateId() == null || client.getStateId() == 0) {
-//					String stateName = client.getStateNameForExcel();
-//
-//					if (stateName == null || stateName.trim().isEmpty()) {
-//						reasons.add("State is required");
-//					} else {
-//						reasons.add("Invalid State name: " + stateName);
-//					}
-//				}
-//
-//				String addressLine1 = trimValue(client.getAddressLine1());
-//
-//				if (addressLine1.isEmpty()) {
-//					reasons.add("Address Line 1 is required");
-//				} else {
-//					client.setAddressLine1(addressLine1);
-//				}
-//
-//				String addressLine2 = trimValue(client.getAddressLine2());
-//				client.setAddressLine2(addressLine2.isEmpty() ? null : addressLine2);
-//
-//				String city = trimValue(client.getCity());
-//
-//				if (city.isEmpty()) {
-//					reasons.add("City is required");
-//				} else {
-//					client.setCity(city);
-//				}
-//
-//				String pincode = trimValue(client.getPincode());
-//
-//				if (pincode.isEmpty()) {
-//					reasons.add("Pincode is required");
-//				} else if (!pincode.matches("^[0-9]{6}$")) {
-//					reasons.add("Pincode must be exactly 6 digits");
-//				} else {
-//					client.setPincode(pincode);
-//				}
-//
-//				String contactName = trimValue(client.getContactName());
-//
-//				if (contactName.isEmpty()) {
-//					reasons.add("Society Contact Person Name is required");
-//				} else {
-//					client.setContactName(contactName);
-//				}
-//
-//				String contactEmail = trimValue(client.getContactEmail());
-//
-//				if (contactEmail.isEmpty()) {
-//					reasons.add("Society Contact Person Email is required");
-//				} else if (!isValidEmail(contactEmail)) {
-//					reasons.add("Invalid Society Contact Person Email");
-//				} else {
-//					client.setContactEmail(contactEmail);
-//				}
-//
-//				String contactMobile = trimValue(client.getContactMobile());
-//
-//				if (contactMobile.isEmpty()) {
-//					reasons.add("Society Contact Person Mobile is required");
-//				} else if (!contactMobile.matches("^[0-9]{10}$")) {
-//					reasons.add("Society Contact Person Mobile must contain exactly 10 digits");
-//				} else {
-//					client.setContactMobile(contactMobile);
-//				}
-//
-//				String emails = trimValue(client.getEmails());
-//
-//				if (!emails.isEmpty() && !isValidEmailList(emails)) {
-//					reasons.add("Invalid CC Email format");
-//				} else {
-//					client.setEmails(emails.isEmpty() ? null : emails);
-//				}
-//
-//				String crmTlEmail = trimValue(client.getCrmTlEmailForExcel());
-//				String crmExecutiveEmail = trimValue(client.getCrmExecutiveEmailForExcel());
-//
-//				if (crmFlag != null && crmFlag == 1) {
-//
-//					resolveTeamUser(crmTlEmail, 6, "CRM - TL", client::setCrmTl, reasons);
-//
-//					resolveTeamUser(crmExecutiveEmail, 7, "CRM - Executive", client::setCrmExecutive, reasons);
-//
-//				} else if (crmFlag != null && crmFlag == 0) {
-//
-//					if (!crmTlEmail.isEmpty()) {
-//						reasons.add("CRM TL cannot be assigned when CRM Applicable is NO");
-//					}
-//
-//					if (!crmExecutiveEmail.isEmpty()) {
-//						reasons.add("CRM Executive cannot be assigned when CRM Applicable is NO");
-//					}
-//
-//					client.setCrmTl(null);
-//					client.setCrmExecutive(null);
-//				}
-//
-//				String accTlEmail = trimValue(client.getAccTlEmailForExcel());
-//				String accExecutiveEmail = trimValue(client.getAccExecutiveEmailForExcel());
-//
-//				if (accountsFlag != null && accountsFlag == 1) {
-//
-//					resolveTeamUser(accTlEmail, 8, "Accounts - TL", client::setAccTl, reasons);
-//
-//					resolveTeamUser(accExecutiveEmail, 9, "Accounts - Executive", client::setAccExecutive, reasons);
-//
-//				} else if (accountsFlag != null && accountsFlag == 0) {
-//
-//					if (!accTlEmail.isEmpty()) {
-//						reasons.add("Accounts TL cannot be assigned when Accounts Applicable is NO");
-//					}
-//
-//					if (!accExecutiveEmail.isEmpty()) {
-//						reasons.add("Accounts Executive cannot be assigned when Accounts Applicable is NO");
-//					}
-//
-//					client.setAccTl(null);
-//					client.setAccExecutive(null);
-//				}
-//
-//				if (client.getSocietyDate() == null) {
-//					reasons.add("Society Registration Date is required");
-//				}
-//
-//				if (client.getLastElection() == null) {
-//					reasons.add("Last Election Date is required");
-//				} else if (client.getSocietyDate() != null
-//						&& !client.getLastElection().isAfter(client.getSocietyDate())) {
-//					reasons.add("Last Election Date must be after Society Registration Date");
-//				}
-//
-//				if (client.getCoopDate() == null) {
-//					reasons.add("Co-op Date is required");
-//				} else if (client.getSocietyDate() != null && !client.getCoopDate().isAfter(client.getSocietyDate())) {
-//					reasons.add("Co-op Date must be after Society Registration Date");
-//				}
-//
-//				if (client.getNextElectionDue() == null) {
-//					reasons.add("Next Election Due Date is required");
-//				} else {
-//					if (client.getSocietyDate() != null
-//							&& !client.getNextElectionDue().isAfter(client.getSocietyDate())) {
-//						reasons.add("Next Election Due Date must be after Society Registration Date");
-//					}
-//
-//					if (client.getLastElection() != null
-//							&& !client.getNextElectionDue().isAfter(client.getLastElection())) {
-//						reasons.add("Next Election Due Date must be after Last Election Date");
-//					}
-//				}
-//
-//				String registrationNo = trimValue(client.getRegistrationNo());
-//
-//				if (registrationNo.isEmpty()) {
-//					reasons.add("Society Registration No. is required");
-//				} else {
-//					client.setRegistrationNo(registrationNo);
-//				}
-//
-//				if (client.getNoOfMembers() == null || client.getNoOfMembers() <= 0) {
-//					reasons.add("No. of Members must be greater than 0");
-//				}
-//				
-//				if (client.getOutstanding() == null || client.getOutstanding() <= 0) {
-//					reasons.add("Outstanding must be greater than 0");
-//				}
-//
-//				if (client.getStartDate() == null) {
-//					reasons.add("Start Date is required");
-//				} else if (client.getSocietyDate() != null && client.getStartDate().isBefore(client.getSocietyDate())) {
-//					reasons.add("Start Date cannot be earlier than Society Registration Date");
-//				}
-//
-//				String location = trimValue(client.getLocation());
-//
-//				if (location.isEmpty()) {
-//					reasons.add("Location is required");
-//				} else {
-//					client.setLocation(location);
-//				}
-//
-//				String planName = trimValue(client.getPlanNameForExcel());
-//
-//				if (planName.isEmpty()) {
-//					reasons.add("Plan is required");
-//				} else if (client.getPlanId() == null || client.getPlanId() == 0) {
-//					reasons.add("Invalid Plan name: " + planName);
-//				}
-//
-//				Short status = client.getStatus();
-//
-//				if (status == null) {
-//					reasons.add("Status is required. Allowed values: 1=Active, 2=Inactive");
-//				} else if (status != 1 && status != 2) {
-//					reasons.add("Invalid Status. Allowed values: 1=Active, 2=Inactive");
-//				}
-//
-//				validateCommitteeContacts(client, reasons);
-
 				// ================= 1. PLAN =================
 				String planName = trimValue(client.getPlanNameForExcel());
 
@@ -855,19 +535,16 @@ public class ClientService {
 					}
 					client.setCrmExecutive(null);
 				}
-				
+
 				// Validate CRM Executive reporting TL
-				if (crmFlag != null && crmFlag == 1
-				        && client.getCrmTl() != null
-				        && client.getCrmExecutive() != null) {
+				if (crmFlag != null && crmFlag == 1 && client.getCrmTl() != null && client.getCrmExecutive() != null) {
 
-				    Integer reportingTlId = userLoginRepository.findReportingPersonId(
-				            client.getCrmExecutive(), 7);
+					Integer reportingTlId = userLoginRepository.findReportingPersonId(client.getCrmExecutive(), 7);
 
-				    if (!Objects.equals(reportingTlId, client.getCrmTl())) {
-				        reasons.add("CRM Executive '" + crmExecutiveEmail
-				                + "' does not belong to CRM TL '" + crmTlEmail + "'");
-				    }
+					if (!Objects.equals(reportingTlId, client.getCrmTl())) {
+						reasons.add("CRM Executive '" + crmExecutiveEmail + "' does not belong to CRM TL '" + crmTlEmail
+								+ "'");
+					}
 				}
 
 				// ================= 7. ACCOUNTS - TL =================
@@ -893,19 +570,17 @@ public class ClientService {
 					}
 					client.setAccExecutive(null);
 				}
-				
+
 				// Validate Accounts Executive reporting TL
-				if (accountsFlag != null && accountsFlag == 1
-				        && client.getAccTl() != null
-				        && client.getAccExecutive() != null) {
+				if (accountsFlag != null && accountsFlag == 1 && client.getAccTl() != null
+						&& client.getAccExecutive() != null) {
 
-				    Integer reportingTlId = userLoginRepository.findReportingPersonId(
-				            client.getAccExecutive(), 9);
+					Integer reportingTlId = userLoginRepository.findReportingPersonId(client.getAccExecutive(), 9);
 
-				    if (!Objects.equals(reportingTlId, client.getAccTl())) {
-				        reasons.add("Accounts Executive '" + accExecutiveEmail
-				                + "' does not belong to Accounts TL '" + accTlEmail + "'");
-				    }
+					if (!Objects.equals(reportingTlId, client.getAccTl())) {
+						reasons.add("Accounts Executive '" + accExecutiveEmail + "' does not belong to Accounts TL '"
+								+ accTlEmail + "'");
+					}
 				}
 
 				// ================= 9. CLIENT NAME =================
@@ -930,9 +605,14 @@ public class ClientService {
 					if (!excelCodes.add(code.toLowerCase())) {
 						reasons.add("Duplicate Client Code in uploaded file");
 					}
+
+					// Check duplicate Client Code in database
+					if (clientRepository.findByCodeIgnoreCase(code).isPresent()) {
+						reasons.add("Client Code already exists");
+					}
 				}
 
-				ClientEntity existingClient = code.isEmpty() ? null : existingClientsByCode.get(code.toLowerCase());
+//				ClientEntity existingClient = code.isEmpty() ? null : existingClientsByCode.get(code.toLowerCase());
 
 				// ================= 11. TDS APPLICABLE =================
 				Short taxFlag = client.getTaxFlag();
@@ -953,10 +633,14 @@ public class ClientService {
 				} else {
 					client.setPan(pan);
 
-					boolean sameExistingPan = existingClient != null && existingClient.getPan() != null
-							&& existingClient.getPan().trim().equalsIgnoreCase(pan);
+//					boolean sameExistingPan = existingClient != null && existingClient.getPan() != null
+//							&& existingClient.getPan().trim().equalsIgnoreCase(pan);
+//
+//					if (!sameExistingPan && clientRepository.existsByPan(pan)) {
+//						reasons.add("PAN already exists: " + pan);
+//					}
 
-					if (!sameExistingPan && clientRepository.existsByPan(pan)) {
+					if (clientRepository.existsByPan(pan)) {
 						reasons.add("PAN already exists: " + pan);
 					}
 				}
@@ -982,10 +666,14 @@ public class ClientService {
 					} else {
 						client.setGstNo(gst);
 
-						boolean sameExistingGst = existingClient != null && existingClient.getGstNo() != null
-								&& existingClient.getGstNo().trim().equalsIgnoreCase(gst);
+//						boolean sameExistingGst = existingClient != null && existingClient.getGstNo() != null
+//								&& existingClient.getGstNo().trim().equalsIgnoreCase(gst);
+//
+//						if (!sameExistingGst && existingGsts.contains(gst)) {
+//							reasons.add("GST Number already exists");
+//						}
 
-						if (!sameExistingGst && existingGsts.contains(gst)) {
+						if (existingGsts.contains(gst)) {
 							reasons.add("GST Number already exists");
 						}
 
@@ -1111,7 +799,6 @@ public class ClientService {
 				}
 
 				// ================= 26. CHAIRMAN, SECRETARY, TREASURER AND COMMITTEE MEMBERS
-				// =================
 				validateCommitteeContacts(client, reasons);
 
 				// ================= 27. LAST ELECTION DATE =================
@@ -1169,13 +856,13 @@ public class ClientService {
 				}
 
 				// ================= 34. STATUS =================
-				Short status = client.getStatus();
-
-				if (status == null) {
-					reasons.add("Status is required. Allowed values: 1=Active, 2=Inactive");
-				} else if (status != 1 && status != 2) {
-					reasons.add("Invalid Status. Allowed values: 1=Active, 2=Inactive");
-				}
+//				Short status = client.getStatus();
+//
+//				if (status == null) {
+//					reasons.add("Status is required. Allowed values: 1=Active, 2=Inactive");
+//				} else if (status != 1 && status != 2) {
+//					reasons.add("Invalid Status. Allowed values: 1=Active, 2=Inactive");
+//				}
 
 				if (!reasons.isEmpty()) {
 					String reason = String.join("; ", reasons);
@@ -1186,15 +873,15 @@ public class ClientService {
 					continue;
 				}
 
-				if (existingClient != null) {
-
-					copyExcelFieldsToExistingClient(client, existingClient);
-					validClients.add(existingClient);
-
-				} else {
-
-					validClients.add(client);
-				}
+//				if (existingClient != null) {
+//
+//					copyExcelFieldsToExistingClient(client, existingClient);
+//					validClients.add(existingClient);
+//
+//				} else {
+				client.setStatus((short) 1);
+				validClients.add(client);
+//				}
 
 			} catch (Exception e) {
 
@@ -1211,10 +898,10 @@ public class ClientService {
 
 		for (ClientEntity saved : savedClients) {
 			commonFunction.createHistoryAccess(userId, commonFunction.resolveClientIp(request),
-					commonFunction.getLocalIp(), "Client Added/Updated from Excel", 8, saved.getClientId(), -1);
+					commonFunction.getLocalIp(), "Client Added from Excel", 8, saved.getClientId(), -1);
 		}
 
-		String msg = String.format("Clients processed. Saved/Updated: %d, Failed: %d", savedClients.size(),
+		String msg = String.format("Clients processed. Added: %d, Failed: %d", savedClients.size(),
 				failedRecords.size());
 
 		String downloadPath = null;
@@ -1236,8 +923,6 @@ public class ClientService {
 				downloadPath = ServletUriComponentsBuilder.fromCurrentContextPath().path("/uploads/").path(fileName)
 						.toUriString();
 
-//				msg += ". Failed records exported.";
-
 			} catch (Exception e) {
 				msg += ". Failed to export: " + e.getMessage();
 			}
@@ -1250,7 +935,6 @@ public class ClientService {
 
 		Map<String, String> map = new LinkedHashMap<>();
 
-//		map.put("Sr. No", client.getExcelRowNumber() != null ? client.getExcelRowNumber().toString() : "");
 		map.put("Excel Row Number", client.getExcelRowNumber() != null ? client.getExcelRowNumber().toString() : "");
 
 		map.put("Plan", trimValue(client.getPlanNameForExcel()));
@@ -1321,7 +1005,7 @@ public class ClientService {
 
 		map.put("No. of Members", client.getNoOfMembers() != null ? client.getNoOfMembers().toString() : "");
 
-		map.put("Status", client.getStatus() != null ? (client.getStatus() == 1 ? "Active" : "Inactive") : "");
+//		map.put("Status", client.getStatus() != null ? (client.getStatus() == 1 ? "Active" : "Inactive") : "");
 
 		map.put("Import Status", "Unsuccessful");
 		map.put("Reason", reason);
@@ -1415,64 +1099,64 @@ public class ClientService {
 		}
 	}
 
-	private void copyExcelFieldsToExistingClient(ClientEntity source, ClientEntity target) {
-
-		target.setName(source.getName());
-		target.setCode(source.getCode());
-		target.setPan(source.getPan());
-		target.setTan(source.getTan());
-
-		target.setGstFlag(source.getGstFlag());
-		target.setGstNo(source.getGstNo());
-		target.setTaxFlag(source.getTaxFlag());
-		target.setCrmFlag(source.getCrmFlag());
-		target.setAccountsFlag(source.getAccountsFlag());
-
-		target.setAddressLine1(source.getAddressLine1());
-		target.setAddressLine2(source.getAddressLine2());
-		target.setCity(source.getCity());
-		target.setStateId(source.getStateId());
-		target.setLocation(source.getLocation());
-		target.setPincode(source.getPincode());
-
-		target.setContactName(source.getContactName());
-		target.setContactEmail(source.getContactEmail());
-		target.setContactMobile(source.getContactMobile());
-		target.setEmails(source.getEmails());
-
-		target.setStartDate(source.getStartDate());
-		target.setOutstanding(source.getOutstanding());
-
-		target.setPlanId(source.getPlanId());
-
-		target.setCrmTl(source.getCrmTl());
-		target.setCrmExecutive(source.getCrmExecutive());
-		target.setAccTl(source.getAccTl());
-		target.setAccExecutive(source.getAccExecutive());
-
-		target.setLastElection(source.getLastElection());
-		target.setCoopDate(source.getCoopDate());
-		target.setNextElectionDue(source.getNextElectionDue());
-		target.setSocietyDate(source.getSocietyDate());
-		target.setRegistrationNo(source.getRegistrationNo());
-		target.setNoOfMembers(source.getNoOfMembers());
-
-		BeanWrapper sourceWrapper = new BeanWrapperImpl(source);
-		BeanWrapper targetWrapper = new BeanWrapperImpl(target);
-
-		for (int i = 1; i <= 19; i++) {
-
-			targetWrapper.setPropertyValue("contactName" + i, sourceWrapper.getPropertyValue("contactName" + i));
-
-			targetWrapper.setPropertyValue("contactFlat" + i, sourceWrapper.getPropertyValue("contactFlat" + i));
-
-			targetWrapper.setPropertyValue("contactMobile" + i, sourceWrapper.getPropertyValue("contactMobile" + i));
-
-			targetWrapper.setPropertyValue("contactEmail" + i, sourceWrapper.getPropertyValue("contactEmail" + i));
-		}
-
-		target.setStatus(source.getStatus());
-	}
+//	private void copyExcelFieldsToExistingClient(ClientEntity source, ClientEntity target) {
+//
+//		target.setName(source.getName());
+//		target.setCode(source.getCode());
+//		target.setPan(source.getPan());
+//		target.setTan(source.getTan());
+//
+//		target.setGstFlag(source.getGstFlag());
+//		target.setGstNo(source.getGstNo());
+//		target.setTaxFlag(source.getTaxFlag());
+//		target.setCrmFlag(source.getCrmFlag());
+//		target.setAccountsFlag(source.getAccountsFlag());
+//
+//		target.setAddressLine1(source.getAddressLine1());
+//		target.setAddressLine2(source.getAddressLine2());
+//		target.setCity(source.getCity());
+//		target.setStateId(source.getStateId());
+//		target.setLocation(source.getLocation());
+//		target.setPincode(source.getPincode());
+//
+//		target.setContactName(source.getContactName());
+//		target.setContactEmail(source.getContactEmail());
+//		target.setContactMobile(source.getContactMobile());
+//		target.setEmails(source.getEmails());
+//
+//		target.setStartDate(source.getStartDate());
+//		target.setOutstanding(source.getOutstanding());
+//
+//		target.setPlanId(source.getPlanId());
+//
+//		target.setCrmTl(source.getCrmTl());
+//		target.setCrmExecutive(source.getCrmExecutive());
+//		target.setAccTl(source.getAccTl());
+//		target.setAccExecutive(source.getAccExecutive());
+//
+//		target.setLastElection(source.getLastElection());
+//		target.setCoopDate(source.getCoopDate());
+//		target.setNextElectionDue(source.getNextElectionDue());
+//		target.setSocietyDate(source.getSocietyDate());
+//		target.setRegistrationNo(source.getRegistrationNo());
+//		target.setNoOfMembers(source.getNoOfMembers());
+//
+//		BeanWrapper sourceWrapper = new BeanWrapperImpl(source);
+//		BeanWrapper targetWrapper = new BeanWrapperImpl(target);
+//
+//		for (int i = 1; i <= 19; i++) {
+//
+//			targetWrapper.setPropertyValue("contactName" + i, sourceWrapper.getPropertyValue("contactName" + i));
+//
+//			targetWrapper.setPropertyValue("contactFlat" + i, sourceWrapper.getPropertyValue("contactFlat" + i));
+//
+//			targetWrapper.setPropertyValue("contactMobile" + i, sourceWrapper.getPropertyValue("contactMobile" + i));
+//
+//			targetWrapper.setPropertyValue("contactEmail" + i, sourceWrapper.getPropertyValue("contactEmail" + i));
+//		}
+//
+//		target.setStatus(source.getStatus());
+//	}
 
 	private void validateCommitteeContacts(ClientEntity client, List<String> reasons) {
 
@@ -1568,55 +1252,55 @@ public class ClientService {
 		}
 	}
 
-	private Short getStatusCellValue(Row row, int columnIndex) {
-		Cell cell = row.getCell(columnIndex);
-
-		String header = getCellValue(row.getSheet().getRow(1), columnIndex);
-
-		if (cell == null || cell.getCellType() == CellType.BLANK) {
-			throw new RuntimeException("Status is required at column " + (columnIndex + 1) + ": " + header);
-		}
-
-		if (cell.getCellType() == CellType.NUMERIC) {
-			double value = cell.getNumericCellValue();
-
-			if (value == 1) {
-				return 1;
-			}
-
-			if (value == 2) {
-				return 2;
-			}
-
-			throw new RuntimeException("Invalid Status at column " + (columnIndex + 1) + ": " + header
-					+ ". Allowed values: 1=Active, 2=Inactive");
-		}
-
-		if (cell.getCellType() == CellType.BOOLEAN) {
-			throw new RuntimeException("Invalid Status at column " + (columnIndex + 1) + ": " + header
-					+ ". Allowed values: Active/Inactive or 1/2");
-		}
-
-		String value = cell.getStringCellValue();
-
-		if (value == null || value.trim().isEmpty()) {
-			throw new RuntimeException("Status is required at column " + (columnIndex + 1) + ": " + header);
-		}
-
-		value = value.trim().toLowerCase();
-
-		switch (value) {
-		case "1":
-		case "active":
-			return 1;
-		case "2":
-		case "inactive":
-			return 2;
-		default:
-			throw new RuntimeException("Invalid Status at column " + (columnIndex + 1) + ": " + header
-					+ ". Allowed values: Active/Inactive or 1/2");
-		}
-	}
+//	private Short getStatusCellValue(Row row, int columnIndex) {
+//		Cell cell = row.getCell(columnIndex);
+//
+//		String header = getCellValue(row.getSheet().getRow(1), columnIndex);
+//
+//		if (cell == null || cell.getCellType() == CellType.BLANK) {
+//			throw new RuntimeException("Status is required at column " + (columnIndex + 1) + ": " + header);
+//		}
+//
+//		if (cell.getCellType() == CellType.NUMERIC) {
+//			double value = cell.getNumericCellValue();
+//
+//			if (value == 1) {
+//				return 1;
+//			}
+//
+//			if (value == 2) {
+//				return 2;
+//			}
+//
+//			throw new RuntimeException("Invalid Status at column " + (columnIndex + 1) + ": " + header
+//					+ ". Allowed values: 1=Active, 2=Inactive");
+//		}
+//
+//		if (cell.getCellType() == CellType.BOOLEAN) {
+//			throw new RuntimeException("Invalid Status at column " + (columnIndex + 1) + ": " + header
+//					+ ". Allowed values: Active/Inactive or 1/2");
+//		}
+//
+//		String value = cell.getStringCellValue();
+//
+//		if (value == null || value.trim().isEmpty()) {
+//			throw new RuntimeException("Status is required at column " + (columnIndex + 1) + ": " + header);
+//		}
+//
+//		value = value.trim().toLowerCase();
+//
+//		switch (value) {
+//		case "1":
+//		case "active":
+//			return 1;
+//		case "2":
+//		case "inactive":
+//			return 2;
+//		default:
+//			throw new RuntimeException("Invalid Status at column " + (columnIndex + 1) + ": " + header
+//					+ ". Allowed values: Active/Inactive or 1/2");
+//		}
+//	}
 
 	private boolean isValidEmailList(String emails) {
 
@@ -1685,7 +1369,7 @@ public class ClientService {
 
 		expectedHeaders.addAll(Arrays.asList("Last Election Date (DD-MM-YYYY)", "Co-op Date (DD-MM-YYYY)",
 				"Next Election Due Date (DD-MM-YYYY)", "Outstanding", "Society Registration Date (DD-MM-YYYY)",
-				"Society Registration No.", "No. of Members", "Status"));
+				"Society Registration No.", "No. of Members"));
 
 		if (headerRow.getLastCellNum() != expectedHeaders.size()) {
 			throw new IllegalArgumentException("Invalid Excel column count. Expected: " + expectedHeaders.size()
@@ -1897,10 +1581,6 @@ public class ClientService {
 		return userLoginRepository.getUsersByDesignation(6);
 	}
 
-//	public List<UserActiveDTO> getCrmExecutiveUsers() {
-//		return userLoginRepository.getUsersByDesignation(7);
-//	}
-
 	public List<UserActiveDTO> getCrmExecutiveUsers(Integer crmTlId) {
 		return userLoginRepository.getExecutivesByTL(7, crmTlId);
 	}
@@ -1909,127 +1589,9 @@ public class ClientService {
 		return userLoginRepository.getUsersByDesignation(8);
 	}
 
-//	public List<UserActiveDTO> getAccountsExecutiveUsers() {
-//		return userLoginRepository.getUsersByDesignation(9);
-//	}
-
 	public List<UserActiveDTO> getAccountsExecutiveUsers(Integer accountsTlId) {
 		return userLoginRepository.getExecutivesByTL(9, accountsTlId);
 	}
-
-//	@Transactional
-//	public ApiResponse<ClientEntity> updateClientTeamAssignment(ClientDTO dto, HttpServletRequest httpRequest) {
-//
-//		if (dto.getClientId() == null || dto.getClientId() <= 0) {
-//			return new ApiResponse<>(false, "Invalid client.", null);
-//		}
-//
-//		if (dto.getAssignedUserId() == null || dto.getAssignedUserId() <= 0) {
-//			return new ApiResponse<>(false, "Please select a valid team user.", null);
-//		}
-//
-//		if (dto.getUserId() == null || dto.getUserId() <= 0) {
-//			return new ApiResponse<>(false, "Invalid user.", null);
-//		}
-//
-//		if (dto.getTeamType() == null || dto.getTeamType().trim().isEmpty()) {
-//			return new ApiResponse<>(false, "Invalid team type.", null);
-//		}
-//
-//		Optional<ClientEntity> clientOptional = clientRepository.findById(dto.getClientId());
-//
-//		if (clientOptional.isEmpty()) {
-//			return new ApiResponse<>(false, "Client not found.", null);
-//		}
-//
-//		Optional<UserLoginEntity> teamUserOptional = userLoginRepository.findById(dto.getAssignedUserId());
-//
-//		if (teamUserOptional.isEmpty()) {
-//			return new ApiResponse<>(false, "Selected team user not found.", null);
-//		}
-//
-//		UserLoginEntity teamUser = teamUserOptional.get();
-//
-//		ClientEntity client = clientOptional.get();
-//
-//		if (teamUser.getStatus() != 1) {
-//			return new ApiResponse<>(false, "Selected team user is inactive.", null);
-//		}
-//
-//		String action;
-//		Integer designationId = teamUser.getDesignationId();
-//
-//		switch (dto.getTeamType()) {
-//
-//		case "crmTl":
-//
-//			if (!Short.valueOf((short) 1).equals(client.getCrmFlag())) {
-//				return new ApiResponse<>(false, "CRM is not applicable for this client.", null);
-//			}
-//
-//			if (!Integer.valueOf(6).equals(designationId)) {
-//				return new ApiResponse<>(false, "Please select a valid CRM TL.", null);
-//			}
-//
-//			client.setCrmTl(dto.getAssignedUserId());
-//			action = "CRM - TL Updated";
-//			break;
-//
-//		case "crmExecutive":
-//
-//			if (!Short.valueOf((short) 1).equals(client.getCrmFlag())) {
-//				return new ApiResponse<>(false, "CRM is not applicable for this client.", null);
-//			}
-//
-//			if (!Integer.valueOf(7).equals(designationId)) {
-//				return new ApiResponse<>(false, "Please select a valid CRM Executive.", null);
-//			}
-//
-//			client.setCrmExecutive(dto.getAssignedUserId());
-//			action = "CRM - Executive Updated";
-//			break;
-//
-//		case "accTl":
-//
-//			if (!Short.valueOf((short) 1).equals(client.getAccountsFlag())) {
-//				return new ApiResponse<>(false, "Accounts is not applicable for this client.", null);
-//			}
-//
-//			if (!Integer.valueOf(8).equals(designationId)) {
-//				return new ApiResponse<>(false, "Please select a valid Accounts TL.", null);
-//			}
-//
-//			client.setAccTl(dto.getAssignedUserId());
-//			action = "Accounts - TL Updated";
-//			break;
-//
-//		case "accExecutive":
-//
-//			if (!Short.valueOf((short) 1).equals(client.getAccountsFlag())) {
-//				return new ApiResponse<>(false, "Accounts is not applicable for this client.", null);
-//			}
-//
-//			if (!Integer.valueOf(9).equals(designationId)) {
-//				return new ApiResponse<>(false, "Please select a valid Accounts Executive.", null);
-//			}
-//
-//			client.setAccExecutive(dto.getAssignedUserId());
-//			action = "Accounts - Executive Updated";
-//			break;
-//
-//		default:
-//			return new ApiResponse<>(false, "Invalid team type.", null);
-//		}
-//
-//		client.setModdate(Timestamp.from(Instant.now()));
-//
-//		ClientEntity saved = clientRepository.save(client);
-//
-//		commonFunction.createHistoryAccess(saved.getUserId(), commonFunction.resolveClientIp(httpRequest),
-//				commonFunction.getLocalIp(), action, 8, saved.getClientId(), -1);
-//
-//		return new ApiResponse<>(true, action + " successfully.", saved);
-//	}
 
 	@Transactional
 	public ApiResponse<ClientEntity> updateClientTeamAssignment(ClientDTO dto, HttpServletRequest httpRequest) {
@@ -2073,7 +1635,6 @@ public class ClientService {
 		Integer designationId = teamUser.getDesignationId();
 		Integer oldAssignedUserId = null;
 
-		// Get the currently assigned user ID before updating
 		switch (dto.getTeamType()) {
 
 		case "crmTl":
@@ -2096,7 +1657,6 @@ public class ClientService {
 			return new ApiResponse<>(false, "Invalid team type.", null);
 		}
 
-		// Fetch old user's name
 		String oldManagerName = null;
 
 		if (oldAssignedUserId != null && oldAssignedUserId > 0) {

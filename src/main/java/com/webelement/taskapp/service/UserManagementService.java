@@ -43,6 +43,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -56,6 +58,7 @@ import com.webelement.taskapp.dto.ApiResponse;
 import com.webelement.taskapp.dto.ModulePermissionDTO;
 import com.webelement.taskapp.dto.RoleResponse;
 import com.webelement.taskapp.dto.UserActiveDTO;
+import com.webelement.taskapp.dto.UserClientCountDTO;
 import com.webelement.taskapp.dto.UserInfo;
 import com.webelement.taskapp.entity.CompanyEntity;
 import com.webelement.taskapp.entity.CompanyShiftEntity;
@@ -756,7 +759,6 @@ public class UserManagementService {
 
 	}
 	
-	
 	public List<UserLoginEntity> readUsersFromExcel(MultipartFile file) throws IOException {
 
 
@@ -797,7 +799,6 @@ public class UserManagementService {
 
 					user.setFirstName(toCamelCase(getCellValue(row, 1)));
 					user.setEmail(getCellValue(row, 2));
-//					user.setExpiryDate(getDateCellValue(row, 3));
 					LocalDate expiryDate = getDateCellValue(row, 3);
 					user.setExpiryDate(expiryDate != null ? java.sql.Date.valueOf(expiryDate) : null);
 					user.setMobileNo(getCellValue(row, 4));
@@ -1045,7 +1046,6 @@ public class UserManagementService {
 				if (serviceNotNeeded) {
 
 
-					// System Admin / CGM: ignore Excel values.
 					user.setServiceId(null);
 					user.setReportingPersonId(null);
 
@@ -1074,7 +1074,6 @@ public class UserManagementService {
 							user.setServiceId(service.getServiceId());
 
 
-							// Validate the service required by the existing hierarchy rule.
 							if (reportingRule != null && reportingRule[1] > 0
 									&& reportingRule[1] != service.getServiceId()) {
 								reasons.add("Selected Service is invalid for Designation: " + designationName);
@@ -1180,7 +1179,6 @@ public class UserManagementService {
 				}
 
 
-				// 13. WEEKLY OFF (OPTIONAL)
 				if (weeklyOffName.isEmpty()) {
 					user.setWeeklyOff(null);
 				} else {
@@ -1197,7 +1195,6 @@ public class UserManagementService {
 				}
 
 
-				// 14. DEFAULT VALUES
 				user.setStatus((short) 1);
 
 
@@ -1207,7 +1204,6 @@ public class UserManagementService {
 				}
 
 
-				// Add only. No update of existing users.
 				validUsers.add(user);
 
 
@@ -1216,9 +1212,11 @@ public class UserManagementService {
 				addFailedUserRecord(failedRecords, user, "Exception: " + reason);
 			}
 		}
+		
+		int emailSentCount = 0;
+		int emailFailedCount = 0;
 
 
-		// Save all valid users.
 		if (!validUsers.isEmpty()) {
 
 
@@ -1232,17 +1230,67 @@ public class UserManagementService {
 
 
 			savedUsers = loginRepository.saveAll(validUsers);
+
+
+			String ip = commonFunction.resolveClientIp(request);
+			String subject = "Task App :: Login Credentials";
+			int type = 1;
+
+
+			for (UserLoginEntity savedUser : savedUsers) {
+				try {
+					String firstName = savedUser.getFirstName();
+					String password = "";
+
+
+					if (firstName != null && !firstName.trim().isEmpty()) {
+						String firstWord = firstName.trim().split("\\s+")[0];
+
+
+						password = firstWord.substring(0, 1).toUpperCase() + firstWord.substring(1).toLowerCase();
+
+
+						password = password + "@123";
+					}
+
+
+					int emailStatus = sendUserCreationEmail(savedUser, password, savedUser.getUserId(), ip, subject,
+							type);
+
+
+					if (emailStatus > 0) {
+						emailSentCount++;
+					} else {
+						emailFailedCount++;
+					}
+
+
+				} catch (Exception e) {
+					emailFailedCount++;
+					e.printStackTrace();
+				}
+			}
+
+
+			System.out.println("User creation emails sent: " + emailSentCount);
+			System.out.println("User creation emails failed: " + emailFailedCount);
 		}
 
 
-		// Transaction history.
 		for (UserLoginEntity saved : savedUsers) {
 			commonFunction.createHistoryAccess(userId, commonFunction.resolveClientIp(request),
 					commonFunction.getLocalIp(), "User Added from Excel", 1, saved.getUserId(), -1);
 		}
 
 
-		String msg = String.format("Users processed. Added: %d, Failed: %d", savedUsers.size(), failedRecords.size());
+//		String msg = String.format("Users processed. Added: %d, Failed: %d", savedUsers.size(), failedRecords.size());
+		String msg = String.format(
+			    "Users processed. Added: %d, Failed: %d, Emails Sent: %d, Emails Failed: %d",
+			    savedUsers.size(),
+			    failedRecords.size(),
+			    emailSentCount,
+			    emailFailedCount
+			);
 
 
 		String downloadPath = null;
@@ -1269,7 +1317,8 @@ public class UserManagementService {
 
 				downloadPath = ServletUriComponentsBuilder.fromCurrentContextPath().path("/uploads/").path(fileName)
 						.toUriString();
-				
+
+
 				System.out.println("USER PATH: " + uploadBasePath);
 
 
@@ -1540,5 +1589,15 @@ public class UserManagementService {
 
 	private String trimValue(String value) {
 		return value == null ? "" : value.trim();
+	}
+
+
+	public Page<UserClientCountDTO> getUserClientCounts(int page, int size, String search, Integer serviceId) {
+
+
+		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "userName"));
+
+
+		return loginRepository.findUserClientCounts(pageable, search != null ? search.trim() : null, serviceId);
 	}
 }

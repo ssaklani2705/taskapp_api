@@ -21,6 +21,7 @@ import org.springframework.stereotype.Repository;
 import com.webelement.taskapp.dto.ReportingPersonDTO;
 import com.webelement.taskapp.dto.TaskCategoryDTO;
 import com.webelement.taskapp.dto.UserActiveDTO;
+import com.webelement.taskapp.dto.UserClientCountDTO;
 import com.webelement.taskapp.dto.UserInfo;
 import com.webelement.taskapp.entity.UserLoginEntity;
 
@@ -440,4 +441,22 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 		    + "ORDER BY u.firstName ASC")
 		List<UserActiveDTO> findReassignableUsers(@Param("taskId") Integer taskId, @Param("tlId") int tlId,
 		        @Param("designationIds") Collection<Integer> designationIds);
+		
+		@Query(value = "SELECT " + "ts.s_name AS serviceName, " + "tu.s_firstname AS userName, "
+				+ "COALESCE(t1.ct, 0) AS crmClientCount, " + "COALESCE(t2.ct, 0) AS accClientCount "
+				+ "FROM t_userlogin tu " + "LEFT JOIN t_service ts ON tu.i_serviceid = ts.i_serviceid " + "LEFT JOIN ( "
+				+ "    SELECT i_crm_tl, COUNT(*) AS ct " + "    FROM t_client " + "    WHERE i_status = 1 "
+				+ "    GROUP BY i_crm_tl " + ") t1 ON tu.i_userid = t1.i_crm_tl " + "LEFT JOIN ( "
+				+ "    SELECT i_acc_tl, COUNT(*) AS ct " + "    FROM t_client " + "    WHERE i_status = 1 "
+				+ "    GROUP BY i_acc_tl " + ") t2 ON tu.i_userid = t2.i_acc_tl " + "WHERE tu.i_status = 1 "
+				+ "AND tu.i_designationid IN (6, 8) " + "AND (:search IS NULL OR :search = '' "
+				+ "OR LOWER(tu.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
+				+ "AND (:serviceId = 0 OR tu.i_serviceid = :serviceId) "
+				+ "ORDER BY tu.s_firstname", countQuery = "SELECT COUNT(*) " + "FROM t_userlogin tu "
+						+ "WHERE tu.i_status = 1 " + "AND tu.i_designationid IN (6, 8) "
+						+ "AND (:search IS NULL OR :search = '' "
+						+ "OR LOWER(tu.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
+						+ "AND (:serviceId = 0 OR tu.i_serviceid = :serviceId)", nativeQuery = true)
+		Page<UserClientCountDTO> findUserClientCounts(Pageable pageable, @Param("search") String search,
+				@Param("serviceId") Integer serviceId);
 }
