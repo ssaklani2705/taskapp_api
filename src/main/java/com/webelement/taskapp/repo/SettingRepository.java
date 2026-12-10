@@ -19,4 +19,7 @@ public interface SettingRepository extends JpaRepository<SettingEntity, Integer>
 
     // Used by reimbursement monthly limit
     Optional<SettingEntity> findFirstByStatusOrderBySettingIdAsc(Short status);
+    
+    
+    
 }

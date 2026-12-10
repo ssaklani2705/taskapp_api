@@ -188,5 +188,11 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 			+ "WHERE tc.status = 1 AND tc.departmentId = :departmentId AND tc.serviceId = :serviceId")
 	List<Integer> findActiveIdsByDepartmentIdAndServiceId(@Param("departmentId") Integer departmentId,
 			@Param("serviceId") Integer serviceId);
+	
+	@EntityGraph(attributePaths = { "service" })
+	@Query("SELECT tc FROM TaskCategoryEntity tc "
+			+ "WHERE tc.status = 1 AND tc.service.status = 1")
+	List<TaskCategoryEntity> findByTaskCategoryService();
+	
 
 }

@@ -24,6 +24,7 @@ import lombok.Setter;
 import lombok.ToString;
 
 @Entity
+
 @Data
 @ToString
 @Table(name = "t_taskcategory")
@@ -54,101 +55,30 @@ public class TaskCategoryEntity {
 
 	@Column(name = "ts_duetime")
 	private String duedatetime;
-	
+
 	@Column(name = "i_serviceid")
 	private Integer serviceId;
 
-	public TaskCategoryEntity() {
-	}
-
-	public Integer getTaskcategoryId() {
-		return taskcategoryId;
-	}
-
-	public void setTaskcategoryId(Integer taskcategoryId) {
-		this.taskcategoryId = taskcategoryId;
-	}
-
-	public Integer getDepartmentId() {
-		return departmentId;
-	}
-
-	public void setDepartmentId(Integer departmentId) {
-		this.departmentId = departmentId;
-	}
-
-	public String getName() {
-		return name;
-	}
-
-	public void setName(String name) {
-		this.name = name;
-	}
-
-	public Integer getStatus() {
-		return status;
-	}
-
-	public void setStatus(Integer status) {
-		this.status = status;
-	}
-
-	public Integer getUserId() {
-		return userId;
-	}
-
-	public void setUserId(Integer userId) {
-		this.userId = userId;
-	}
-
-	public Timestamp getRegdate() {
-		return regdate;
-	}
-
-	public void setRegdate(Timestamp regdate) {
-		this.regdate = regdate;
-	}
-
-	public Timestamp getModdate() {
-		return moddate;
-	}
-
-	public void setModdate(Timestamp moddate) {
-		this.moddate = moddate;
-	}
-
-	public String getDuedatetime() {
-		return duedatetime;
-	}
-
-	public void setDuedatetime(String duedatetime) {
-		this.duedatetime = duedatetime;
-	}
-
-	public Integer getServiceId() {
-		return serviceId;
-	}
-
-	public void setServiceId(Integer serviceId) {
-		this.serviceId = serviceId;
-	}
-	
-	
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "i_departmentid", insertable = false, updatable = false)
 	@NotFound(action = NotFoundAction.IGNORE)
 	@JsonIgnore
 	private DepartmentEntity department;
 
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "i_serviceid", insertable = false, updatable = false)
+	@NotFound(action = NotFoundAction.IGNORE)
+	@JsonIgnore
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
+	private ServiceEntity service;
+
 	@Column(name = "i_type")
-	private Integer categoryType;   // 1 = Employee only, 2 = Employee and Manager
-	
-	
-	// output-only, sent to Angular instead of the whole relation
+	private Integer categoryType; // 1 = Employee only, 2 = Employee and Manager
+
 	@JsonProperty("departmentName")
 	public String getDepartmentName() {
-	    return department != null ? department.getName() : null;
+		return department != null ? department.getName() : null;
 	}
-	
 
 }

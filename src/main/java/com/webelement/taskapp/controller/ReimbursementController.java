@@ -49,28 +49,31 @@ import com.webelement.taskapp.repo.UserLoginRepository;
 import com.webelement.taskapp.service.MailService;
 import com.webelement.taskapp.service.ReimbursementService;
 
+import lombok.AllArgsConstructor;
+
 @RestController
+@AllArgsConstructor
 @RequestMapping("/admin/reimbursement")
 public class ReimbursementController {
 
-	@Autowired
-	private ReimbursementService reimbursementService;
-	@Autowired
-	private ReimbursementRepository repository;
 	
-	@Autowired
-	private UserLoginRepository userLoginRepository;
-	@Autowired
-	private CommonFunction commonFunction;
+	private final  ReimbursementService reimbursementService;
 	
-	@Autowired
-	private SettingRepository settingRepository;
+	private final ReimbursementRepository repository;
+	
+	
+	private final UserLoginRepository userLoginRepository;
+	
+	private final CommonFunction commonFunction;
+	
+	
+	private final SettingRepository settingRepository;
 
-	@Autowired
-	private MailService mailService;
+	
+	private final MailService mailService;
 
-	@Autowired
-	private SmtpRepo smtpRepo;
+	
+	private final SmtpRepo smtpRepo;
 	
 	public static final int HISTORY_MODULE_ID = 24; // replace 0 with your Reimbursement module number
 
