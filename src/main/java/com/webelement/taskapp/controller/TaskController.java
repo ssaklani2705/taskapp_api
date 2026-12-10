@@ -229,17 +229,32 @@ public class TaskController {
 
 		Map<String, Object> response = new HashMap<>();
 
+		// Weekly-off check
 		Set<Short> weeklyOffDays = Collections.emptySet();
 		if (startDate != null && !startDate.trim().isEmpty() && endDate != null && !endDate.trim().isEmpty()) {
 			LocalDate start = LocalDate.parse(startDate.substring(0, 10));
 			LocalDate end = LocalDate.parse(endDate.substring(0, 10));
 			weeklyOffDays = getWeeklyOffDays(start, end);
-			System.err.println("Weekly Off Days : " + weeklyOffDays);
 		}
 		int safeClientId = (clientId != null) ? clientId : 0;
 
-		response.put("assignedUsers",
-				userLoginRepository.findActiveUsers(safeClientId, categoryId, weeklyOffDays, systemFlag, userType));
+		// Manager login or Type = Manager: keep the existing logic
+		boolean managerFlow = "manager".equalsIgnoreCase(loginType) || (userType != null && userType == 2);
+
+		if (managerFlow) {
+			response.put("assignedUsers",
+					userLoginRepository.findActiveUsers(safeClientId, categoryId, weeklyOffDays, systemFlag, userType));
+		} else {
+			// IN (...) must not receive an empty set
+			Set<Short> off = weeklyOffDays.isEmpty() ? Set.of((short) -1) : weeklyOffDays;
+
+			// TL login -> TL + own executives
+			// Executive login -> own TL + other executives under that TL
+			// Director / others -> all TL + Executives of the category
+			response.put("assignedUsers", userLoginRepository.findAssignableUsers(categoryId, off,
+					resolveTeamTlId(userId), TL_EXEC_DESIGNATIONS));
+		}
+
 		response.put("maxHours", taskCategoryRepository.findDueTimeByCategoryId(categoryId));
 		return response;
 	}
@@ -425,10 +440,9 @@ public class TaskController {
 	public ResponseEntity<ResponseApi<List<Map<String, Object>>>> getAssigneeWorkload(@RequestParam Integer taskCatId,
 			@RequestParam String startDate, @RequestParam String endDate,
 			@RequestParam(required = false) Integer excludeUserId) {
+		// Only validates the date range (holiday). Employee workload is not checked any more.
 		List<Map<String, Object>> data = taskService.getAssigneeWorkload(taskCatId, startDate, endDate, excludeUserId);
-		String message = data.isEmpty() ? "No workload found for this category"
-				: "Assignee workload fetched successfully";
-		return ResponseEntity.ok(new ResponseApi<List<Map<String, Object>>>(true, message, data));
+		return ResponseEntity.ok(new ResponseApi<List<Map<String, Object>>>(true, "Date range is valid", data));
 	}
 
 	private Set<Short> getWeeklyOffDays(LocalDate start, LocalDate end) {
@@ -447,4 +461,18 @@ public class TaskController {
 		return weeklyOffDays;
 	}
 
+	//new changes
+	private static final Set<Integer> TL_EXEC_DESIGNATIONS = new HashSet<>();
+	static { TL_EXEC_DESIGNATIONS.addAll(TL_DESIGNATIONS); TL_EXEC_DESIGNATIONS.addAll(EXECUTIVE_DESIGNATIONS); }
+
+	// TL -> own id, Executive -> reporting TL's id, anyone else -> 0
+	// Director / TL -> own id, Executive -> reporting TL's id, anyone else -> 0
+	private int resolveTeamTlId(Integer userId) {
+		UserLoginEntity me = userLoginRepository.findById(userId).orElse(null);
+		if (me == null || me.getDesignationId() == null) return 0;
+		int d = me.getDesignationId();
+		if (DIRECTOR_DESIGNATIONS.contains(d) || TL_DESIGNATIONS.contains(d)) return userId;
+		if (EXECUTIVE_DESIGNATIONS.contains(d) && me.getReportingPersonId() != null) return me.getReportingPersonId();
+		return 0;
+	}
 }

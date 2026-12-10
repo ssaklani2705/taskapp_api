@@ -417,4 +417,27 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 			+ "AND u.status = 1 " + "ORDER BY u.firstName ASC")
 	List<UserActiveDTO> getExecutivesByTL(@Param("designationId") Integer designationId,
 			@Param("reportingPersonId") Integer reportingPersonId);
+	
+	//New Added 09
+	// Assigned To on Add Task
+	@Query("SELECT new com.webelement.taskapp.dto.UserActiveDTO(u.userId, u.firstName, u.isHod) "
+		    + "FROM UserLoginEntity u WHERE u.status = 1 "
+		    + "AND (u.weeklyOff IS NULL OR u.weeklyOff NOT IN (:weeklyOffDays)) "
+		    + "AND ( (:tlId > 0 AND (u.userId = :tlId OR u.reportingPersonId = :tlId)) "
+		    + "      OR (:tlId = 0 AND u.designationId IN :designationIds "
+		    + "          AND FUNCTION('FIND_IN_SET', :categoryId, u.taskcategoryIds) > 0) ) "
+		    + "ORDER BY u.firstName ASC")
+		List<UserActiveDTO> findAssignableUsers(@Param("categoryId") int categoryId,
+		        @Param("weeklyOffDays") Set<Short> weeklyOffDays, @Param("tlId") int tlId,
+		        @Param("designationIds") Collection<Integer> designationIds);
+
+		@Query("SELECT new com.webelement.taskapp.dto.UserActiveDTO(u.userId, u.firstName, u.isHod) "
+		    + "FROM UserLoginEntity u, TaskEntity t WHERE t.taskId = :taskId AND u.status = 1 "
+		    + "AND u.userId <> COALESCE(t.assignedTo, 0) "
+		    + "AND ( (:tlId > 0 AND (u.userId = :tlId OR u.reportingPersonId = :tlId)) "
+		    + "      OR (:tlId = 0 AND u.designationId IN :designationIds "
+		    + "          AND FUNCTION('FIND_IN_SET', t.taskCategoryId, u.taskcategoryIds) > 0) ) "
+		    + "ORDER BY u.firstName ASC")
+		List<UserActiveDTO> findReassignableUsers(@Param("taskId") Integer taskId, @Param("tlId") int tlId,
+		        @Param("designationIds") Collection<Integer> designationIds);
 }
