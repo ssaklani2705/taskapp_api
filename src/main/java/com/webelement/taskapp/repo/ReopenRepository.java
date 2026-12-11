@@ -29,8 +29,12 @@ public interface ReopenRepository extends JpaRepository<ReopenEntity, Integer> {
 			+ "OR LOWER(r.description) LIKE LOWER(CONCAT('%', :search, '%'))) "
 			+ "AND (:fromDate IS NULL OR r.reopenDate >= :fromDate) "
 			+ "AND (:toDate IS NULL OR r.reopenDate < :toDate) "
-			+ "AND (:assignedToId IS NULL OR r.assignedToId = :assignedToId) "
 			+ "AND (:reopenById IS NULL OR r.reopenById = :reopenById) "
+			+ "AND (:applyScope = true "
+			  + "     OR t.addedBy    IN (:scopeIds) "
+			  + "     OR t.assignedTo IN (:scopeIds) "
+			  + "     OR t.buddyId    IN (:scopeIds)) "
+			
 			+ "ORDER BY r.reopenDate DESC", countQuery = "SELECT COUNT(r) " + "FROM ReopenEntity r "
 					+ "LEFT JOIN r.task t " + "LEFT JOIN r.assignedToUser assignedUser "
 					+ "LEFT JOIN r.reopenByUser reopenByUser " + "WHERE " + "(:search IS NULL OR TRIM(:search) = '' "
@@ -40,11 +44,16 @@ public interface ReopenRepository extends JpaRepository<ReopenEntity, Integer> {
 					+ "OR LOWER(r.description) LIKE LOWER(CONCAT('%', :search, '%'))) "
 					+ "AND (:fromDate IS NULL OR r.reopenDate >= :fromDate) "
 					+ "AND (:toDate IS NULL OR r.reopenDate < :toDate) "
-					+ "AND (:assignedToId IS NULL OR r.assignedToId = :assignedToId) "
 					+ "AND (:reopenById IS NULL OR r.reopenById = :reopenById)")
 	Page<ReopenReportDTO> getReopenReport(@Param("search") String search, @Param("fromDate") LocalDateTime fromDate,
-			@Param("toDate") LocalDateTime toDate, @Param("assignedToId") Integer assignedToId,
-			@Param("reopenById") Integer reopenById, Pageable pageable);
+			@Param("toDate") LocalDateTime toDate,
+			@Param("reopenById") Integer reopenById,
+			 @Param("applyScope") boolean applyScope,        // new
+		        @Param("scopeIds") List<Integer> scopeIds,  
+			Pageable pageable);
+	
+	
+	
 
 	@Query("SELECT DISTINCT new com.webelement.taskapp.dto.ReopenUserDropdownDTO(" + "r.assignedToId, u.firstName) "
 			+ "FROM ReopenEntity r " + "INNER JOIN r.assignedToUser u " + "WHERE r.assignedToId IS NOT NULL "
