@@ -65,7 +65,7 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 	List<TaskCategoryDTO> findActiveTaskCategoriesByService(@Param("serviceId") Integer serviceId);
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
-<<<<<<< HEAD
+
 	        + "tc.taskcategoryId, tc.departmentId, tc.name, d.name, tc.duedatetime,d.sequence) "
 	        + "FROM TaskCategoryEntity tc "
 	        + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
@@ -109,26 +109,26 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 	        @Param("managerType") int managerType,
 //	        @Param("managerCategoryType") int managerCategoryType,
 	        @Param("userServiceId") int userServiceId);
-=======
-			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, tc.duedatetime,d.sequence) "
-			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
-			+ "WHERE tc.status = 1 "
-			+ "AND (:excludeTypeFlag = false OR tc.categoryType IS NULL OR tc.categoryType <> :excludeType) "
-			+ "AND (:filterServiceFlag = false OR tc.serviceId IN (:serviceIds)) " + "ORDER BY d.sequence ASC,tc.name")
-	List<TaskCategoryDTO> findActiveTaskCategoriesFiltered(@Param("excludeTypeFlag") boolean excludeTypeFlag,
-			@Param("excludeType") Integer excludeType, @Param("filterServiceFlag") boolean filterServiceFlag,
-			@Param("serviceIds") List<Integer> serviceIds);
+//
+//			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, tc.duedatetime,d.sequence) "
+//			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
+//			+ "WHERE tc.status = 1 "
+//			+ "AND (:excludeTypeFlag = false OR tc.categoryType IS NULL OR tc.categoryType <> :excludeType) "
+//			+ "AND (:filterServiceFlag = false OR tc.serviceId IN (:serviceIds)) " + "ORDER BY d.sequence ASC,tc.name")
+//	List<TaskCategoryDTO> findActiveTaskCategoriesFiltered(@Param("excludeTypeFlag") boolean excludeTypeFlag,
+//			@Param("excludeType") Integer excludeType, @Param("filterServiceFlag") boolean filterServiceFlag,
+//			@Param("serviceIds") List<Integer> serviceIds);
 
-	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
-			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, tc.duedatetime, d.sequence) "
-			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
-			+ "WHERE tc.status = 1 " + "AND (:userServiceId = 0 OR tc.serviceId = :userServiceId) "
-			+ "AND (:hideEmployeeOnly = false OR tc.categoryType IS NULL OR tc.categoryType <> :hiddenType) "
-			+ "AND (:filterByPlan = false OR tc.serviceId IN (:serviceIds)) " + "ORDER BY d.sequence ASC, tc.name")
-	List<TaskCategoryDTO> findActiveTaskCategoriesFilteredNew(@Param("hideEmployeeOnly") boolean hideEmployeeOnly,
-			@Param("hiddenType") int hiddenType, @Param("filterByPlan") boolean filterByPlan,
-			@Param("serviceIds") List<Integer> serviceIds, @Param("userServiceId") int userServiceId);
->>>>>>> 182c444951eb4ad901ff4abbff158d0f5dbe2472
+//	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
+//			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, tc.duedatetime, d.sequence) "
+//			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
+//			+ "WHERE tc.status = 1 " + "AND (:userServiceId = 0 OR tc.serviceId = :userServiceId) "
+//			+ "AND (:hideEmployeeOnly = false OR tc.categoryType IS NULL OR tc.categoryType <> :hiddenType) "
+//			+ "AND (:filterByPlan = false OR tc.serviceId IN (:serviceIds)) " + "ORDER BY d.sequence ASC, tc.name")
+//	List<TaskCategoryDTO> findActiveTaskCategoriesFilteredNew(@Param("hideEmployeeOnly") boolean hideEmployeeOnly,
+//			@Param("hiddenType") int hiddenType, @Param("filterByPlan") boolean filterByPlan,
+//			@Param("serviceIds") List<Integer> serviceIds, @Param("userServiceId") int userServiceId);
+
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, tc.duedatetime) " + "FROM TaskCategoryEntity tc "
