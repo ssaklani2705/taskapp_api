@@ -1,6 +1,7 @@
 package com.webelement.taskapp.controller;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
@@ -24,10 +25,10 @@ public class SiteSettingController {
 	private SiteSettingService service;
 	
 	@GetMapping("/service-list")
-	public ResponseEntity<Map<String, Object>> getTaskCategoryServiceList( @RequestParam(defaultValue = "0") Integer serviceId) {
+	public ResponseEntity<Map<String, Object>> getTaskCategoryServiceList( @RequestParam(defaultValue = "0") Integer clientId) {
 		Map<String, Object> response = new HashMap<>();
 		response.put("success", true);
-		response.put("data", service.getTaskCategoriesWithActiveService(serviceId));
+		response.put("data", service.getTaskCategoriesWithActiveService(clientId));
 		return ResponseEntity.ok(response);
 	}
 	
@@ -41,12 +42,16 @@ public class SiteSettingController {
 		return ResponseEntity.ok(response);
 	}
 	
-	@GetMapping("/view/{siteSettingId}")
-	public ResponseEntity<Map<String, Object>> view(@PathVariable Integer siteSettingId) {
-		Map<String, Object> response = new HashMap<>();
-		response.put("success", true);
-		response.put("data", service.getSelectionsById(siteSettingId));
-		return ResponseEntity.ok(response);
+	@GetMapping("/view/{clientId}")
+	public ResponseEntity<Map<String, Object>> view(@PathVariable Integer clientId) {
+	    Map<String, Object> data = new LinkedHashMap<>();
+	    data.put("accessTypes", service.getAccessTypes(clientId));
+	    data.put("services", service.getSelectionsByClientId(clientId));
+
+	    Map<String, Object> response = new HashMap<>();
+	    response.put("success", true);
+	    response.put("data", data);
+	    return ResponseEntity.ok(response);
 	}
 	
 }

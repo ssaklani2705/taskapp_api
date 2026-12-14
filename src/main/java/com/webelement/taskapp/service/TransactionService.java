@@ -9,20 +9,24 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import com.webelement.taskapp.common.CommonFunction;
 import com.webelement.taskapp.dto.ModuleDropdownProjection;
 import com.webelement.taskapp.dto.TransactionActionUserProjection;
 import com.webelement.taskapp.dto.TransactionHistoryProjection;
 import com.webelement.taskapp.repo.ModuleRepo;
+import com.webelement.taskapp.repo.ReimbursementRepository;
+import com.webelement.taskapp.repo.SettingRepository;
+import com.webelement.taskapp.repo.SmtpRepo;
 import com.webelement.taskapp.repo.TransactionRepo;
 
+import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class TransactionService {
-
-	@Autowired
-	private TransactionRepo transactionRepo;
-
-	@Autowired
-	private ModuleRepo moduleRepo;
+	private final TransactionRepo transactionRepo;
+	private final ModuleRepo moduleRepo;
 
 	public Page<TransactionHistoryProjection> getTransactionHistory(String search, Integer moduleId, Integer userId,
 			LocalDateTime fromDate, LocalDateTime toDate, int page, int size) {

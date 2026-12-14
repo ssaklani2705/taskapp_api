@@ -35,20 +35,11 @@ public interface ReopenRepository extends JpaRepository<ReopenEntity, Integer> {
 			  + "     OR t.assignedTo IN (:scopeIds) "
 			  + "     OR t.buddyId    IN (:scopeIds)) "
 			
-			+ "ORDER BY r.reopenDate DESC", countQuery = "SELECT COUNT(r) " + "FROM ReopenEntity r "
-					+ "LEFT JOIN r.task t " + "LEFT JOIN r.assignedToUser assignedUser "
-					+ "LEFT JOIN r.reopenByUser reopenByUser " + "WHERE " + "(:search IS NULL OR TRIM(:search) = '' "
-					+ "OR LOWER(t.title) LIKE LOWER(CONCAT('%', :search, '%')) "
-					+ "OR LOWER(assignedUser.firstName) LIKE LOWER(CONCAT('%', :search, '%')) "
-					+ "OR LOWER(reopenByUser.firstName) LIKE LOWER(CONCAT('%', :search, '%')) "
-					+ "OR LOWER(r.description) LIKE LOWER(CONCAT('%', :search, '%'))) "
-					+ "AND (:fromDate IS NULL OR r.reopenDate >= :fromDate) "
-					+ "AND (:toDate IS NULL OR r.reopenDate < :toDate) "
-					+ "AND (:reopenById IS NULL OR r.reopenById = :reopenById)")
+			+ "ORDER BY r.reopenDate DESC")
 	Page<ReopenReportDTO> getReopenReport(@Param("search") String search, @Param("fromDate") LocalDateTime fromDate,
 			@Param("toDate") LocalDateTime toDate,
 			@Param("reopenById") Integer reopenById,
-			 @Param("applyScope") boolean applyScope,        // new
+			 @Param("applyScope") boolean applyScope,        
 		        @Param("scopeIds") List<Integer> scopeIds,  
 			Pageable pageable);
 	

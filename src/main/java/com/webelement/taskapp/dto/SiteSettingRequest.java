@@ -16,8 +16,9 @@ import lombok.ToString;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SiteSettingRequest {
+	private Integer clientId;
+	  private String accessTypes;  
 	private Integer siteSettingId; // null or 0 = add, otherwise update
 	private List<ServiceCategorySelectionDto> selections;
-	
-	
+
 }

@@ -14,16 +14,21 @@ import org.springframework.stereotype.Service;
 import com.webelement.taskapp.common.CommonFunction;
 import com.webelement.taskapp.dto.UserAccessLogDTO;
 import com.webelement.taskapp.entity.UserAccessLogEntity;
+import com.webelement.taskapp.repo.ReimbursementRepository;
+import com.webelement.taskapp.repo.SettingRepository;
+import com.webelement.taskapp.repo.SmtpRepo;
 import com.webelement.taskapp.repo.UserAccessLogRepo;
 
+import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class UserAccessLogService {
 
-	@Autowired
-	private UserAccessLogRepo accessLogRepo;
+	private final UserAccessLogRepo accessLogRepo;
 
-	@Autowired
-	private CommonFunction commonFunction;
+	private final CommonFunction commonFunction;
 
 	public UserAccessLogEntity saveLogin(Integer userId, String username, HttpServletRequest request) {
 		UserAccessLogEntity log = new UserAccessLogEntity();

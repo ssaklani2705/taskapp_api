@@ -28,17 +28,14 @@ import com.webelement.taskapp.entity.TransactionEntity;
 import com.webelement.taskapp.repo.GenericRecurringRepository;
 import com.webelement.taskapp.repo.UserLoginRepository;
 
+import lombok.AllArgsConstructor;
+
 @Service
+@AllArgsConstructor
 public class GenericRecurringService {
-
-	@Autowired
-	private GenericRecurringRepository genericRecurringRepository;
-
-	@Autowired
-	private CommonFunction commonFunction;
-
-	@Autowired
-	private UserLoginRepository userLoginRepository;
+	private final GenericRecurringRepository genericRecurringRepository;
+	private final CommonFunction commonFunction;
+	private final UserLoginRepository userLoginRepository;
 	
 	public List<TaskCategoryDropdownProjection> getTaskCategoriesUsedInGenericRecurring() {
         return genericRecurringRepository.findTaskCategoriesUsedInGenericRecurring();

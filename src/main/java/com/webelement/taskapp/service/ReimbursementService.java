@@ -40,9 +40,13 @@ import com.webelement.taskapp.entity.TransactionEntity;
 import com.webelement.taskapp.repo.ReimbursementRepository;
 import com.webelement.taskapp.repo.SettingRepository;
 import com.webelement.taskapp.repo.SmtpRepo;
+
+import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 // import your ResponseApi
 
 @Service
+@RequiredArgsConstructor
 public class ReimbursementService {
 
 	private static final Set<String> ALLOWED_EXT = Set.of("pdf", "jpg", "jpeg", "png");
@@ -59,20 +63,11 @@ public class ReimbursementService {
 	@Value("${app.reimbursement.upload-dir}")
 	private String uploadDir;
 
-	@Autowired
-	private ReimbursementRepository reimbursementRepository;
-	
-	@Autowired
-	private SettingRepository settingRepository;
-	@Autowired
-	private CommonFunction commonFunction;
-	
-
-	@Autowired
-	private MailService mailService;
-
-	@Autowired
-	private SmtpRepo smtpRepo;
+	private final ReimbursementRepository reimbursementRepository;
+	private final SettingRepository settingRepository;
+	private final CommonFunction commonFunction;
+	private final MailService mailService;
+	private final SmtpRepo smtpRepo;
 	
 	private BigDecimal getLimitForLoginType(Integer loginType) {
 	    if (loginType == null) {

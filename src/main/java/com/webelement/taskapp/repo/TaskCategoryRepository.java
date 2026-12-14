@@ -228,12 +228,21 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 	@Query("SELECT tc FROM TaskCategoryEntity tc " + "JOIN FETCH tc.service s "
 			+ "WHERE tc.serviceId = :serviceId AND tc.status = 1 AND s.status = 1")
 	List<TaskCategoryEntity> findActiveByServiceId(@Param("serviceId") Integer serviceId);
-	
+
+//	@Query("SELECT tc FROM TaskCategoryEntity tc " + "JOIN FETCH tc.service s "
+//			+ "WHERE tc.status = 1 AND s.status = 1 " + "AND ( "
+//			+ "      (tc.serviceId = 2 AND EXISTS (SELECT 1 FROM ClientEntity c "
+//			+ "            WHERE c.clientId = :clientId AND c.accountsFlag = 1)) "
+//			+ "   OR (tc.serviceId = 3 AND EXISTS (SELECT 1 FROM ClientEntity c "
+//			+ "            WHERE c.clientId = :clientId AND c.crmFlag = 1)) " + ")")
+//	List<TaskCategoryEntity> findByTaskCategoryService(@Param("clientId") int clientId);
 	
 	@Query("SELECT tc FROM TaskCategoryEntity tc "
-		     + "JOIN FETCH tc.service s "
-		     + "WHERE (:serviceId = 0 OR tc.serviceId = :serviceId) "
-		     + "AND tc.status = 1 AND s.status = 1")
-		List<TaskCategoryEntity> findByTaskCategoryService(@Param("serviceId") int serviceId);
+	        + "JOIN FETCH tc.service s, ClientEntity c "
+	        + "WHERE c.clientId = :clientId "
+	        + "AND tc.status = 1 AND s.status = 1 "
+	        + "AND ((tc.serviceId = 2 AND c.accountsFlag = 1) "
+	        + "  OR (tc.serviceId = 3 AND c.crmFlag = 1))")
+	List<TaskCategoryEntity> findByTaskCategoryService(@Param("clientId") int clientId);
 
 }

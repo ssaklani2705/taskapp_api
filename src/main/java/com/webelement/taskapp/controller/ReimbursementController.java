@@ -640,9 +640,6 @@ public class ReimbursementController {
                 "",
                 smtp
         );
-
-        System.out.println("Reimbursement email result: " + result);
-
     } catch (Exception e) {
         e.printStackTrace();
     }

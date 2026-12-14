@@ -13,16 +13,23 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import com.webelement.taskapp.common.CommonFunction;
 import com.webelement.taskapp.dto.LoginRequest;
 import com.webelement.taskapp.entity.UserLoginEntity;
 import com.webelement.taskapp.jwttoken.AppUser;
+import com.webelement.taskapp.repo.ReimbursementRepository;
+import com.webelement.taskapp.repo.SettingRepository;
+import com.webelement.taskapp.repo.SmtpRepo;
 import com.webelement.taskapp.repo.UserLoginRepository;
 
+import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class MyUserDetailsService implements UserDetailsService {
 
-    @Autowired
-    private UserLoginRepository loginRepository;
+    private final UserLoginRepository loginRepository;
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {

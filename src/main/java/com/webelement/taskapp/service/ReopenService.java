@@ -22,13 +22,13 @@ public class ReopenService {
 	private final ReopenRepository reopenRepository;
 	public Page<ReopenReportDTO> getReopenReport(String search, LocalDateTime fromDate, LocalDateTime toDate,
 	        Integer reopenById, boolean allUsers, List<Integer> ids, Pageable pageable) {
-		
+		System.err.println("CONTROLLER allUsers=" + allUsers + " ids=" + ids);
 	    return reopenRepository.getReopenReport(
 	            search,
 	            fromDate,
 	            toDate,
 	            (reopenById == null || reopenById == 0) ? null : reopenById,
-	            !allUsers,     // applyScope: filter by user only when a user list was sent
+	            allUsers,     // applyScope: filter by user only when a user list was sent
 	            ids,           // scopeIds
 	            pageable);
 	}

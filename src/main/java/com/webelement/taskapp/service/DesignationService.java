@@ -20,12 +20,16 @@ import com.webelement.taskapp.dto.DesignationDTO;
 import com.webelement.taskapp.entity.DesignationEntity;
 import com.webelement.taskapp.entity.TransactionEntity;
 import com.webelement.taskapp.repo.DesignationRepository;
+import com.webelement.taskapp.repo.ReimbursementRepository;
+import com.webelement.taskapp.repo.SettingRepository;
+import com.webelement.taskapp.repo.SmtpRepo;
 import com.webelement.taskapp.repo.UserLoginRepository;
 
 import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class DesignationService {
 	private final DesignationRepository designationRepository;
 	private final CommonFunction commonFunction;

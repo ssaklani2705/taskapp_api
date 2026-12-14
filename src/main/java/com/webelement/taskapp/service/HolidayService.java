@@ -34,6 +34,9 @@ import com.webelement.taskapp.entity.HolidayEntity;
 import com.webelement.taskapp.entity.TransactionEntity;
 import com.webelement.taskapp.repo.HolidayRepo;
 
+import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -51,12 +54,10 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @Service
+@RequiredArgsConstructor
 public class HolidayService {
-
-	@Autowired
-	private HolidayRepo holidayRepository;
-	@Autowired
-	private CommonFunction commonFunction;
+	private final HolidayRepo holidayRepository;
+	private final CommonFunction commonFunction;
 	@Value("${holiday_file_path}")
 	private String uploadBasePath;
 	@Value("${app.frontend.base-url:}")

@@ -20,17 +20,21 @@ import com.webelement.taskapp.dto.RecurringDTO;
 import com.webelement.taskapp.entity.RecurringEntity;
 import com.webelement.taskapp.entity.TransactionEntity;
 import com.webelement.taskapp.repo.RecurringRepository;
+import com.webelement.taskapp.repo.ReimbursementRepository;
+import com.webelement.taskapp.repo.SettingRepository;
+import com.webelement.taskapp.repo.SmtpRepo;
 import com.webelement.taskapp.repo.UserLoginRepository;
 
+import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class RecurringService {
 
-	@Autowired
-	private RecurringRepository recurringRepository;
-	@Autowired
-	private CommonFunction commonFunction;
-	@Autowired
-	private UserLoginRepository userLoginRepository;
+	private final RecurringRepository recurringRepository;
+	private final CommonFunction commonFunction;
+	private final UserLoginRepository userLoginRepository;
 
 	// For AddOrUpdate
 	@Transactional
