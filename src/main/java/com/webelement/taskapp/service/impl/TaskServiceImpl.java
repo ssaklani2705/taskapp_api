@@ -286,26 +286,41 @@ public class TaskServiceImpl implements TaskService {
 		return ResponseEntity.ok(new ApiResponse<>(true, "User assigned successfully", null));
 	}
 
+	
+	// ===================== 3. SERVICE IMPL =====================
 	@Override
 	public Page<TaskDetailsDTO> findTaskDetails(int page, int size, int statusIndex, String search, Integer clientId,
 			Integer taskCategoryId, Integer assignedTo, Integer priority, String fromDate, String toDate,
 			String isAdmin, Integer userId, LinkedHashSet<Short> taskStatusIds, String loginType,
-			String dashboardFilter, String isHod, boolean ignoreTaskStatusFilter, Integer taskId,Integer assignedToMe,Integer assignedByMe) {
-		
-		System.err.println("assignedToMe " + assignedToMe);
+			String dashboardFilter, String isHod, boolean ignoreTaskStatusFilter, Integer taskId,
+			Integer assignedToMe, Integer assignedByMe, List<Integer> assignedToIds,
+			List<Integer> teamIds, Integer loginLevel) {
+
 		LinkedHashSet<Integer> statusIdsParam = taskStatusIds.stream().map(Short::intValue)
 				.collect(Collectors.toCollection(LinkedHashSet::new));
+
+		// IN () must not be empty, so send a flag plus a dummy id
+		int hasAssignedToIds = (assignedToIds == null || assignedToIds.isEmpty()) ? 0 : 1;
+		List<Integer> assigneeParam = hasAssignedToIds == 1 ? assignedToIds : List.of(-1);
+
+		int hasTeamIds = (teamIds == null || teamIds.isEmpty()) ? 0 : 1;
+		List<Integer> teamParam = hasTeamIds == 1 ? teamIds : List.of(-1);
+
 		LocalDate today = LocalDate.now();
 		LocalDateTime currentTime = LocalDateTime.now();
 		LocalDateTime startOfToday = today.atStartOfDay();
 		LocalDateTime startOfTomorrow = today.plusDays(1).atStartOfDay();
 		LocalDateTime startOfWeek = today.with(DayOfWeek.MONDAY).atStartOfDay();
 		LocalDateTime endOfWeek = today.with(DayOfWeek.SUNDAY).atTime(LocalTime.MAX);
+
 		return taskRepository.findTaskDetails(PageRequest.of(page, size), statusIndex, search, clientId, taskCategoryId,
 				assignedTo, priority, fromDate, toDate, isAdmin, userId, statusIdsParam, loginType, dashboardFilter,
-				startOfToday, startOfTomorrow, startOfWeek, endOfWeek, currentTime, isHod, taskId,assignedToMe,assignedByMe);
-
+				startOfToday, startOfTomorrow, startOfWeek, endOfWeek, currentTime, isHod, taskId, assignedToMe,
+				assignedByMe, hasAssignedToIds, assigneeParam, hasTeamIds, teamParam,
+				loginLevel);
 	}
+
+	
 
 	@Transactional
 	@Override

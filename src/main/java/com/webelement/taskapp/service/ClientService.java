@@ -43,6 +43,7 @@ import com.webelement.taskapp.Exceptions.ClientValidationException;
 import com.webelement.taskapp.common.CommonFunction;
 import com.webelement.taskapp.common.ResponseApi;
 import com.webelement.taskapp.dto.ApiResponse;
+import com.webelement.taskapp.dto.ClientAssignmentUserDTO;
 import com.webelement.taskapp.dto.ClientDTO;
 import com.webelement.taskapp.dto.UserActiveDTO;
 import com.webelement.taskapp.entity.ClientEntity;
@@ -281,9 +282,23 @@ public class ClientService {
 		return client;
 	}
 
+//	public Page<ClientDTO> findClientDetails(Pageable pageable, Short status, Integer stateId, Short gstFlag,
+//			Short taxFlag, Integer planId, LocalDate fromDate, LocalDate toDate, String clientName, String clientCode,
+//			String contactName, String contactEmail, String search) {
+//
+//		Short statusFilter = (status != null && status == 0) ? null : status;
+//
+//		Integer stateFilter = (stateId != null && stateId == 0) ? null : stateId;
+//
+//		Integer planFilter = (planId != null && planId == 0) ? null : planId;
+//
+//		return clientRepository.findClientDetails(pageable, statusFilter, stateFilter, planFilter, gstFlag, taxFlag,
+//				fromDate, toDate, clientName, clientCode, contactName, contactEmail, search);
+//	}
+
 	public Page<ClientDTO> findClientDetails(Pageable pageable, Short status, Integer stateId, Short gstFlag,
-			Short taxFlag, Integer planId, LocalDate fromDate, LocalDate toDate, String clientName, String clientCode,
-			String contactName, String contactEmail, String search) {
+			Short taxFlag, Integer planId, Integer tlId, Integer executiveId, LocalDate fromDate, LocalDate toDate,
+			String clientName, String clientCode, String contactName, String contactEmail, String search) {
 
 		Short statusFilter = (status != null && status == 0) ? null : status;
 
@@ -291,8 +306,12 @@ public class ClientService {
 
 		Integer planFilter = (planId != null && planId == 0) ? null : planId;
 
+		Integer tlFilter = (tlId != null && tlId == 0) ? null : tlId;
+
+		Integer executiveFilter = (executiveId != null && executiveId == 0) ? null : executiveId;
+
 		return clientRepository.findClientDetails(pageable, statusFilter, stateFilter, planFilter, gstFlag, taxFlag,
-				fromDate, toDate, clientName, clientCode, contactName, contactEmail, search);
+				tlFilter, executiveFilter, fromDate, toDate, clientName, clientCode, contactName, contactEmail, search);
 	}
 
 	@Transactional
@@ -1744,5 +1763,34 @@ public class ClientService {
 				commonFunction.getLocalIp(), historyMessage, 8, saved.getClientId(), -1);
 
 		return new ApiResponse<>(true, action + " successfully.", saved);
+	}
+
+	// Get CRM TLs and Accounts TLs
+	public List<ClientAssignmentUserDTO> getAssignmentTeamLeaders() {
+
+		return userLoginRepository.findAssignmentTeamLeaders();
+	}
+
+	// Get executives according to selected TL
+	public List<ClientAssignmentUserDTO> getAssignmentExecutives(Integer tlId) {
+
+		if (tlId == null) {
+			throw new IllegalArgumentException("Team Leader ID is required");
+		}
+
+		UserLoginEntity tl = userLoginRepository.findByUserIdAndStatus(tlId, 1)
+				.orElseThrow(() -> new IllegalArgumentException("Selected Team Leader not found"));
+
+		Integer executiveDesignationId;
+
+		if (Integer.valueOf(6).equals(tl.getDesignationId())) {
+			executiveDesignationId = 7;
+		} else if (Integer.valueOf(8).equals(tl.getDesignationId())) {
+			executiveDesignationId = 9;
+		} else {
+			throw new IllegalArgumentException("Selected user is not a valid Team Leader");
+		}
+
+		return userLoginRepository.findExecutivesByTl(tlId, executiveDesignationId);
 	}
 }

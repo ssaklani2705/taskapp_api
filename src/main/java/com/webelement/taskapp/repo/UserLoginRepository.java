@@ -18,6 +18,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.webelement.taskapp.dto.ClientAssignmentUserDTO;
 import com.webelement.taskapp.dto.ReportingPersonDTO;
 import com.webelement.taskapp.dto.TaskCategoryDTO;
 import com.webelement.taskapp.dto.UserActiveDTO;
@@ -459,4 +460,22 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 						+ "AND (:serviceId = 0 OR tu.i_serviceid = :serviceId)", nativeQuery = true)
 		Page<UserClientCountDTO> findUserClientCounts(Pageable pageable, @Param("search") String search,
 				@Param("serviceId") Integer serviceId);
+		
+		// CRM TLs first, followed by Accounts TLs
+		@Query("SELECT u.userId AS userId, u.firstName AS firstName " + "FROM UserLoginEntity u "
+				+ "WHERE u.designationId IN (6, 8) " + "AND u.status = 1 "
+				+ "ORDER BY CASE WHEN u.designationId = 6 THEN 0 ELSE 1 END, " + "u.firstName ASC")
+		List<ClientAssignmentUserDTO> findAssignmentTeamLeaders();
+
+
+		// Find selected TL
+		Optional<UserLoginEntity> findByUserIdAndStatus(Integer userId, int status);
+
+
+		// Find executives reporting to selected TL
+		@Query("SELECT u.userId AS userId, u.firstName AS firstName " + "FROM UserLoginEntity u "
+				+ "WHERE u.designationId = :executiveDesignationId " + "AND u.reportingPersonId = :tlId "
+				+ "AND u.status = 1 " + "ORDER BY u.firstName ASC")
+		List<ClientAssignmentUserDTO> findExecutivesByTl(@Param("tlId") Integer tlId,
+				@Param("executiveDesignationId") Integer executiveDesignationId);
 }

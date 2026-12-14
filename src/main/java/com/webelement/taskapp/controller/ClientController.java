@@ -26,6 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.webelement.taskapp.common.ResponseApi;
 import com.webelement.taskapp.dto.ApiResponse;
+import com.webelement.taskapp.dto.ClientAssignmentUserDTO;
 import com.webelement.taskapp.dto.ClientDTO;
 import com.webelement.taskapp.dto.UserActiveDTO;
 import com.webelement.taskapp.entity.ClientEntity;
@@ -71,37 +72,6 @@ public class ClientController {
 		}
 	}
 
-//	private static final Map<String, String> CLIENT_SORT_MAP = Map.of("name", "c.name", "code", "c.code", "status",
-//			"c.status", "managerName", "u.firstName", "stateName", "s.name", "contactName", "c.contactName",
-//			"contactEmail", "c.contactEmail", "city", "c.city", "regdate", "c.regdate");
-//
-//	@GetMapping("/getClientDetails")
-//	public Map<String, Object> findClientDetails(@RequestParam int page, @RequestParam int size,
-//			@RequestParam(defaultValue = "0") Short status, @RequestParam(defaultValue = "0") Integer managerId,
-//			@RequestParam(defaultValue = "0") Integer stateId, @RequestParam(required = false) Short gstFlag,
-//			@RequestParam(required = false) Short taxFlag, @RequestParam(defaultValue = "0") Integer planId,
-//			@RequestParam(required = false) @DateTimeFormat(pattern = "dd-MM-yyyy") LocalDate fromDate,
-//			@RequestParam(required = false) @DateTimeFormat(pattern = "dd-MM-yyyy") LocalDate toDate,
-//			@RequestParam(required = false) String clientName, @RequestParam(required = false) String clientCode,
-//			@RequestParam(required = false) String contactName, @RequestParam(required = false) String contactEmail,
-//			@RequestParam(required = false) String search, @RequestParam(defaultValue = "name") String sortColumn,
-//			@RequestParam(defaultValue = "asc") String sortDirection) {
-//		String sortBy = CLIENT_SORT_MAP.getOrDefault(sortColumn, "c.name");
-//		Sort.Direction direction = sortDirection.trim().equalsIgnoreCase("desc") ? Sort.Direction.DESC
-//				: Sort.Direction.ASC;
-//		sortBy = sortBy.replace("c.", "").replace("u.", "").replace("s.", "");
-//		Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
-//		Page<ClientDTO> clientPage = clientService.findClientDetails(pageable, status, managerId, stateId, gstFlag,
-//				taxFlag, planId, fromDate, toDate, clientName, clientCode, contactName, contactEmail, search);
-//		Map<String, Object> response = new HashMap<>();
-//		response.put("data", clientPage.getContent());
-//		response.put("totalElements", clientPage.getTotalElements());
-//		response.put("totalPages", clientPage.getTotalPages());
-//		response.put("currentPage", clientPage.getNumber());
-//		response.put("pageSize", clientPage.getSize());
-//		return response;
-//	}
-
 	private static final Map<String, String> CLIENT_SORT_MAP = Map.ofEntries(Map.entry("name", "c.name"),
 			Map.entry("code", "c.code"), Map.entry("status", "c.status"), Map.entry("stateName", "s.name"),
 			Map.entry("contactName", "c.contactName"), Map.entry("contactEmail", "c.contactEmail"),
@@ -113,11 +83,46 @@ public class ClientController {
 			Map.entry("crmExecutive", "c.crmExecutive"), Map.entry("accTl", "c.accTl"),
 			Map.entry("accExecutive", "c.accExecutive"));
 
+//	@GetMapping("/getClientDetails")
+//	public Map<String, Object> findClientDetails(@RequestParam int page, @RequestParam int size,
+//			@RequestParam(defaultValue = "0") Short status, @RequestParam(defaultValue = "0") Integer stateId,
+//			@RequestParam(required = false) Short gstFlag, @RequestParam(required = false) Short taxFlag,
+//			@RequestParam(defaultValue = "0") Integer planId,
+//			@RequestParam(required = false) @DateTimeFormat(pattern = "dd-MM-yyyy") LocalDate fromDate,
+//			@RequestParam(required = false) @DateTimeFormat(pattern = "dd-MM-yyyy") LocalDate toDate,
+//			@RequestParam(required = false) String clientName, @RequestParam(required = false) String clientCode,
+//			@RequestParam(required = false) String contactName, @RequestParam(required = false) String contactEmail,
+//			@RequestParam(required = false) String search, @RequestParam(defaultValue = "name") String sortColumn,
+//			@RequestParam(defaultValue = "asc") String sortDirection) {
+//
+//		String sortBy = CLIENT_SORT_MAP.getOrDefault(sortColumn, "c.name");
+//
+//		Sort.Direction direction = sortDirection.trim().equalsIgnoreCase("desc") ? Sort.Direction.DESC
+//				: Sort.Direction.ASC;
+//
+//		sortBy = sortBy.replace("c.", "").replace("s.", "");
+//
+//		Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
+//
+//		Page<ClientDTO> clientPage = clientService.findClientDetails(pageable, status, stateId, gstFlag, taxFlag,
+//				planId, fromDate, toDate, clientName, clientCode, contactName, contactEmail, search);
+//
+//		Map<String, Object> response = new HashMap<>();
+//		response.put("data", clientPage.getContent());
+//		response.put("totalElements", clientPage.getTotalElements());
+//		response.put("totalPages", clientPage.getTotalPages());
+//		response.put("currentPage", clientPage.getNumber());
+//		response.put("pageSize", clientPage.getSize());
+//
+//		return response;
+//	}
+
 	@GetMapping("/getClientDetails")
 	public Map<String, Object> findClientDetails(@RequestParam int page, @RequestParam int size,
 			@RequestParam(defaultValue = "0") Short status, @RequestParam(defaultValue = "0") Integer stateId,
 			@RequestParam(required = false) Short gstFlag, @RequestParam(required = false) Short taxFlag,
-			@RequestParam(defaultValue = "0") Integer planId,
+			@RequestParam(defaultValue = "0") Integer planId, @RequestParam(defaultValue = "0") Integer tlId,
+			@RequestParam(defaultValue = "0") Integer executiveId,
 			@RequestParam(required = false) @DateTimeFormat(pattern = "dd-MM-yyyy") LocalDate fromDate,
 			@RequestParam(required = false) @DateTimeFormat(pattern = "dd-MM-yyyy") LocalDate toDate,
 			@RequestParam(required = false) String clientName, @RequestParam(required = false) String clientCode,
@@ -135,9 +140,10 @@ public class ClientController {
 		Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
 
 		Page<ClientDTO> clientPage = clientService.findClientDetails(pageable, status, stateId, gstFlag, taxFlag,
-				planId, fromDate, toDate, clientName, clientCode, contactName, contactEmail, search);
+				planId, tlId, executiveId, fromDate, toDate, clientName, clientCode, contactName, contactEmail, search);
 
 		Map<String, Object> response = new HashMap<>();
+
 		response.put("data", clientPage.getContent());
 		response.put("totalElements", clientPage.getTotalElements());
 		response.put("totalPages", clientPage.getTotalPages());
@@ -205,10 +211,6 @@ public class ClientController {
 		return ResponseEntity.ok(clientService.getCrmTlUsers());
 	}
 
-//	@GetMapping("/getCrmExecutiveUsers")
-//	public ResponseEntity<List<UserActiveDTO>> getCrmExecutiveUsers() {
-//		return ResponseEntity.ok(clientService.getCrmExecutiveUsers());
-//	}
 	@GetMapping("/getCrmExecutiveUsers")
 	public ResponseEntity<List<UserActiveDTO>> getCrmExecutiveUsers(@RequestParam Integer crmTlId) {
 		return ResponseEntity.ok(clientService.getCrmExecutiveUsers(crmTlId));
@@ -219,10 +221,6 @@ public class ClientController {
 		return ResponseEntity.ok(clientService.getAccountsTlUsers());
 	}
 
-//	@GetMapping("/getAccountsExecutiveUsers")
-//	public ResponseEntity<List<UserActiveDTO>> getAccountsExecutiveUsers() {
-//		return ResponseEntity.ok(clientService.getAccountsExecutiveUsers());
-//	}
 	@GetMapping("/getAccountsExecutiveUsers")
 	public ResponseEntity<List<UserActiveDTO>> getAccountsExecutiveUsers(@RequestParam Integer accountsTlId) {
 		return ResponseEntity.ok(clientService.getAccountsExecutiveUsers(accountsTlId));
@@ -233,5 +231,19 @@ public class ClientController {
 			HttpServletRequest httpRequest) {
 
 		return clientService.updateClientTeamAssignment(dto, httpRequest);
+	}
+
+	// Get CRM TLs + Accounts TLs
+	@GetMapping("/assignment-tls")
+	public ResponseEntity<List<ClientAssignmentUserDTO>> getAssignmentTeamLeaders() {
+
+		return ResponseEntity.ok(clientService.getAssignmentTeamLeaders());
+	}
+
+	// Get executives under selected TL
+	@GetMapping("/assignment-executives")
+	public ResponseEntity<List<ClientAssignmentUserDTO>> getAssignmentExecutives(@RequestParam Integer tlId) {
+
+		return ResponseEntity.ok(clientService.getAssignmentExecutives(tlId));
 	}
 }

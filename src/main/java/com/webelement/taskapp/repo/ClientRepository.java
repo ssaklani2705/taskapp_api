@@ -165,8 +165,11 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 			+ "AND (:status IS NULL OR c.status = :status) " + "AND (:stateId IS NULL OR c.stateId = :stateId) "
 			+ "AND (:gstFlag IS NULL OR c.gstFlag = :gstFlag) " + "AND (:taxFlag IS NULL OR c.taxFlag = :taxFlag) "
 			+ "AND (:planId IS NULL OR c.planId = :planId) "
+			+ "AND (:tlId IS NULL OR c.crmTl = :tlId OR c.accTl = :tlId) "
 
-			+ "AND (:fromDate IS NULL OR c.startDate >= :fromDate) "
+			+ "AND (:executiveId IS NULL OR " + "    (c.crmExecutive = :executiveId "
+			+ "     AND (:tlId IS NULL OR c.crmTl = :tlId)) " + " OR (c.accExecutive = :executiveId "
+			+ "     AND (:tlId IS NULL OR c.accTl = :tlId))) " + "AND (:fromDate IS NULL OR c.startDate >= :fromDate) "
 			+ "AND (:toDate IS NULL OR c.startDate <= :toDate) "
 
 			+ "AND (:clientName IS NULL OR :clientName = '' "
@@ -271,7 +274,8 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 			+ "OR LOWER(c.contactEmail19) LIKE LOWER(CONCAT('%', :search, '%'))" + ") " + "ORDER BY c.status ASC")
 	Page<ClientDTO> findClientDetails(Pageable pageable, @Param("status") Short status,
 			@Param("stateId") Integer stateId, @Param("planId") Integer planId, @Param("gstFlag") Short gstFlag,
-			@Param("taxFlag") Short taxFlag, @Param("fromDate") LocalDate fromDate, @Param("toDate") LocalDate toDate,
+			@Param("taxFlag") Short taxFlag, @Param("tlId") Integer tlId, @Param("executiveId") Integer executiveId,
+			@Param("fromDate") LocalDate fromDate, @Param("toDate") LocalDate toDate,
 			@Param("clientName") String clientName, @Param("clientCode") String clientCode,
 			@Param("contactName") String contactName, @Param("contactEmail") String contactEmail,
 			@Param("search") String search);
@@ -383,41 +387,39 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 			+ "WHERE c.status = 1 AND (:clientId = 0 OR c.clientId = :clientId) "
 			+ "AND (c.managerId = :userId OR c.userId = :userId)")
 	Double getTotalOutstanding(@Param("clientId") Integer clientId, @Param("userId") Integer userId);
-	
-	//For Dashboard Use
+
+	// For Dashboard Use
 	@Query("SELECT COUNT(c) FROM ClientEntity c WHERE c.status = 1")
 	long countActiveClients();
 
 	@Query("SELECT COALESCE(SUM(c.noOfMembers), 0) FROM ClientEntity c WHERE c.status = 1")
 	Long sumActiveMembers();
-	
 
 	@Query("SELECT new com.webelement.taskapp.dto.ElectionDueDTO(c.clientId, c.name, c.nextElectionDue) "
-			+ "FROM ClientEntity c "
-			+ "WHERE c.status = 1 AND c.nextElectionDue BETWEEN :fromDate AND :toDate "
+			+ "FROM ClientEntity c " + "WHERE c.status = 1 AND c.nextElectionDue BETWEEN :fromDate AND :toDate "
 			+ "ORDER BY c.nextElectionDue, c.name")
-	List<ElectionDueDTO> findElectionsDue(@Param("fromDate") LocalDate fromDate,
-			@Param("toDate") LocalDate toDate);
-	
+	List<ElectionDueDTO> findElectionsDue(@Param("fromDate") LocalDate fromDate, @Param("toDate") LocalDate toDate);
+
 	@Query("SELECT COALESCE(SUM(c.outstanding), 0.0) FROM ClientEntity c WHERE c.status = 1 AND c.outstanding > 0")
 	Double sumActiveOutstanding();
 
 	// Only dues: zero and credit (negative) balances are excluded, same as the sum
 	@Query("SELECT new com.webelement.taskapp.dto.ClientOutstandingDTO(c.clientId, c.name, c.outstanding) "
-			+ "FROM ClientEntity c "
-			+ "WHERE c.status = 1 AND c.outstanding > 0 "
+			+ "FROM ClientEntity c " + "WHERE c.status = 1 AND c.outstanding > 0 "
 			+ "ORDER BY c.outstanding DESC, c.name")
 	List<ClientOutstandingDTO> findActiveOutstanding();
-	
-	//New Change
+
+	// New Change
 	List<ClientEntity> findByStatusAndGstFlagOrderByNameAsc(Short status, Short gstFlag);
 
 	List<ClientEntity> findByStatusAndCrmTlOrderByNameAsc(Short status, Integer crmTl);
+
 	List<ClientEntity> findByStatusAndCrmExecutiveOrderByNameAsc(Short status, Integer crmExecutive);
 
 	List<ClientEntity> findByStatusAndAccTlOrderByNameAsc(Short status, Integer accTl);
+
 	List<ClientEntity> findByStatusAndAccExecutiveOrderByNameAsc(Short status, Integer accExecutive);
-	
+
 	List<ClientEntity> findByStatusAndAccountsFlagOrderByNameAsc(Short status, Short accountsFlag);
 
 }

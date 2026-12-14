@@ -118,15 +118,50 @@ public class TaskController {
 		}
 	}
 
+//	@GetMapping("/getTaskDetails")
+//	public Map<String, Object> findTaskDetails(@RequestParam int page, @RequestParam int size,
+//			@RequestParam int statusIndex, @RequestParam String search,
+//			@RequestParam(required = false, defaultValue = "0") Integer clientId,
+//
+//			@RequestParam(required = false, defaultValue = "0") Integer taskCategoryId,
+//
+//			@RequestParam(required = false, defaultValue = "0") Integer assignedTo,
+//
+//			@RequestParam(required = false, defaultValue = "0") Integer priority,
+//			@RequestParam(required = false) String fromDate, @RequestParam(required = false) String toDate,
+//			@RequestParam(required = false) String isAdmin,
+//			@RequestParam(required = false, defaultValue = "0") Integer userId,
+//			@RequestParam(required = false, defaultValue = "-1") String taskStatusIds,
+//			@RequestParam(required = false) String loginType,
+//			@RequestParam(required = false, defaultValue = "") String dashboardFilter,
+//			@RequestParam(required = false) String isHod, @RequestParam(required = true) Integer taskId,
+//			@RequestParam(defaultValue = "0") Integer assignedToMe,
+//			@RequestParam(defaultValue = "0") Integer assignedByMe) {
+//
+////			System.err.println("[ "+ statusIndex +" ]");
+//		boolean ignoreTaskStatusFilter = false;
+//		LinkedHashSet<Short> taskStatusSet = new LinkedHashSet<>();
+//		if (taskStatusIds != null && !taskStatusIds.trim().isEmpty()) {
+//			taskStatusSet = Arrays.stream(taskStatusIds.split(",")).map(String::trim).filter(s -> !s.isEmpty())
+//					.map(Short::valueOf).collect(Collectors.toCollection(LinkedHashSet::new));
+//		}
+//
+//		Page<TaskDetailsDTO> pageData = taskService.findTaskDetails(page, size, statusIndex, search, clientId,
+//				taskCategoryId, assignedTo, priority, fromDate, toDate, isAdmin, userId, taskStatusSet, loginType,
+//				dashboardFilter, isHod, ignoreTaskStatusFilter, taskId, assignedToMe, assignedByMe);
+//		Map<String, Object> response = new HashMap<>();
+//		response.put("data", pageData.getContent());
+//		response.put("totalElements", pageData.getTotalElements());
+//		return response;
+//	}
+	
+	// ===================== 1. CONTROLLER =====================
 	@GetMapping("/getTaskDetails")
 	public Map<String, Object> findTaskDetails(@RequestParam int page, @RequestParam int size,
 			@RequestParam int statusIndex, @RequestParam String search,
 			@RequestParam(required = false, defaultValue = "0") Integer clientId,
-
 			@RequestParam(required = false, defaultValue = "0") Integer taskCategoryId,
-
 			@RequestParam(required = false, defaultValue = "0") Integer assignedTo,
-
 			@RequestParam(required = false, defaultValue = "0") Integer priority,
 			@RequestParam(required = false) String fromDate, @RequestParam(required = false) String toDate,
 			@RequestParam(required = false) String isAdmin,
@@ -136,9 +171,11 @@ public class TaskController {
 			@RequestParam(required = false, defaultValue = "") String dashboardFilter,
 			@RequestParam(required = false) String isHod, @RequestParam(required = true) Integer taskId,
 			@RequestParam(defaultValue = "0") Integer assignedToMe,
-			@RequestParam(defaultValue = "0") Integer assignedByMe) {
+			@RequestParam(defaultValue = "0") Integer assignedByMe,
+			@RequestParam(required = false, defaultValue = "") String assignedToIds,
+			@RequestParam(required = false, defaultValue = "") String teamIds,
+			@RequestParam(required = false, defaultValue = "0") Integer loginLevel) {
 
-//			System.err.println("[ "+ statusIndex +" ]");
 		boolean ignoreTaskStatusFilter = false;
 		LinkedHashSet<Short> taskStatusSet = new LinkedHashSet<>();
 		if (taskStatusIds != null && !taskStatusIds.trim().isEmpty()) {
@@ -146,9 +183,16 @@ public class TaskController {
 					.map(Short::valueOf).collect(Collectors.toCollection(LinkedHashSet::new));
 		}
 
+		List<Integer> assigneeIds = Arrays.stream(assignedToIds.split(",")).map(String::trim)
+				.filter(s -> !s.isEmpty()).map(Integer::valueOf).distinct().collect(Collectors.toList());
+
+		List<Integer> teamIdList = Arrays.stream(teamIds.split(",")).map(String::trim)
+				.filter(s -> !s.isEmpty()).map(Integer::valueOf).distinct().collect(Collectors.toList());
+
 		Page<TaskDetailsDTO> pageData = taskService.findTaskDetails(page, size, statusIndex, search, clientId,
 				taskCategoryId, assignedTo, priority, fromDate, toDate, isAdmin, userId, taskStatusSet, loginType,
-				dashboardFilter, isHod, ignoreTaskStatusFilter, taskId, assignedToMe, assignedByMe);
+				dashboardFilter, isHod, ignoreTaskStatusFilter, taskId, assignedToMe, assignedByMe, assigneeIds, teamIdList, loginLevel);
+
 		Map<String, Object> response = new HashMap<>();
 		response.put("data", pageData.getContent());
 		response.put("totalElements", pageData.getTotalElements());
@@ -166,6 +210,48 @@ public class TaskController {
 
 	private static final int HIDE_FROM_MANAGER_TYPE = 1; // i_type value hidden from managers
 
+//	@GetMapping("/getTaskFilterDataOnChange")
+//	public Map<String, Object> getTaskFilterDataOnChange(@RequestParam String isAdmin, @RequestParam Integer userId,
+//			@RequestParam String loginType, @RequestParam(required = false) Integer clientId,
+//			@RequestParam String isHod, @RequestParam(value = "userType", required = false) Integer userType) {
+//
+//		Map<String, Object> response = new HashMap<>();
+//
+//		boolean managerLogin = "manager".equalsIgnoreCase(loginType);
+//		boolean managerType = userType != null && userType == 2; // 1 = Internal, 2 = External
+////		boolean excludeDepts = managerLogin || managerType;
+//		boolean hideEmployeeOnly = managerLogin || managerType;
+//
+//		boolean clientSelected = clientId != null && clientId > 0;
+//
+//		// Plan-based service filter (only when a client is selected)
+//		boolean filterByPlan = false;
+//		List<Integer> serviceIds = List.of(-1);
+//
+//		if (clientSelected) {
+//			Integer planId = clientRepository.findById(clientId).map(ClientEntity::getPlanId).orElse(null);
+//
+//			if (planId != null) {
+//				String csv = planRepository.findById(planId).map(PlanEntity::getServiceIds).orElse(null);
+//
+//				List<Integer> parsed = parseIds(csv);
+//				if (!parsed.isEmpty()) {
+//					filterByPlan = true;
+//					serviceIds = parsed;
+//				}
+//			}
+//		}
+//
+//		response.put("taskCategories", taskCategoryRepository.findActiveTaskCategoriesFilteredNew(hideEmployeeOnly,
+//				HIDE_FROM_MANAGER_TYPE, filterByPlan, serviceIds, findUserServiceId(userId)));
+//
+//		// Assigned users depend on the client, so load them only when one is selected
+//		if (clientSelected) {
+//			response.put("assignedUsers", userLoginRepository.findActiveUsers(clientId));
+//		}
+//		return response;
+//	}
+	
 	@GetMapping("/getTaskFilterDataOnChange")
 	public Map<String, Object> getTaskFilterDataOnChange(@RequestParam String isAdmin, @RequestParam Integer userId,
 			@RequestParam String loginType, @RequestParam(required = false) Integer clientId,
@@ -173,36 +259,13 @@ public class TaskController {
 
 		Map<String, Object> response = new HashMap<>();
 
-		boolean managerLogin = "manager".equalsIgnoreCase(loginType);
-		boolean managerType = userType != null && userType == 2; // 1 = Employee, 2 = Manager
-		boolean excludeDepts = managerLogin || managerType;
-		boolean hideEmployeeOnly = managerLogin || managerType;
+		// 1 = Employee, 2 = Manager
+//		boolean managerType = userType != null && userType == 2;
 
-		boolean clientSelected = clientId != null && clientId > 0;
-
-		// Plan-based service filter (only when a client is selected)
-		boolean filterByPlan = false;
-		List<Integer> serviceIds = List.of(-1);
-
-		if (clientSelected) {
-			Integer planId = clientRepository.findById(clientId).map(ClientEntity::getPlanId).orElse(null);
-
-			if (planId != null) {
-				String csv = planRepository.findById(planId).map(PlanEntity::getServiceIds).orElse(null);
-
-				List<Integer> parsed = parseIds(csv);
-				if (!parsed.isEmpty()) {
-					filterByPlan = true;
-					serviceIds = parsed;
-				}
-			}
-		}
-
-		response.put("taskCategories", taskCategoryRepository.findActiveTaskCategoriesFilteredNew(hideEmployeeOnly,
-				HIDE_FROM_MANAGER_TYPE, filterByPlan, serviceIds, findUserServiceId(userId)));
+		response.put("taskCategories", taskCategoryRepository.findActiveTaskCategoriesFilteredNew(userType, findUserServiceId(userId)));
 
 		// Assigned users depend on the client, so load them only when one is selected
-		if (clientSelected) {
+		if (clientId != null && clientId > 0) {
 			response.put("assignedUsers", userLoginRepository.findActiveUsers(clientId));
 		}
 		return response;
