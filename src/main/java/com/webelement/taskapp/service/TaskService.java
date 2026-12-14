@@ -49,10 +49,14 @@ public interface TaskService {
 
 	public ResponseEntity<ResponseApi<String>> deleteTask(int taskId, int createdBy);
 
-	public Page<TaskDetailsDTO> findTaskDetails(int page, int size, int statusIndex, String search, Integer clientId,
+	// ===================== 2. SERVICE INTERFACE =====================
+	Page<TaskDetailsDTO> findTaskDetails(int page, int size, int statusIndex, String search, Integer clientId,
 			Integer taskCategoryId, Integer assignedTo, Integer priority, String fromDate, String toDate,
 			String isAdmin, Integer userId, LinkedHashSet<Short> taskStatusIds, String loginType,
-			String dashboardFilter, String isHod, boolean ignoreTaskStatusFilter,Integer taskId,Integer assignedToMe,Integer assignedByMe);
+			String dashboardFilter, String isHod, boolean ignoreTaskStatusFilter, Integer taskId,
+			Integer assignedToMe, Integer assignedByMe, List<Integer> assignedToIds,
+			List<Integer> teamIds, Integer loginLevel);
+
 	
 	public TaskEditDTO getTaskById(Integer taskId);
 

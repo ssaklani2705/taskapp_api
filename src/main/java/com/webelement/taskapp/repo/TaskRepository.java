@@ -58,6 +58,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 			+ "WHERE t.taskId = :taskId")
 	Optional<TaskEditDTO> findTaskById(@Param("taskId") Integer taskId);
 
+	
 	@Query("SELECT new com.webelement.taskapp.dto.TaskDetailsDTO(" + "t.taskId, c.managerId, " + "c.name, " + "t.date, "
 			+ "t.endDate, " + "tc.name, " + "COALESCE(u.firstName, '0'), " + "COALESCE(t.priority, 0), " + "t.status, "
 			+ "t.title, " + "COALESCE(t.taskStatus, 0), " + "COALESCE(t.assignedTo, 0), " + "COALESCE(t.addedBy, 0), "
@@ -66,9 +67,10 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 			+ "LEFT JOIN TaskCategoryEntity tc ON tc.taskcategoryId = t.taskCategoryId "
 			+ "LEFT JOIN UserLoginEntity u ON u.userId = t.assignedTo "
 			+ "LEFT JOIN UserLoginEntity u1 ON u1.userId = t.addedBy " 
-			+ "LEFT JOIN UserLoginEntity u2 ON u2.userId = t.buddyId "                  // ADD
+			+ "LEFT JOIN UserLoginEntity u2 ON u2.userId = t.buddyId "
 			+ "WHERE t.taskId > 0 "
 			+ "AND (:taskId = 0 OR t.taskId = :taskId) " 
+			+ "AND (:hasAssignedToIds = 0 OR t.assignedTo IN (:assignedToIds)) "
 			+ "AND (:statusIndex = 0 OR t.status = :statusIndex) " + "AND (" + "     :search IS NULL "
 			+ "     OR :search = '' " + "     OR LOWER(t.title) LIKE LOWER(CONCAT('%', :search, '%')) "
 			+ "     OR LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%')) "
@@ -99,28 +101,50 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 			// ================= Access Control =================
 			+ "AND ( "
 
-			// ---- HOD: all tasks of own task categories ----
-			+ "     ( " + "          :isHod = 'Y' " + "          AND EXISTS ( " + "               SELECT 1 "
-			+ "               FROM UserLoginEntity h " + "               WHERE h.userId = :userId "
+			// ---- EXECUTIVE: only assigned to him or he is buddy ----
+			+ "     (:loginLevel = 4 AND (t.assignedTo = :userId OR t.buddyId = :userId)) "
+
+			// ---- TL: own records and own executives' records ----
+			+ "     OR (:loginLevel = 3 AND (t.assignedTo IN (:teamIds) "
+			+ "          OR t.buddyId IN (:teamIds) "
+			+ "          OR t.addedBy IN (:teamIds))) "
+
+			// ---- DIRECTOR: only tasks of own department(s) ----
+			+ "     OR (:loginLevel = 2 AND EXISTS ( "
+			+ "          SELECT 1 FROM UserLoginEntity d "
+			+ "          WHERE d.userId = :userId "
+			+ "          AND CONCAT(',', REPLACE(d.departmentIdsCsv, ' ', ''), ',') "
+			+ "              LIKE CONCAT('%,', tc.departmentId, ',%'))) "
+
+			// ---- CGM / Admin / others ----
+			+ "     OR (:loginLevel NOT IN (2, 3, 4) AND ( "
+
+			// HOD: all tasks of own task categories
+			+ "          (:isHod = 'Y' AND EXISTS ( "
+			+ "               SELECT 1 FROM UserLoginEntity h "
+			+ "               WHERE h.userId = :userId "
 			+ "               AND CONCAT(',', REPLACE(h.taskcategoryIds, ' ', ''), ',') "
-			+ "                   LIKE CONCAT('%,', t.taskCategoryId, ',%') " + "          ) " + "     ) "
+			+ "                   LIKE CONCAT('%,', t.taskCategoryId, ',%'))) "
 
-			// ---- MANAGER ----
-			+ "     OR ( " + "          :loginType = 'manager' " + "          AND ( "
-			+ "               t.assignedTo = :userId " + "               OR t.addedBy = :userId "
-			+ "               OR c.managerId = :userId " + "          ) " + "     ) "
+			// manager
+			+ "          OR (:loginType = 'manager' AND ( "
+			+ "               t.assignedTo = :userId OR t.addedBy = :userId OR c.managerId = :userId)) "
 
-			// ---- ADMIN / OTHERS ----
-			+ "     OR ( " + "          :loginType <> 'manager' " + "          AND ( "
-			+ "               :isAdmin = 'Y' " + "               OR t.assignedTo = :userId  OR t.buddyId = :userId " 
-			+ "               OR t.addedBy = :userId " + "               OR ( " + "                    :isAdmin <> 'Y' "
-			+ "                    AND (t.assignedTo = 0 OR t.assignedTo IS NULL) "
-			+ "                    AND EXISTS ( " + "                         SELECT 1 "
-			+ "                         FROM UserLoginEntity ul "
-			+ "                         WHERE ul.userId = :userId "
-			+ "                         AND CONCAT(',', ul.taskcategoryIds, ',') "
-			+ "                             LIKE CONCAT('%,', t.taskCategoryId, ',%') " + "                    ) "
-			+ "               ) " + "          ) " + "     ) " + ") "
+			// admin / others
+			+ "          OR (:loginType <> 'manager' AND ( "
+			+ "               :isAdmin = 'Y' "
+			+ "               OR t.assignedTo = :userId OR t.buddyId = :userId OR t.addedBy = :userId "
+			+ "               OR (:isAdmin <> 'Y' AND (t.assignedTo = 0 OR t.assignedTo IS NULL) "
+			+ "                   AND EXISTS ( "
+			+ "                        SELECT 1 FROM UserLoginEntity ul "
+			+ "                        WHERE ul.userId = :userId "
+			+ "                        AND CONCAT(',', ul.taskcategoryIds, ',') "
+			+ "                            LIKE CONCAT('%,', t.taskCategoryId, ',%'))))) "
+
+			// tasks of people under the logged-in user
+			+ "          OR (:hasTeamIds = 1 AND t.assignedTo IN (:teamIds)) "
+			+ "     )) "
+			+ ") "
 			+ "ORDER BY t.status ASC, t.date DESC, t.title ASC")
 	Page<TaskDetailsDTO> findTaskDetails(PageRequest pageable, @Param("statusIndex") int statusIndex,
 			@Param("search") String search, @Param("clientId") Integer clientId,
@@ -132,8 +156,10 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 			@Param("startOfTomorrow") LocalDateTime startOfTomorrow, @Param("startOfWeek") LocalDateTime startOfWeek,
 			@Param("endOfWeek") LocalDateTime endOfWeek, @Param("currentTime") LocalDateTime currentTime,
 			@Param("isHod") String isHod,@Param("taskId") Integer taskId,@Param("assignedToMe") Integer assignedToMe,
-			@Param("assignedByMe") Integer assignedByMe);
-
+			@Param("assignedByMe") Integer assignedByMe,@Param("hasAssignedToIds") int hasAssignedToIds,@Param("assignedToIds") List<Integer> assignedToIds,
+			@Param("hasTeamIds") int hasTeamIds, @Param("teamIds") List<Integer> teamIds,
+			@Param("loginLevel") Integer loginLevel);
+	
 	@Modifying
 	@Transactional
 	@Query("UPDATE TaskEntity t SET t.status = :status WHERE t.taskId = :taskId")
