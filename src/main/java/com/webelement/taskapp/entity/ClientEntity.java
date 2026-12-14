@@ -8,6 +8,7 @@ import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.Lob;
 import javax.persistence.Table;
 import javax.persistence.Transient;
 
@@ -411,4 +412,12 @@ public class ClientEntity {
 
 	@Transient
 	private String accExecutiveEmailForExcel;
+	
+	@Lob
+	@Column(name = "s_email_sent_to", columnDefinition = "LONGTEXT")
+	private String emailSentTo;
+	
+	@Lob
+	@Column(name = "s_services_and_taskcategory", columnDefinition = "LONGTEXT")
+	private String serviceWithTaskCategoryId;
 }

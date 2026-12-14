@@ -7,8 +7,9 @@ import com.webelement.taskapp.dto.SiteSettingRequest;
 import com.webelement.taskapp.entity.TaskCategoryEntity;
 
 public interface SiteSettingService {
-	List<SiteSettingDto> getTaskCategoriesWithActiveService(Integer serviceId);
+	List<SiteSettingDto> getTaskCategoriesWithActiveService(Integer clientId);
 	
 	Integer save(SiteSettingRequest request);
-	List<SiteSettingDto> getSelectionsById(Integer siteSettingId);
+	List<SiteSettingDto> getSelectionsByClientId(Integer siteSettingId);
+	  String getAccessTypes(Integer clientId);
 }

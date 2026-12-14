@@ -25,20 +25,22 @@ import com.webelement.taskapp.dto.ApiResponse;
 import com.webelement.taskapp.dto.TaskCategoryDTO;
 import com.webelement.taskapp.entity.TaskCategoryEntity;
 import com.webelement.taskapp.entity.TransactionEntity;
+import com.webelement.taskapp.repo.ReimbursementRepository;
+import com.webelement.taskapp.repo.SettingRepository;
+import com.webelement.taskapp.repo.SmtpRepo;
 import com.webelement.taskapp.repo.TaskCategoryRepository;
 import com.webelement.taskapp.repo.UserLoginRepository;
 
+import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class TaskCategoryService {
 
-	@Autowired
-	private TaskCategoryRepository taskCategoryRepository;
-
-	@Autowired
-	private CommonFunction commonFunction;
-
-	@Autowired
-	private UserLoginRepository userLoginRepository;
+	private final TaskCategoryRepository taskCategoryRepository;
+	private final CommonFunction commonFunction;
+	private final UserLoginRepository userLoginRepository;
 
 	public ApiResponse<TaskCategoryDTO> addOrUpdate(TaskCategoryDTO dto, HttpServletRequest httpRequest) {
 

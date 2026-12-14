@@ -19,6 +19,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import com.webelement.taskapp.common.CommonFunction;
 import com.webelement.taskapp.dto.ClientDashboardDTO;
 import com.webelement.taskapp.dto.ClientSummaryDTO;
 import com.webelement.taskapp.dto.DashboardMetricDTO;
@@ -30,9 +31,16 @@ import com.webelement.taskapp.dto.TaskEditDTO;
 import com.webelement.taskapp.dto.TaskGroupResponse;
 import com.webelement.taskapp.entity.TaskEntity;
 import com.webelement.taskapp.repo.ClientRepository;
+import com.webelement.taskapp.repo.ReimbursementRepository;
+import com.webelement.taskapp.repo.SettingRepository;
+import com.webelement.taskapp.repo.SmtpRepo;
 import com.webelement.taskapp.repo.TaskRepository;
 
+import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class DashboardService {
 
 	private static final short TODO = 1;
@@ -42,11 +50,8 @@ public class DashboardService {
 	private static final short ST_REOPEN = 3;
 	private static final short ST_ASSIGNEE_RECLOSURE = 4;
 	private static final short ST_ASSIGNOR_CLOSURE = 5;
-
-	@Autowired
-	private TaskRepository taskRepository;
-	@Autowired
-	private ClientRepository clientRepository;
+	private final TaskRepository taskRepository;
+	private final ClientRepository clientRepository;
 
 	public List<ClientDashboardDTO> findDashboardClients(Integer userId, String isAdmin, String loginType) {
 		List<Object[]> result = taskRepository.findDashboardClients(userId, isAdmin, loginType);
