@@ -24,10 +24,10 @@ public class SiteSettingController {
 	private SiteSettingService service;
 	
 	@GetMapping("/service-list")
-	public ResponseEntity<Map<String, Object>> getTaskCategoryServiceList() {
+	public ResponseEntity<Map<String, Object>> getTaskCategoryServiceList( @RequestParam(defaultValue = "0") Integer serviceId) {
 		Map<String, Object> response = new HashMap<>();
 		response.put("success", true);
-		response.put("data", service.getTaskCategoriesWithActiveService());
+		response.put("data", service.getTaskCategoriesWithActiveService(serviceId));
 		return ResponseEntity.ok(response);
 	}
 	

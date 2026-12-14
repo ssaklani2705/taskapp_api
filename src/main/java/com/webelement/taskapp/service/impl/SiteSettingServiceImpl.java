@@ -42,10 +42,14 @@ public class SiteSettingServiceImpl implements SiteSettingService {
 	private final TaskCategoryRepository taskCategoryRepository;
 	private final SettingRepository settingRepository;
 
+	public List<TaskCategoryEntity> getTaskCategories(Integer serviceId) {
+		return taskCategoryRepository.findByTaskCategoryService(serviceId == null ? 0 : serviceId);
+	}
+
 	@Override
 	@Transactional(readOnly = true)
-	public List<SiteSettingDto> getTaskCategoriesWithActiveService() {
-		List<TaskCategoryEntity> list = taskCategoryRepository.findByTaskCategoryService();
+	public List<SiteSettingDto> getTaskCategoriesWithActiveService(Integer serviceId) {
+		List<TaskCategoryEntity> list = getTaskCategories(serviceId);
 		if (list.isEmpty()) {
 			throw new ResourceNotFoundException("No task categories found with an active service.");
 		}
@@ -186,20 +190,21 @@ public class SiteSettingServiceImpl implements SiteSettingService {
 			categoryMap.put(tc.getTaskcategoryId(), tc);
 		}
 		List<SiteSettingDto> result = new ArrayList<>();
-		
+
 		for (ServiceCategorySelectionDto s : selections) {
 			List<CategoryDto> categories = new ArrayList<>();
 			String serviceName = null;
 			for (Integer id : parseIds(s.getCategoryIds())) {
 				TaskCategoryEntity tc = categoryMap.get(id);
 				if (tc == null)
-					continue; 
+					continue;
 				if (serviceName == null && tc.getService() != null) {
 					serviceName = tc.getService().getName();
 				}
 				categories.add(CategoryDto.builder().taskcategoryId(tc.getTaskcategoryId()).name(tc.getName()).build());
 			}
-			result.add(SiteSettingDto.builder().serviceId(s.getServiceId()).serviceName(serviceName).categories(categories).build());
+			result.add(SiteSettingDto.builder().serviceId(s.getServiceId()).serviceName(serviceName)
+					.categories(categories).build());
 		}
 		return result;
 	}
