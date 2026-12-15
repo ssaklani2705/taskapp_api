@@ -305,13 +305,15 @@ public class TaskServiceImpl implements TaskService {
 
 		int hasTeamIds = (teamIds == null || teamIds.isEmpty()) ? 0 : 1;
 		List<Integer> teamParam = hasTeamIds == 1 ? teamIds : List.of(-1);
-
+System.out.println("hasTeamIds : "+hasTeamIds);
 		LocalDate today = LocalDate.now();
 		LocalDateTime currentTime = LocalDateTime.now();
 		LocalDateTime startOfToday = today.atStartOfDay();
 		LocalDateTime startOfTomorrow = today.plusDays(1).atStartOfDay();
 		LocalDateTime startOfWeek = today.with(DayOfWeek.MONDAY).atStartOfDay();
 		LocalDateTime endOfWeek = today.with(DayOfWeek.SUNDAY).atTime(LocalTime.MAX);
+		
+		isHod="Y";
 
 		return taskRepository.findTaskDetails(PageRequest.of(page, size), statusIndex, search, clientId, taskCategoryId,
 				assignedTo, priority, fromDate, toDate, isAdmin, userId, statusIdsParam, loginType, dashboardFilter,

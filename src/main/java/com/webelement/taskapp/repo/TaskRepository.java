@@ -100,8 +100,14 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 			// ================= Access Control =================
 			+ "AND ( "
 
-			// ---- EXECUTIVE: only assigned to him or he is buddy ----
-			+ "     (:loginLevel = 4 AND (t.assignedTo = :userId OR t.buddyId = :userId)) "
+			// ---- EXECUTIVE: assigned to him, buddy, or added by him ----
++ "     (:loginLevel = 4 AND ( "
++ "          t.assignedTo = :userId OR t.buddyId = :userId OR t.addedBy = :userId "
++ "          OR ((t.assignedTo = 0 OR t.assignedTo IS NULL) AND EXISTS ( "
++ "               SELECT 1 FROM UserLoginEntity ul "
++ "               WHERE ul.userId = :userId "
++ "               AND CONCAT(',', REPLACE(ul.taskcategoryIds, ' ', ''), ',') "
++ "                   LIKE CONCAT('%,', t.taskCategoryId, ',%'))))) "
 
 			// ---- TL: own records and own executives' records ----
 			+ "     OR (:loginLevel = 3 AND (t.assignedTo IN (:teamIds) "
