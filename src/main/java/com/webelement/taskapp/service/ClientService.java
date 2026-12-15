@@ -1493,15 +1493,95 @@ public class ClientService {
 	}
 
 	// For Recurring
-	public List<ClientDTO> getClientsForRecurring(Integer userId, String isAdmin, String loginType, String isHod) {
+//	public List<ClientDTO> getClientsForRecurring(Integer userId, String isAdmin, String loginType, String isHod) {
+//		Short activeStatus = 1;
+//		List<ClientEntity> clients;
+//
+//		if ("manager".equalsIgnoreCase(loginType)) {
+//			clients = clientRepository.findByManagerIdAndStatus(userId, activeStatus);
+//		} else if ("Y".equalsIgnoreCase(isAdmin) || "Y".equalsIgnoreCase(isHod)) {
+//			clients = clientRepository.findByStatus(activeStatus);
+//		} else {
+//			clients = clientRepository.findByStatus(activeStatus);
+//		}
+//
+//		return clients.stream().map(client -> new ClientDTO(client.getClientId(), client.getName()))
+//				.collect(Collectors.toList());
+//	}
+
+	public List<ClientDTO> getClientsForRecurring(Integer userId, String isAdmin, String loginType, String isHod,
+			boolean recurringGst) {
+
 		Short activeStatus = 1;
 		List<ClientEntity> clients;
 
-		if ("manager".equalsIgnoreCase(loginType)) {
-			clients = clientRepository.findByManagerIdAndStatus(userId, activeStatus);
-		} else if ("Y".equalsIgnoreCase(isAdmin) || "Y".equalsIgnoreCase(isHod)) {
+		UserLoginEntity user = userLoginRepository.findById(userId)
+				.orElseThrow(() -> new RuntimeException("User not found"));
+
+		Integer designationId = user.getDesignationId();
+		Integer serviceId = user.getServiceId();
+
+		// 1. Admin / HOD
+		if ("Y".equalsIgnoreCase(isAdmin) || "Y".equalsIgnoreCase(isHod)) {
+
 			clients = clientRepository.findByStatus(activeStatus);
-		} else {
+		}
+
+		// 2. Manager
+		else if ("manager".equalsIgnoreCase(loginType)) {
+
+			clients = clientRepository.findByManagerIdAndStatus(userId, activeStatus);
+		}
+
+		// 3. CRM Executive
+		else if (Integer.valueOf(7).equals(designationId) && Integer.valueOf(3).equals(serviceId)) {
+
+			clients = clientRepository.findByCrmExecutiveAndStatus(userId, activeStatus);
+		}
+
+		// 4. Accounts Executive
+		else if (Integer.valueOf(9).equals(designationId) && Integer.valueOf(2).equals(serviceId)) {
+
+			clients = clientRepository.findByAccExecutiveAndStatus(userId, activeStatus);
+		}
+
+		// 5. CRM TL
+		else if (Integer.valueOf(6).equals(designationId) && Integer.valueOf(3).equals(serviceId)) {
+
+			clients = clientRepository.findCrmTlClients(userId, activeStatus);
+		}
+
+		// 6. Accounts TL
+		else if (Integer.valueOf(8).equals(designationId) && Integer.valueOf(2).equals(serviceId)) {
+
+			clients = clientRepository.findAccountsTlClients(userId, activeStatus);
+		}
+
+		// 7. Director - CRM
+		else if (Integer.valueOf(3).equals(designationId) && Integer.valueOf(3).equals(serviceId)) {
+
+			clients = clientRepository.findDirectorCrmClients(userId, activeStatus);
+		}
+
+		// 8. Director - Accounts
+		else if (Integer.valueOf(3).equals(designationId) && Integer.valueOf(2).equals(serviceId)) {
+
+			clients = clientRepository.findDirectorAccountsClients(userId, activeStatus);
+		}
+
+		// 9. Taxation TL / Executive
+		else if ((Integer.valueOf(10).equals(designationId) || Integer.valueOf(11).equals(designationId))
+				&& Integer.valueOf(4).equals(serviceId)) {
+
+			if (recurringGst) {
+				clients = clientRepository.findByStatusAndGstFlag(activeStatus, (short) 1);
+			} else {
+				clients = clientRepository.findByStatus(activeStatus);
+			}
+		}
+
+		// 10. Existing fallback
+		else {
 			clients = clientRepository.findByStatus(activeStatus);
 		}
 

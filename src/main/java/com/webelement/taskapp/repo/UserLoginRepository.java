@@ -478,4 +478,15 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 				+ "AND u.status = 1 " + "ORDER BY u.firstName ASC")
 		List<ClientAssignmentUserDTO> findExecutivesByTl(@Param("tlId") Integer tlId,
 				@Param("executiveDesignationId") Integer executiveDesignationId);
+		
+		@Query("SELECT new com.webelement.taskapp.dto.UserActiveDTO(u.userId, u.firstName, u.isHod) "
+		        + "FROM UserLoginEntity u WHERE u.status = 1 "
+		        + "AND (u.weeklyOff IS NULL OR u.weeklyOff NOT IN (:weeklyOffDays)) "
+		        + "AND (u.userId = :directorId "
+		        + "     OR u.reportingPersonId = :directorId "
+		        + "     OR u.reportingPersonId IN (SELECT t.userId FROM UserLoginEntity t "
+		        + "                                WHERE t.reportingPersonId = :directorId AND t.status = 1)) "
+		        + "ORDER BY u.firstName ASC")
+		List<UserActiveDTO> findDirectorTeam(@Param("directorId") int directorId,
+		        @Param("weeklyOffDays") Set<Short> weeklyOffDays);
 }

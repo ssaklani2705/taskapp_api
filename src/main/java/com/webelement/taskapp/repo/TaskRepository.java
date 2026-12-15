@@ -58,7 +58,6 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 			+ "WHERE t.taskId = :taskId")
 	Optional<TaskEditDTO> findTaskById(@Param("taskId") Integer taskId);
 
-	
 	@Query("SELECT new com.webelement.taskapp.dto.TaskDetailsDTO(" + "t.taskId, c.managerId, " + "c.name, " + "t.date, "
 			+ "t.endDate, " + "tc.name, " + "COALESCE(u.firstName, '0'), " + "COALESCE(t.priority, 0), " + "t.status, "
 			+ "t.title, " + "COALESCE(t.taskStatus, 0), " + "COALESCE(t.assignedTo, 0), " + "COALESCE(t.addedBy, 0), "
@@ -66,10 +65,10 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 			+ "FROM TaskEntity t " + "LEFT JOIN ClientEntity c ON c.clientId = t.clientId "
 			+ "LEFT JOIN TaskCategoryEntity tc ON tc.taskcategoryId = t.taskCategoryId "
 			+ "LEFT JOIN UserLoginEntity u ON u.userId = t.assignedTo "
-			+ "LEFT JOIN UserLoginEntity u1 ON u1.userId = t.addedBy " 
+			+ "LEFT JOIN UserLoginEntity u1 ON u1.userId = t.addedBy "
 			+ "LEFT JOIN UserLoginEntity u2 ON u2.userId = t.buddyId "
 			+ "WHERE t.taskId > 0 "
-			+ "AND (:taskId = 0 OR t.taskId = :taskId) " 
+			+ "AND (:taskId = 0 OR t.taskId = :taskId) "
 			+ "AND (:hasAssignedToIds = 0 OR t.assignedTo IN (:assignedToIds)) "
 			+ "AND (:statusIndex = 0 OR t.status = :statusIndex) " + "AND (" + "     :search IS NULL "
 			+ "     OR :search = '' " + "     OR LOWER(t.title) LIKE LOWER(CONCAT('%', :search, '%')) "
@@ -109,12 +108,23 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 			+ "          OR t.buddyId IN (:teamIds) "
 			+ "          OR t.addedBy IN (:teamIds))) "
 
-			// ---- DIRECTOR: only tasks of own department(s) ----
-			+ "     OR (:loginLevel = 2 AND EXISTS ( "
-			+ "          SELECT 1 FROM UserLoginEntity d "
-			+ "          WHERE d.userId = :userId "
-			+ "          AND CONCAT(',', REPLACE(d.departmentIdsCsv, ' ', ''), ',') "
-			+ "              LIKE CONCAT('%,', tc.departmentId, ',%'))) "
+			// ---- DIRECTOR: own tasks, team tasks, HOD categories, own department(s) ----
+			+ "     OR (:loginLevel = 2 AND ( "
+			+ "          t.assignedTo = :userId OR t.addedBy = :userId OR t.buddyId = :userId "
+			+ "          OR (:hasTeamIds = 1 AND (t.assignedTo IN (:teamIds) "
+			+ "               OR t.buddyId IN (:teamIds) "
+			+ "               OR t.addedBy IN (:teamIds))) "
+			+ "          OR (:isHod = 'Y' AND EXISTS ( "
+			+ "               SELECT 1 FROM UserLoginEntity h "
+			+ "               WHERE h.userId = :userId "
+			+ "               AND CONCAT(',', REPLACE(h.taskcategoryIds, ' ', ''), ',') "
+			+ "                   LIKE CONCAT('%,', t.taskCategoryId, ',%'))) "
+			+ "          OR EXISTS ( "
+			+ "               SELECT 1 FROM UserLoginEntity d "
+			+ "               WHERE d.userId = :userId "
+			+ "               AND d.departmentIdsCsv IS NOT NULL AND d.departmentIdsCsv <> '' "
+			+ "               AND CONCAT(',', REPLACE(d.departmentIdsCsv, ' ', ''), ',') "
+			+ "                   LIKE CONCAT('%,', tc.departmentId, ',%')))) "
 
 			// ---- CGM / Admin / others ----
 			+ "     OR (:loginLevel NOT IN (2, 3, 4) AND ( "
@@ -155,10 +165,112 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 			@Param("dashboardFilter") String dashboardFilter, @Param("startOfToday") LocalDateTime startOfToday,
 			@Param("startOfTomorrow") LocalDateTime startOfTomorrow, @Param("startOfWeek") LocalDateTime startOfWeek,
 			@Param("endOfWeek") LocalDateTime endOfWeek, @Param("currentTime") LocalDateTime currentTime,
-			@Param("isHod") String isHod,@Param("taskId") Integer taskId,@Param("assignedToMe") Integer assignedToMe,
-			@Param("assignedByMe") Integer assignedByMe,@Param("hasAssignedToIds") int hasAssignedToIds,@Param("assignedToIds") List<Integer> assignedToIds,
+			@Param("isHod") String isHod, @Param("taskId") Integer taskId, @Param("assignedToMe") Integer assignedToMe,
+			@Param("assignedByMe") Integer assignedByMe, @Param("hasAssignedToIds") int hasAssignedToIds,
+			@Param("assignedToIds") List<Integer> assignedToIds,
 			@Param("hasTeamIds") int hasTeamIds, @Param("teamIds") List<Integer> teamIds,
 			@Param("loginLevel") Integer loginLevel);
+	
+//	@Query("SELECT new com.webelement.taskapp.dto.TaskDetailsDTO(" + "t.taskId, c.managerId, " + "c.name, " + "t.date, "
+//			+ "t.endDate, " + "tc.name, " + "COALESCE(u.firstName, '0'), " + "COALESCE(t.priority, 0), " + "t.status, "
+//			+ "t.title, " + "COALESCE(t.taskStatus, 0), " + "COALESCE(t.assignedTo, 0), " + "COALESCE(t.addedBy, 0), "
+//			+ "u1.firstName, " + "t.description, " + "t.clientId, " + "t.taskCategoryId,t.systemFlag,t.userType,t.buddyId, u2.firstName " + ") "
+//			+ "FROM TaskEntity t " + "LEFT JOIN ClientEntity c ON c.clientId = t.clientId "
+//			+ "LEFT JOIN TaskCategoryEntity tc ON tc.taskcategoryId = t.taskCategoryId "
+//			+ "LEFT JOIN UserLoginEntity u ON u.userId = t.assignedTo "
+//			+ "LEFT JOIN UserLoginEntity u1 ON u1.userId = t.addedBy " 
+//			+ "LEFT JOIN UserLoginEntity u2 ON u2.userId = t.buddyId "
+//			+ "WHERE t.taskId > 0 "
+//			+ "AND (:taskId = 0 OR t.taskId = :taskId) " 
+//			+ "AND (:hasAssignedToIds = 0 OR t.assignedTo IN (:assignedToIds)) "
+//			+ "AND (:statusIndex = 0 OR t.status = :statusIndex) " + "AND (" + "     :search IS NULL "
+//			+ "     OR :search = '' " + "     OR LOWER(t.title) LIKE LOWER(CONCAT('%', :search, '%')) "
+//			+ "     OR LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%')) "
+//			+ "     OR LOWER(tc.name) LIKE LOWER(CONCAT('%', :search, '%')) "
+//			+ "     OR LOWER(u.firstName) LIKE LOWER(CONCAT('%', :search, '%'))" + ") "
+//			+ "AND (:clientId = 0 OR t.clientId = :clientId) "
+//			+ "AND (:taskCategoryId = 0 OR t.taskCategoryId = :taskCategoryId) "
+//			+ "AND (:assignedTo = -1 "
+//			+ "     OR (:assignedTo = 0 AND (t.assignedTo = 0 OR t.assignedTo IS NULL)) "
+//			+ "     OR t.assignedTo = :assignedTo) "
+//			+ "AND (:assignedToMe = 0 OR t.assignedTo = :assignedToMe) "
+//			+ "AND (:assignedByMe = 0 OR t.addedBy = :assignedByMe) "
+//			+ "AND (:priority = 0 OR t.priority = :priority) " + "AND ( "
+//			+ "     -1 IN :taskStatusIds " + "     OR t.taskStatus IN :taskStatusIds "
+//			+ "     OR (-1 IN :taskStatusIds AND (t.assignedTo IS NULL OR t.assignedTo = 0)) " + ") "
+//			+ "AND (:fromDate IS NULL OR :fromDate = '' OR FUNCTION('DATE', t.date) >= FUNCTION('DATE', CAST(:fromDate AS date))) "
+//			+ "AND (:toDate IS NULL OR :toDate = '' OR FUNCTION('DATE', t.date) <= FUNCTION('DATE', CAST(:toDate AS date))) "
+//			+ "AND ( " + "     :dashboardFilter IS NULL " + "     OR :dashboardFilter = '' " + "     OR ( "
+//			+ "          :dashboardFilter = 'today' " + "          AND t.date >= :startOfToday "
+//			+ "          AND t.date < :startOfTomorrow " + "        ) " + "     OR ( "
+//			+ "          :dashboardFilter = 'week' " + "          AND (t.taskStatus IS NULL OR t.taskStatus <> 5) "
+//			+ "          AND t.date >= :startOfWeek " + "          AND t.date <= :endOfWeek " + "        ) "
+//			+ "     OR ( " + "          :dashboardFilter = 'overdue' "
+//			+ "          AND (t.taskStatus IS NULL OR t.taskStatus <> 5) " + "          AND tc.duedatetime IS NOT NULL "
+//			+ "          AND FUNCTION('TIMESTAMPADD', HOUR, "
+//			+ "               CAST(tc.duedatetime AS integer), t.date) < :currentTime " + "        ) " + ") "
+//
+//			// ================= Access Control =================
+//			+ "AND ( "
+//
+//			// ---- EXECUTIVE: only assigned to him or he is buddy ----
+//			+ "     (:loginLevel = 4 AND (t.assignedTo = :userId OR t.buddyId = :userId)) "
+//
+//			// ---- TL: own records and own executives' records ----
+//			+ "     OR (:loginLevel = 3 AND (t.assignedTo IN (:teamIds) "
+//			+ "          OR t.buddyId IN (:teamIds) "
+//			+ "          OR t.addedBy IN (:teamIds))) "
+//
+//			// ---- DIRECTOR: only tasks of own department(s) ----
+//			+ "     OR (:loginLevel = 2 AND EXISTS ( "
+//			+ "          SELECT 1 FROM UserLoginEntity d "
+//			+ "          WHERE d.userId = :userId "
+//			+ "          AND CONCAT(',', REPLACE(d.departmentIdsCsv, ' ', ''), ',') "
+//			+ "              LIKE CONCAT('%,', tc.departmentId, ',%'))) "
+//
+//			// ---- CGM / Admin / others ----
+//			+ "     OR (:loginLevel NOT IN (2, 3, 4) AND ( "
+//
+//			// HOD: all tasks of own task categories
+//			+ "          (:isHod = 'Y' AND EXISTS ( "
+//			+ "               SELECT 1 FROM UserLoginEntity h "
+//			+ "               WHERE h.userId = :userId "
+//			+ "               AND CONCAT(',', REPLACE(h.taskcategoryIds, ' ', ''), ',') "
+//			+ "                   LIKE CONCAT('%,', t.taskCategoryId, ',%'))) "
+//
+//			// manager
+//			+ "          OR (:loginType = 'manager' AND ( "
+//			+ "               t.assignedTo = :userId OR t.addedBy = :userId OR c.managerId = :userId)) "
+//
+//			// admin / others
+//			+ "          OR (:loginType <> 'manager' AND ( "
+//			+ "               :isAdmin = 'Y' "
+//			+ "               OR t.assignedTo = :userId OR t.buddyId = :userId OR t.addedBy = :userId "
+//			+ "               OR (:isAdmin <> 'Y' AND (t.assignedTo = 0 OR t.assignedTo IS NULL) "
+//			+ "                   AND EXISTS ( "
+//			+ "                        SELECT 1 FROM UserLoginEntity ul "
+//			+ "                        WHERE ul.userId = :userId "
+//			+ "                        AND CONCAT(',', ul.taskcategoryIds, ',') "
+//			+ "                            LIKE CONCAT('%,', t.taskCategoryId, ',%'))))) "
+//
+//			// tasks of people under the logged-in user
+//			+ "          OR (:hasTeamIds = 1 AND t.assignedTo IN (:teamIds)) "
+//			+ "     )) "
+//			+ ") "
+//			+ "ORDER BY t.status ASC, t.date DESC, t.title ASC")
+//	Page<TaskDetailsDTO> findTaskDetails(PageRequest pageable, @Param("statusIndex") int statusIndex,
+//			@Param("search") String search, @Param("clientId") Integer clientId,
+//			@Param("taskCategoryId") Integer taskCategoryId, @Param("assignedTo") Integer assignedTo,
+//			@Param("priority") Integer priority, @Param("fromDate") String fromDate, @Param("toDate") String toDate,
+//			@Param("isAdmin") String isAdmin, @Param("userId") Integer userId,
+//			@Param("taskStatusIds") Set<Integer> taskStatusIds, @Param("loginType") String loginType,
+//			@Param("dashboardFilter") String dashboardFilter, @Param("startOfToday") LocalDateTime startOfToday,
+//			@Param("startOfTomorrow") LocalDateTime startOfTomorrow, @Param("startOfWeek") LocalDateTime startOfWeek,
+//			@Param("endOfWeek") LocalDateTime endOfWeek, @Param("currentTime") LocalDateTime currentTime,
+//			@Param("isHod") String isHod,@Param("taskId") Integer taskId,@Param("assignedToMe") Integer assignedToMe,
+//			@Param("assignedByMe") Integer assignedByMe,@Param("hasAssignedToIds") int hasAssignedToIds,@Param("assignedToIds") List<Integer> assignedToIds,
+//			@Param("hasTeamIds") int hasTeamIds, @Param("teamIds") List<Integer> teamIds,
+//			@Param("loginLevel") Integer loginLevel);
 	
 	@Modifying
 	@Transactional

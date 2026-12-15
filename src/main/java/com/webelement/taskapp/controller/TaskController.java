@@ -32,6 +32,7 @@ import com.webelement.taskapp.entity.PlanEntity;
 import com.webelement.taskapp.entity.TaskEntity;
 import com.webelement.taskapp.entity.UserLoginEntity;
 import com.webelement.taskapp.repo.ClientRepository;
+import com.webelement.taskapp.repo.DesignationRepository;
 import com.webelement.taskapp.repo.PlanRepo;
 import com.webelement.taskapp.repo.TaskCategoryRepository;
 import com.webelement.taskapp.repo.UserLoginRepository;
@@ -50,6 +51,7 @@ public class TaskController {
 	private final ClientRepository clientRepository;
 	private final TaskCategoryRepository taskCategoryRepository;
 	private final UserLoginRepository userLoginRepository;
+	private final DesignationRepository designationRepository;
 	private static final Logger logger = LoggerFactory.getLogger(TaskController.class);
 
 	@GetMapping("/rating-summary")
@@ -283,11 +285,50 @@ public class TaskController {
 		}).filter(Objects::nonNull).collect(Collectors.toList());
 	}
 
+//	@GetMapping("/changesCategoryIdgetUserFilterData")
+//	public Map<String, Object> changesCategoryIdgetUserFilterData(@RequestParam String isAdmin,
+//			@RequestParam Integer userId, @RequestParam String loginType,
+//			@RequestParam(required = false) Integer clientId, @RequestParam Integer categoryId,
+//			@RequestParam String startDate, @RequestParam String endDate, int systemFlag,
+//			@RequestParam(required = false) Integer userType) {
+//
+//		Map<String, Object> response = new HashMap<>();
+//
+//		// Weekly-off check
+//		Set<Short> weeklyOffDays = Collections.emptySet();
+//		if (startDate != null && !startDate.trim().isEmpty() && endDate != null && !endDate.trim().isEmpty()) {
+//			LocalDate start = LocalDate.parse(startDate.substring(0, 10));
+//			LocalDate end = LocalDate.parse(endDate.substring(0, 10));
+//			weeklyOffDays = getWeeklyOffDays(start, end);
+//		}
+//		int safeClientId = (clientId != null) ? clientId : 0;
+//
+//		// Manager login or Type = Manager: keep the existing logic
+//		boolean managerFlow = "manager".equalsIgnoreCase(loginType) || (userType != null && userType == 2);
+//
+//		if (managerFlow) {
+//			response.put("assignedUsers",
+//					userLoginRepository.findActiveUsers(safeClientId, categoryId, weeklyOffDays, systemFlag, userType));
+//		} else {
+//			// IN (...) must not receive an empty set
+//			Set<Short> off = weeklyOffDays.isEmpty() ? Set.of((short) -1) : weeklyOffDays;
+//
+//			// TL login -> TL + own executives
+//			// Executive login -> own TL + other executives under that TL
+//			// Director / others -> all TL + Executives of the category
+//			response.put("assignedUsers", userLoginRepository.findAssignableUsers(categoryId, off,
+//					resolveTeamTlId(userId), TL_EXEC_DESIGNATIONS));
+//		}
+//
+//		response.put("maxHours", taskCategoryRepository.findDueTimeByCategoryId(categoryId));
+//		return response;
+//	}
+	
 	@GetMapping("/changesCategoryIdgetUserFilterData")
 	public Map<String, Object> changesCategoryIdgetUserFilterData(@RequestParam String isAdmin,
 			@RequestParam Integer userId, @RequestParam String loginType,
 			@RequestParam(required = false) Integer clientId, @RequestParam Integer categoryId,
-			@RequestParam String startDate, @RequestParam String endDate, int systemFlag,
+			@RequestParam String startDate, @RequestParam String endDate, @RequestParam int systemFlag,
 			@RequestParam(required = false) Integer userType) {
 
 		Map<String, Object> response = new HashMap<>();
@@ -301,25 +342,56 @@ public class TaskController {
 		}
 		int safeClientId = (clientId != null) ? clientId : 0;
 
-		// Manager login or Type = Manager: keep the existing logic
-		boolean managerFlow = "manager".equalsIgnoreCase(loginType) || (userType != null && userType == 2);
+		// IN (...) must not receive an empty set
+		Set<Short> off = weeklyOffDays.isEmpty() ? Set.of((short) -1) : weeklyOffDays;
 
-		if (managerFlow) {
+		// Designation 3 = Director
+		boolean isDirector = userLoginRepository.findById(userId)
+				.map(u -> "3".equals(String.valueOf(u.getDesignationId())))
+				.orElse(false);
+
+		if (isDirector) {
+			// Director + own TLs + Executives under those TLs
+//			response.put("assignedUsers", userLoginRepository.findDirectorTeam(userId, off));
+			response.put("assignedUsers",
+					sortAssignees(userLoginRepository.findDirectorTeam(userId, off), userId));
+		} else if ("manager".equalsIgnoreCase(loginType)) {
+//			response.put("assignedUsers",
+//					userLoginRepository.findActiveUsers(safeClientId, categoryId, weeklyOffDays, systemFlag, userType));
 			response.put("assignedUsers",
 					userLoginRepository.findActiveUsers(safeClientId, categoryId, weeklyOffDays, systemFlag, userType));
 		} else {
-			// IN (...) must not receive an empty set
-			Set<Short> off = weeklyOffDays.isEmpty() ? Set.of((short) -1) : weeklyOffDays;
-
-			// TL login -> TL + own executives
-			// Executive login -> own TL + other executives under that TL
-			// Director / others -> all TL + Executives of the category
-			response.put("assignedUsers", userLoginRepository.findAssignableUsers(categoryId, off,
-					resolveTeamTlId(userId), TL_EXEC_DESIGNATIONS));
+			// TL and Executive logins
+//			response.put("assignedUsers", userLoginRepository.findAssignableUsers(categoryId, off,
+//					resolveTeamTlId(userId), TL_EXEC_DESIGNATIONS));
+			response.put("assignedUsers", sortAssignees(userLoginRepository.findAssignableUsers(categoryId, off,
+					resolveTeamTlId(userId), TL_EXEC_DESIGNATIONS), userId));
 		}
 
 		response.put("maxHours", taskCategoryRepository.findDueTimeByCategoryId(categoryId));
 		return response;
+	}
+	
+	private List<UserActiveDTO> sortAssignees(List<UserActiveDTO> users, Integer loginUserId) {
+		Map<Integer, Integer> designationSeq = new HashMap<>();
+		designationRepository.findAll().forEach(d -> {
+			if (d.getSequence() != null) {
+				designationSeq.put(d.getDesignationId(), d.getSequence());
+			}
+		});
+
+		Map<Integer, Integer> userSeq = new HashMap<>();
+		userLoginRepository.findAllById(users.stream().map(UserActiveDTO::getUserId).collect(Collectors.toList()))
+				.forEach(u -> userSeq.put(u.getUserId(),
+						designationSeq.getOrDefault(u.getDesignationId(), Integer.MAX_VALUE)));
+
+		return users.stream()
+				.sorted(Comparator
+						// false comes before true, so self goes last
+						.comparing((UserActiveDTO u) -> Objects.equals(u.getUserId(), loginUserId))
+						.thenComparing(u -> userSeq.getOrDefault(u.getUserId(), Integer.MAX_VALUE))
+						.thenComparing(u -> Objects.toString(u.getFirstName(), ""), String.CASE_INSENSITIVE_ORDER))
+				.collect(Collectors.toList());
 	}
 
 	@GetMapping("/getTaskFilterData")

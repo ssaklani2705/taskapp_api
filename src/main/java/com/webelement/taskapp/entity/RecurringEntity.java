@@ -62,5 +62,8 @@ public class RecurringEntity {
 	
 	@Column(name = "i_userid")
 	private Short userId;
+	
+	@Column(name = "i_recurringgst")
+	private Short recurringGst;
 
 }

@@ -23,7 +23,7 @@ public class TaskCategoryController {
 
 	private final TaskCategoryService taskCategoryService;
 
-	@PreAuthorize("@perm.has(5)")
+//	@PreAuthorize("@perm.has(5)")
     @GetMapping("/getTaskCategoryDetails")
     public Map<String, Object> findTaskCategoryDetails(@RequestParam int page, @RequestParam int size,
             @RequestParam int statusIndex, @RequestParam(required = false) String search,
@@ -57,7 +57,7 @@ public class TaskCategoryController {
 		}
 	}
 
-	@PreAuthorize("@perm.has(5)")
+//	@PreAuthorize("@perm.has(5)")
 	@GetMapping("/{taskcategoryId}")
 	public ApiResponse<TaskCategoryDTO> getTaskCategoryById(@PathVariable Integer taskcategoryId) {
 		try {
@@ -67,7 +67,7 @@ public class TaskCategoryController {
 		}
 	}
 
-	@PreAuthorize("@perm.has(5, 'delete')")
+//	@PreAuthorize("@perm.has(5, 'delete')")
 	@PostMapping("/deleteTaskCategory")
 	public ResponseEntity<ApiResponse<String>> deleteTaskCategory(@RequestBody TaskCategoryDTO dto,
 			HttpServletRequest httpRequest) {
@@ -89,13 +89,13 @@ public class TaskCategoryController {
 		return taskCategoryService.getActiveTaskCategoriesForRecurring(userId, isAdmin, loginType, isHod);
 	}
 	
-	@GetMapping("recurring/active")
-	public List<TaskCategoryDTO> getActiveTaskCategoriesForRecurringFInal(@RequestParam("isAdmin") String isAdmin,
-			@RequestParam("loginType") String loginType, @RequestParam("userId") Integer userId,
-			@RequestParam("isHod") String isHod,@RequestParam("clientId") Integer clientId) {
-
-		return taskCategoryService.getActiveTaskCategoriesForRecurringFInal(userId, isAdmin, loginType, isHod,clientId);
-	}
+//	@GetMapping("recurring/active")
+//	public List<TaskCategoryDTO> getActiveTaskCategoriesForRecurringFInal(@RequestParam("isAdmin") String isAdmin,
+//			@RequestParam("loginType") String loginType, @RequestParam("userId") Integer userId,
+//			@RequestParam("isHod") String isHod,@RequestParam("clientId") Integer clientId) {
+//
+//		return taskCategoryService.getActiveTaskCategoriesForRecurringFInal(userId, isAdmin, loginType, isHod,clientId);
+//	}
 
 	@GetMapping("recurring/category/employee-available")
 	public boolean isEmployeeAvailableForTaskCategory(@RequestParam("taskCategoryId") Integer taskCategoryId) {
@@ -119,5 +119,16 @@ public class TaskCategoryController {
 			@RequestParam("departmentIds") List<Integer> departmentIds) {
 
 		return taskCategoryService.getCategoriesByDepartmentIds(departmentIds);
+	}
+	
+	@GetMapping("recurring/active")
+	public List<TaskCategoryDTO> getActiveTaskCategoriesForRecurringFInal(@RequestParam("isAdmin") String isAdmin,
+			@RequestParam("loginType") String loginType, @RequestParam("userId") Integer userId,
+			@RequestParam("isHod") String isHod, @RequestParam(value = "clientId", required = false) Integer clientId,
+			@RequestParam(defaultValue = "false") boolean recurringGst) {
+
+
+		return taskCategoryService.getActiveTaskCategoriesForRecurringFInal(userId, isAdmin, loginType, isHod, clientId,
+				recurringGst);
 	}
 }
