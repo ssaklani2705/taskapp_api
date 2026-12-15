@@ -20,21 +20,19 @@ import com.webelement.taskapp.dto.RecurringDTO;
 import com.webelement.taskapp.entity.RecurringEntity;
 import com.webelement.taskapp.entity.TransactionEntity;
 import com.webelement.taskapp.repo.RecurringRepository;
-import com.webelement.taskapp.repo.ReimbursementRepository;
-import com.webelement.taskapp.repo.SettingRepository;
-import com.webelement.taskapp.repo.SmtpRepo;
 import com.webelement.taskapp.repo.UserLoginRepository;
 
-import lombok.AllArgsConstructor;
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class RecurringService {
 
-	private final RecurringRepository recurringRepository;
-	private final CommonFunction commonFunction;
-	private final UserLoginRepository userLoginRepository;
+	@Autowired
+	private RecurringRepository recurringRepository;
+
+	@Autowired
+	private CommonFunction commonFunction;
+
+	@Autowired
+	private UserLoginRepository userLoginRepository;
 
 	// For AddOrUpdate
 	@Transactional
@@ -55,20 +53,20 @@ public class RecurringService {
 			throw new RuntimeException("Please select a time.");
 		}
 		validateRecurringType(dto);
-		
+
 		String title = dto.getTitle() == null ? null : dto.getTitle().trim();
 
 		if (title != null && !title.isEmpty()) {
-		    boolean isDuplicate = isNew
-		            ? recurringRepository.existsDuplicateTitle(title, dto.getClientId())
-		            : recurringRepository.existsDuplicateTitleExcludingId(title, dto.getClientId(), dto.getRecurringId());
+			boolean isDuplicate = isNew ? recurringRepository.existsDuplicateTitle(title, dto.getClientId())
+					: recurringRepository.existsDuplicateTitleExcludingId(title, dto.getClientId(),
+							dto.getRecurringId());
 
-		    if (isDuplicate) {
-		        throw new RuntimeException(
-		                "A recurring task with the title '" + title + "' already exists for this client");
-		    }
+			if (isDuplicate) {
+				throw new RuntimeException(
+						"A recurring task with the title '" + title + "' already exists for this client");
+			}
 		}
-		
+
 		RecurringEntity recurring;
 		if (isNew) {
 			recurring = new RecurringEntity();
@@ -96,6 +94,8 @@ public class RecurringService {
 		recurring.setTime(dto.getTime()); // <-- new
 		recurring.setTaskCatId(dto.getTaskCatId());
 		recurring.setUserId(dto.getUserId());
+		recurring.setRecurringGst(dto.getRecurringGst() != null && dto.getRecurringGst() == 1 ? (short) 1 : (short) 0);
+
 		RecurringEntity recurringEntity = recurringRepository.save(recurring);
 		String action = isNew ? "Recurring Added" : "Recurring Updated";
 		commonFunction.createHistoryAccess(userId, commonFunction.resolveClientIp(httpRequest),
@@ -144,7 +144,7 @@ public class RecurringService {
 		return new RecurringDTO(recurring.getRecurringId(), recurring.getClientId(), recurring.getTitle(),
 				recurring.getDescription(), recurring.getType(), recurring.getDate(), recurring.getDay(),
 				recurring.getMonth(), recurring.getTaskCatId(), recurring.getStatus(), recurring.getPriority(),
-				recurring.getTime());
+				recurring.getTime(), recurring.getRecurringGst());
 	}
 
 	public Page<RecurringDTO> findRecurringDetails(Pageable pageable, Short status, String search, Integer clientId,

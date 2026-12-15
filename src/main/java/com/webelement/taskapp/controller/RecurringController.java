@@ -42,13 +42,14 @@ public class RecurringController {
 	@GetMapping("/getRecurringClients")
 	public ResponseEntity<?> getRecurringClients(@RequestParam("userId") Integer userId,
 			@RequestParam("isAdmin") String isAdmin, @RequestParam("loginType") String loginType,
-			@RequestParam("isHod") String isHod) {
+			@RequestParam("isHod") String isHod, @RequestParam(defaultValue = "false") boolean recurringGst) {
+
 		try {
-			
-			List<ClientDTO> clients = clientService.getClientsForRecurring(userId, isAdmin, loginType, isHod);
-			
+			List<ClientDTO> clients = clientService.getClientsForRecurring(userId, isAdmin, loginType, isHod,
+					recurringGst);
 
 			return ResponseEntity.ok(clients);
+
 		} catch (Exception e) {
 			e.printStackTrace();
 			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());

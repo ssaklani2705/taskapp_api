@@ -20,13 +20,15 @@ public interface RecurringRepository extends JpaRepository<RecurringEntity, Inte
 
 	@Query("SELECT new com.webelement.taskapp.dto.RecurringDTO(" + "r.recurringId, " + "r.clientId, " + "c.name, "
 			+ "r.title, " + "r.description, " + "r.type, " + "r.date, " + "r.day, " + "r.month, " + "r.taskCatId, "
-			+ "tc.name, " + "r.status,r.priority,r.time) " + "FROM RecurringEntity r " + "LEFT JOIN ClientEntity c "
-			+ "ON r.clientId = c.clientId " + "LEFT JOIN TaskCategoryEntity tc " + "ON r.taskCatId = tc.taskcategoryId "
-			+ "WHERE r.recurringId > 0 " + "AND (:status IS NULL OR r.status = :status) "
+			+ "tc.name, " + "r.status,r.priority,r.time, r.recurringGst) " + "FROM RecurringEntity r "
+			+ "LEFT JOIN ClientEntity c " + "ON r.clientId = c.clientId " + "LEFT JOIN TaskCategoryEntity tc "
+			+ "ON r.taskCatId = tc.taskcategoryId " + "WHERE r.recurringId > 0 "
+			+ "AND (:status IS NULL OR r.status = :status) "
 			+ "AND (:priority = 0 OR :priority IS NULL OR r.priority = :priority) " + "AND (" + ":isAdmin = 'Y' "
 			+ "OR (" + ":loginType = 'manager' " + "AND c.managerId = :managerId" + ") " + "OR ("
 			+ ":loginType <> 'manager' " + "AND FUNCTION('FIND_IN_SET', " + "CAST(r.taskCatId AS string), "
-			+ "(SELECT u.taskcategoryIds FROM UserLoginEntity u WHERE u.userId = :userId)" + ") > 0 OR CAST(r.userId AS integer) = :userId " + ")" + ") "
+			+ "(SELECT u.taskcategoryIds FROM UserLoginEntity u WHERE u.userId = :userId)"
+			+ ") > 0 OR CAST(r.userId AS integer) = :userId " + ")" + ") "
 			+ "AND (:clientId IS NULL OR r.clientId = :clientId) " + "AND (:type IS NULL OR r.type = :type) "
 			+ "AND (:taskCatId IS NULL OR r.taskCatId = :taskCatId) " + "AND (" + ":search IS NULL "
 			+ "OR :search = '' " + "OR LOWER(r.title) LIKE LOWER(CONCAT('%', :search, '%')) "
@@ -43,20 +45,18 @@ public interface RecurringRepository extends JpaRepository<RecurringEntity, Inte
 
 	@Query("SELECT new com.webelement.taskapp.dto.RecurringDTO(" + "r.recurringId, " + "r.clientId, " + "c.name, "
 			+ "r.title, " + "r.description, " + "r.type, " + "r.date, " + "r.day, " + "r.month, " + "r.taskCatId, "
-			+ "tc.name, " + "r.status,r.priority,r.time) " + "FROM RecurringEntity r " + "LEFT JOIN ClientEntity c "
-			+ "ON r.clientId = c.clientId " + "LEFT JOIN TaskCategoryEntity tc " + "ON r.taskCatId = tc.taskcategoryId "
-			+ "WHERE r.recurringId = :recurringId")
+			+ "tc.name, " + "r.status,r.priority,r.time, r.recurringGst) " + "FROM RecurringEntity r "
+			+ "LEFT JOIN ClientEntity c " + "ON r.clientId = c.clientId " + "LEFT JOIN TaskCategoryEntity tc "
+			+ "ON r.taskCatId = tc.taskcategoryId " + "WHERE r.recurringId = :recurringId")
 	RecurringDTO getRecurringById(@Param("recurringId") Integer recurringId);
-	
-	@Query("SELECT COUNT(r) > 0 FROM RecurringEntity r "
-		     + "WHERE LOWER(r.title) = LOWER(:title) AND r.clientId = :clientId AND r.status <> 3")
-		boolean existsDuplicateTitle(@Param("title") String title,
-		                             @Param("clientId") Integer clientId);
 
-		@Query("SELECT COUNT(r) > 0 FROM RecurringEntity r "
-		     + "WHERE LOWER(r.title) = LOWER(:title) AND r.clientId = :clientId AND r.status <> 3 "
-		     + "AND r.recurringId <> :recurringId")
-		boolean existsDuplicateTitleExcludingId(@Param("title") String title,
-		                                        @Param("clientId") Integer clientId,
-		                                        @Param("recurringId") Integer recurringId);
+	@Query("SELECT COUNT(r) > 0 FROM RecurringEntity r "
+			+ "WHERE LOWER(r.title) = LOWER(:title) AND r.clientId = :clientId AND r.status <> 3")
+	boolean existsDuplicateTitle(@Param("title") String title, @Param("clientId") Integer clientId);
+
+	@Query("SELECT COUNT(r) > 0 FROM RecurringEntity r "
+			+ "WHERE LOWER(r.title) = LOWER(:title) AND r.clientId = :clientId AND r.status <> 3 "
+			+ "AND r.recurringId <> :recurringId")
+	boolean existsDuplicateTitleExcludingId(@Param("title") String title, @Param("clientId") Integer clientId,
+			@Param("recurringId") Integer recurringId);
 }

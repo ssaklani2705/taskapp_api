@@ -36,7 +36,6 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 			+ "c.stateId, s.name, c.addressLine1, c.addressLine2, "
 			+ "c.city, c.pincode, c.contactName, c.contactEmail, c.contactMobile, c.emails, "
 			+ "c.startDate, c.monthlyCharge, c.outstanding, "
-//			+ "c.name1, c.emailId1, c.name2, c.emailId2, c.name3, c.emailId3, "
 			+ "c.userId, c.regdate, c.moddate, c.taxFlag, c.location, " + "c.planId, p.name, "
 			+ "c.tan, c.lastElection, c.coopDate, c.nextElectionDue, c.societyDate, c.registrationNo, "
 			+ "c.noOfMembers, c.crmFlag, c.accountsFlag, c.crmTl, c.crmExecutive, " + "c.accTl, c.accExecutive, "
@@ -63,53 +62,15 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 			+ "WHERE c.clientId = :clientId")
 	ClientDTO getClientById(@Param("clientId") int clientId);
 
-//	@Query("SELECT new com.webelement.taskapp.dto.ClientDTO("
-//			+ "c.clientId, c.name, c.code, c.pan, c.status, c.gstFlag, c.gstNo, "
-//			+ "c.stateId, s.name, c.addressLine1, c.addressLine2, "
-//			+ "c.city, c.pincode, c.contactName, c.contactEmail, c.emails, "
-//			+ "c.startDate, c.monthlyCharge, c.outstanding, "
-//			+ "c.name1, c.emailId1, c.name2, c.emailId2, c.name3, c.emailId3, "
-//			+ "c.managerId, u.firstName, c.userId, c.regdate, c.moddate, " + "c.taxFlag, c.location, c.planId, p.name) "
-//			+ "FROM ClientEntity c " + "LEFT JOIN StateEntity s ON c.stateId = s.stateId "
-//			+ "LEFT JOIN UserLoginEntity u ON c.managerId = u.userId "
-//			+ "LEFT JOIN PlanEntity p ON c.planId = p.planId WHERE c.clientId > 0 "
-//			+ "AND (:status IS NULL OR c.status = :status) " + "AND (:managerId IS NULL OR c.managerId = :managerId) "
-//			+ "AND (:stateId IS NULL OR c.stateId = :stateId) " + "AND (:gstFlag IS NULL OR c.gstFlag = :gstFlag) "
-//			+ "AND (:taxFlag IS NULL OR c.taxFlag = :taxFlag) " + "AND (:planId IS NULL OR c.planId = :planId) "
-//			+ "AND (:fromDate IS NULL OR c.startDate >= :fromDate) "
-//			+ "AND (:toDate IS NULL OR c.startDate <= :toDate) " + "AND (:clientName IS NULL OR :clientName = '' "
-//			+ "OR LOWER(c.name) LIKE LOWER(CONCAT('%', :clientName, '%'))) "
-//			+ "AND (:clientCode IS NULL OR :clientCode = '' "
-//			+ "OR LOWER(c.code) LIKE LOWER(CONCAT('%', :clientCode, '%'))) "
-//			+ "AND (:contactName IS NULL OR :contactName = '' "
-//			+ "OR LOWER(c.contactName) LIKE LOWER(CONCAT('%', :contactName, '%'))) "
-//			+ "AND (:contactEmail IS NULL OR :contactEmail = '' "
-//			+ "OR LOWER(c.contactEmail) LIKE LOWER(CONCAT('%', :contactEmail, '%'))) "
-//			+ "AND (:search IS NULL OR :search = '' " + "OR LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%')) "
-//			+ "OR LOWER(c.code) LIKE LOWER(CONCAT('%', :search, '%')) "
-//			+ "OR LOWER(c.contactName) LIKE LOWER(CONCAT('%', :search, '%')) "
-//			+ "OR LOWER(c.contactEmail) LIKE LOWER(CONCAT('%', :search, '%'))"
-//			+ "OR LOWER(c.city) LIKE LOWER(CONCAT('%', :search, '%')) "
-//			+ "OR LOWER(c.location) LIKE LOWER(CONCAT('%', :search, '%'))) ORDER BY c.status ASC")
-//	Page<ClientDTO> findClientDetails(Pageable pageable, @Param("status") Short status,
-//			@Param("managerId") Integer managerId, @Param("stateId") Integer stateId, @Param("planId") Integer planId,
-//			@Param("gstFlag") Short gstFlag, @Param("taxFlag") Short taxFlag, @Param("fromDate") LocalDate fromDate,
-//			@Param("toDate") LocalDate toDate, @Param("clientName") String clientName,
-//			@Param("clientCode") String clientCode, @Param("contactName") String contactName,
-//			@Param("contactEmail") String contactEmail, @Param("search") String search);
-
 	@Query("SELECT new com.webelement.taskapp.dto.ClientDTO("
 			+ "c.clientId, c.name, c.code, c.pan, c.status, c.gstFlag, c.gstNo, "
 			+ "c.stateId, s.name, c.addressLine1, c.addressLine2, "
 			+ "c.city, c.pincode, c.contactName, c.contactEmail, c.contactMobile, c.emails, "
 			+ "c.startDate, c.monthlyCharge, c.outstanding, "
-//			+ "c.name1, c.emailId1, c.name2, c.emailId2, c.name3, c.emailId3, "
 			+ "c.userId, c.regdate, c.moddate, c.taxFlag, c.location, " + "c.planId, p.name, "
-
 			// Additional client details
 			+ "c.tan, c.lastElection, c.coopDate, c.nextElectionDue, c.societyDate, c.registrationNo, "
 			+ "c.noOfMembers, c.crmFlag, c.accountsFlag, c.crmTl, c.crmExecutive, " + "c.accTl, c.accExecutive, "
-
 			// Contact 1
 			+ "c.contactName1, c.contactFlat1, c.contactMobile1, c.contactEmail1, "
 			// Contact 2
@@ -150,40 +111,26 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 			+ "c.contactName19, c.contactFlat19, c.contactMobile19, c.contactEmail19, " + "crmTlUser.firstName, "
 			+ "crmExecutiveUser.firstName, " + "accTlUser.firstName, " + "accExecutiveUser.firstName " + ") "
 			+ "FROM ClientEntity c " + "LEFT JOIN StateEntity s ON c.stateId = s.stateId "
-			+ "LEFT JOIN PlanEntity p ON c.planId = p.planId "
-
-			+ "LEFT JOIN UserLoginEntity crmTlUser " + "ON c.crmTl = crmTlUser.userId "
-
-			+ "LEFT JOIN UserLoginEntity crmExecutiveUser " + "ON c.crmExecutive = crmExecutiveUser.userId "
-
-			+ "LEFT JOIN UserLoginEntity accTlUser " + "ON c.accTl = accTlUser.userId "
-
-			+ "LEFT JOIN UserLoginEntity accExecutiveUser " + "ON c.accExecutive = accExecutiveUser.userId "
-
-			+ "WHERE c.clientId > 0 "
-
+			+ "LEFT JOIN PlanEntity p ON c.planId = p.planId " + "LEFT JOIN UserLoginEntity crmTlUser "
+			+ "ON c.crmTl = crmTlUser.userId " + "LEFT JOIN UserLoginEntity crmExecutiveUser "
+			+ "ON c.crmExecutive = crmExecutiveUser.userId " + "LEFT JOIN UserLoginEntity accTlUser "
+			+ "ON c.accTl = accTlUser.userId " + "LEFT JOIN UserLoginEntity accExecutiveUser "
+			+ "ON c.accExecutive = accExecutiveUser.userId " + "WHERE c.clientId > 0 "
 			+ "AND (:status IS NULL OR c.status = :status) " + "AND (:stateId IS NULL OR c.stateId = :stateId) "
 			+ "AND (:gstFlag IS NULL OR c.gstFlag = :gstFlag) " + "AND (:taxFlag IS NULL OR c.taxFlag = :taxFlag) "
 			+ "AND (:planId IS NULL OR c.planId = :planId) "
-			+ "AND (:tlId IS NULL OR c.crmTl = :tlId OR c.accTl = :tlId) "
-
-			+ "AND (:executiveId IS NULL OR " + "    (c.crmExecutive = :executiveId "
-			+ "     AND (:tlId IS NULL OR c.crmTl = :tlId)) " + " OR (c.accExecutive = :executiveId "
-			+ "     AND (:tlId IS NULL OR c.accTl = :tlId))) " + "AND (:fromDate IS NULL OR c.startDate >= :fromDate) "
-			+ "AND (:toDate IS NULL OR c.startDate <= :toDate) "
-
-			+ "AND (:clientName IS NULL OR :clientName = '' "
+			+ "AND (:tlId IS NULL OR c.crmTl = :tlId OR c.accTl = :tlId) " + "AND (:executiveId IS NULL OR "
+			+ "    (c.crmExecutive = :executiveId " + "AND (:tlId IS NULL OR c.crmTl = :tlId)) "
+			+ " OR (c.accExecutive = :executiveId " + "AND (:tlId IS NULL OR c.accTl = :tlId))) "
+			+ "AND (:fromDate IS NULL OR c.startDate >= :fromDate) "
+			+ "AND (:toDate IS NULL OR c.startDate <= :toDate) " + "AND (:clientName IS NULL OR :clientName = '' "
 			+ "OR LOWER(c.name) LIKE LOWER(CONCAT('%', :clientName, '%'))) "
-
 			+ "AND (:clientCode IS NULL OR :clientCode = '' "
 			+ "OR LOWER(c.code) LIKE LOWER(CONCAT('%', :clientCode, '%'))) "
-
 			+ "AND (:contactName IS NULL OR :contactName = '' "
 			+ "OR LOWER(c.contactName) LIKE LOWER(CONCAT('%', :contactName, '%'))) "
-
 			+ "AND (:contactEmail IS NULL OR :contactEmail = '' "
 			+ "OR LOWER(c.contactEmail) LIKE LOWER(CONCAT('%', :contactEmail, '%'))) "
-
 			+ "AND (:search IS NULL OR :search = '' " + "OR LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%')) "
 			+ "OR LOWER(c.code) LIKE LOWER(CONCAT('%', :search, '%')) "
 			+ "OR LOWER(c.pan) LIKE LOWER(CONCAT('%', :search, '%')) "
@@ -194,7 +141,6 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 			+ "OR LOWER(c.contactEmail) LIKE LOWER(CONCAT('%', :search, '%')) "
 			+ "OR LOWER(c.city) LIKE LOWER(CONCAT('%', :search, '%')) "
 			+ "OR LOWER(c.location) LIKE LOWER(CONCAT('%', :search, '%')) "
-
 			// Additional contacts
 			+ "OR LOWER(c.contactName1) LIKE LOWER(CONCAT('%', :search, '%')) "
 			+ "OR LOWER(c.contactFlat1) LIKE LOWER(CONCAT('%', :search, '%')) "
@@ -303,18 +249,17 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 	List<ClientEntity> findByUserIdAndStatus(Integer userId, Short status);
 
 	@Query("SELECT c FROM ClientEntity c " + "WHERE c.managerId = :managerId " + "AND EXISTS ( "
-			+ "     SELECT 1 FROM RecurringEntity r WHERE r.clientId = c.clientId " + ") " + "ORDER BY c.name ASC")
+			+ "SELECT 1 FROM RecurringEntity r WHERE r.clientId = c.clientId " + ") " + "ORDER BY c.name ASC")
 	List<ClientEntity> findByManagerIdAndStatusForIndex(@Param("managerId") Integer managerId);
 
 	@Query("SELECT c FROM ClientEntity c " + "WHERE " + " EXISTS ( "
-			+ "     SELECT 1 FROM RecurringEntity r WHERE r.clientId = c.clientId " + ") " + "ORDER BY c.name ASC")
+			+ "SELECT 1 FROM RecurringEntity r WHERE r.clientId = c.clientId " + ") " + "ORDER BY c.name ASC")
 	List<ClientEntity> findByStatusForIndex();
 
-	@Query("SELECT DISTINCT c FROM ClientEntity c " + "WHERE " + " EXISTS ( " + "     SELECT 1 FROM RecurringEntity r "
-			+ "     WHERE r.clientId = c.clientId " + "     AND EXISTS ( "
-			+ "          SELECT 1 FROM UserLoginEntity ul " + "          WHERE ul.userId = :userId "
-			+ "          AND CONCAT(',', ul.taskcategoryIds, ',') "
-			+ "              LIKE CONCAT('%,', r.taskCatId, ',%') " + "     ) " + ") " + "ORDER BY c.name ASC")
+	@Query("SELECT DISTINCT c FROM ClientEntity c " + "WHERE " + " EXISTS ( " + "SELECT 1 FROM RecurringEntity r "
+			+ "WHERE r.clientId = c.clientId " + "AND EXISTS ( " + "SELECT 1 FROM UserLoginEntity ul "
+			+ "WHERE ul.userId = :userId " + "AND CONCAT(',', ul.taskcategoryIds, ',') "
+			+ "LIKE CONCAT('%,', r.taskCatId, ',%') " + ") " + ") " + "ORDER BY c.name ASC")
 	List<ClientEntity> findByUserIdAndStatusForIndex(@Param("userId") Integer userId);
 
 	Optional<ClientEntity> findByClientIdAndManagerIdAndStatus(Integer clientId, Integer managerId, Short status);
@@ -327,40 +272,25 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 	List<ClientEntity> findAllActiveClients(@Param("userId") Integer userId, @Param("loginType") String loginType);
 
 	@Query("SELECT DISTINCT c FROM ClientEntity c " + "WHERE " + " EXISTS ( "
-			+ "     SELECT 1 FROM TaskEntity tAny WHERE tAny.clientId = c.clientId " + ") " + "AND ( "
-
+			+ "SELECT 1 FROM TaskEntity tAny WHERE tAny.clientId = c.clientId " + ") " + "AND ( "
 			// ---- HOD: clients having tasks in own task categories ----
-			+ "     ( " + "          :isHod = 'Y' " + "          AND EXISTS ( "
-			+ "               SELECT 1 FROM TaskEntity th " + "               WHERE th.clientId = c.clientId "
-			+ "               AND EXISTS ( " + "                    SELECT 1 FROM UserLoginEntity h "
-			+ "                    WHERE h.userId = :userId "
-			+ "                    AND CONCAT(',', REPLACE(h.taskcategoryIds, ' ', ''), ',') "
-			+ "                        LIKE CONCAT('%,', th.taskCategoryId, ',%') " + "               ) "
-			+ "          ) " + "     ) "
-
+			+ "( " + ":isHod = 'Y' " + "AND EXISTS ( " + "SELECT 1 FROM TaskEntity th "
+			+ "WHERE th.clientId = c.clientId " + "AND EXISTS ( " + "SELECT 1 FROM UserLoginEntity h "
+			+ "WHERE h.userId = :userId " + "AND CONCAT(',', REPLACE(h.taskcategoryIds, ' ', ''), ',') "
+			+ "LIKE CONCAT('%,', th.taskCategoryId, ',%') " + ") " + ") " + ") "
 			// ---- MANAGER ----
-			+ "     OR ( " + "          :loginType = 'manager' " + "          AND ( "
-			+ "               c.managerId = :userId " + "               OR EXISTS ( "
-			+ "                    SELECT 1 FROM TaskEntity t " + "                    WHERE t.clientId = c.clientId "
-			+ "                    AND (t.assignedTo = :userId OR t.addedBy = :userId) " + "               ) "
-			+ "          ) " + "     ) "
-
+			+ "OR ( " + ":loginType = 'manager' " + "AND ( " + "c.managerId = :userId " + "OR EXISTS ( "
+			+ "SELECT 1 FROM TaskEntity t " + "WHERE t.clientId = c.clientId "
+			+ "AND (t.assignedTo = :userId OR t.addedBy = :userId) " + ") " + ") " + ") "
 			// ---- ADMIN / OTHERS ----
-			+ "     OR ( " + "          :loginType <> 'manager' " + "          AND ( "
-			+ "               :isAdmin = 'Y' " + "               OR EXISTS ( "
-			+ "                    SELECT 1 FROM TaskEntity t " + "                    WHERE t.clientId = c.clientId "
-			+ "                    AND (t.assignedTo = :userId OR t.addedBy = :userId OR t.buddyId = :userId ) "
-			+ "               ) " + "               OR ( " + "                    :isAdmin <> 'Y' "
-			+ "                    AND EXISTS ( " + "                         SELECT 1 FROM TaskEntity t2 "
-			+ "                         WHERE t2.clientId = c.clientId "
-			+ "                         AND (t2.assignedTo = 0 OR t2.assignedTo IS NULL) "
-			+ "                         AND EXISTS ( "
-			+ "                              SELECT 1 FROM UserLoginEntity ul "
-			+ "                              WHERE ul.userId = :userId "
-			+ "                              AND CONCAT(',', ul.taskcategoryIds, ',') "
-			+ "                                  LIKE CONCAT('%,', t2.taskCategoryId, ',%') "
-			+ "                         ) " + "                    ) " + "               ) " + "          ) "
-			+ "     ) " + ") " + "ORDER BY c.name ASC")
+			+ "OR ( " + ":loginType <> 'manager' " + "AND ( " + ":isAdmin = 'Y' " + "OR EXISTS ( "
+			+ "SELECT 1 FROM TaskEntity t " + "WHERE t.clientId = c.clientId "
+			+ "AND (t.assignedTo = :userId OR t.addedBy = :userId OR t.buddyId = :userId ) " + ") " + "OR ( "
+			+ ":isAdmin <> 'Y' " + "AND EXISTS ( " + "SELECT 1 FROM TaskEntity t2 " + "WHERE t2.clientId = c.clientId "
+			+ "AND (t2.assignedTo = 0 OR t2.assignedTo IS NULL) " + "AND EXISTS ( "
+			+ "SELECT 1 FROM UserLoginEntity ul " + "WHERE ul.userId = :userId "
+			+ "AND CONCAT(',', ul.taskcategoryIds, ',') " + "LIKE CONCAT('%,', t2.taskCategoryId, ',%') " + ") " + ") "
+			+ ") " + ") " + ") " + ") " + "ORDER BY c.name ASC")
 	List<ClientEntity> findAllActiveClientsForIndex(@Param("userId") Integer userId,
 			@Param("loginType") String loginType, @Param("isAdmin") String isAdmin, @Param("isHod") String isHod);
 
@@ -422,4 +352,30 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 
 	List<ClientEntity> findByStatusAndAccountsFlagOrderByNameAsc(Short status, Short accountsFlag);
 
+	// New Recurring client logic
+	List<ClientEntity> findByCrmExecutiveAndStatus(Integer crmExecutive, Short status);
+
+	List<ClientEntity> findByAccExecutiveAndStatus(Integer accExecutive, Short status);
+
+	@Query("SELECT c FROM ClientEntity c " + "WHERE c.status = :status "
+			+ "AND (c.crmTl = :userId OR c.crmExecutive IN (" + "SELECT u.userId FROM UserLoginEntity u "
+			+ "WHERE u.reportingPersonId = :userId " + "AND u.designationId = 7 " + "AND u.serviceId = 3" + "))")
+	List<ClientEntity> findCrmTlClients(@Param("userId") Integer userId, @Param("status") Short status);
+
+	@Query("SELECT c FROM ClientEntity c " + "WHERE c.status = :status "
+			+ "AND (c.accTl = :userId OR c.accExecutive IN (" + "SELECT u.userId FROM UserLoginEntity u "
+			+ "WHERE u.reportingPersonId = :userId " + "AND u.designationId = 9 " + "AND u.serviceId = 2" + "))")
+	List<ClientEntity> findAccountsTlClients(@Param("userId") Integer userId, @Param("status") Short status);
+
+	@Query("SELECT c FROM ClientEntity c " + "WHERE c.status = :status " + "AND c.crmTl IN ("
+			+ "SELECT u.userId FROM UserLoginEntity u " + "WHERE u.reportingPersonId = :userId "
+			+ "AND u.designationId = 6 " + "AND u.serviceId = 3" + ")")
+	List<ClientEntity> findDirectorCrmClients(@Param("userId") Integer userId, @Param("status") Short status);
+
+	@Query("SELECT c FROM ClientEntity c " + "WHERE c.status = :status " + "AND c.accTl IN ("
+			+ "SELECT u.userId FROM UserLoginEntity u " + "WHERE u.reportingPersonId = :userId "
+			+ "AND u.designationId = 8 " + "AND u.serviceId = 2" + ")")
+	List<ClientEntity> findDirectorAccountsClients(@Param("userId") Integer userId, @Param("status") Short status);
+
+	List<ClientEntity> findByStatusAndGstFlag(Short status, Short gstFlag);
 }

@@ -180,12 +180,12 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 			+ "ORDER BY d.sequence ASC,tc.name ASC")
 	List<TaskCategoryDTO> findByStatusWithDepartment(@Param("status") Integer status);
 
-	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
-			+ "tc.taskcategoryId, tc.name, tc.departmentId, d.name, tc.duedatetime) " + "FROM TaskCategoryEntity tc "
-			+ "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId " + "WHERE tc.status = :status "
-			+ "AND EXISTS ( " + "     SELECT 1 FROM RecurringEntity r WHERE r.taskCatId = tc.taskcategoryId " + ") "
-			+ "ORDER BY tc.name ASC")
-	List<TaskCategoryDTO> findByStatusForIndex(@Param("status") Integer status);
+//	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
+//			+ "tc.taskcategoryId, tc.name, tc.departmentId, d.name, tc.duedatetime) " + "FROM TaskCategoryEntity tc "
+//			+ "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId " + "WHERE tc.status = :status "
+//			+ "AND EXISTS ( " + "     SELECT 1 FROM RecurringEntity r WHERE r.taskCatId = tc.taskcategoryId " + ") "
+//			+ "ORDER BY tc.name ASC")
+//	List<TaskCategoryDTO> findByStatusForIndex(@Param("status") Integer status);
 
 	boolean existsByNameIgnoreCaseAndStatusNot(String name, Integer status);
 
@@ -244,5 +244,30 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 	        + "AND ((tc.serviceId = 2 AND c.accountsFlag = 1) "
 	        + "  OR (tc.serviceId = 3 AND c.crmFlag = 1))")
 	List<TaskCategoryEntity> findByTaskCategoryService(@Param("clientId") int clientId);
+	
+	
+	
+	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
+			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, " + "tc.duedatetime, d.sequence) "
+			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
+			+ "WHERE tc.status = :status " + "ORDER BY d.sequence ASC, tc.name ASC")
+	List<TaskCategoryDTO> findAllActiveCategories(@Param("status") Integer status);
+
+
+	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
+			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, " + "tc.duedatetime, d.sequence) "
+			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
+			+ "WHERE tc.status = :status AND tc.categoryType = 2 " + "AND tc.serviceId = :serviceId "
+			+ "AND (:gstOnly = false OR UPPER(TRIM(tc.name)) LIKE 'GST%') " + "ORDER BY d.sequence ASC, tc.name ASC")
+	List<TaskCategoryDTO> findActiveCategoriesByService(@Param("status") Integer status,
+			@Param("serviceId") Integer serviceId, @Param("gstOnly") boolean gstOnly);
+
+
+	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
+			+ "tc.taskcategoryId, tc.name, tc.departmentId, d.name, tc.duedatetime) " + "FROM TaskCategoryEntity tc "
+			+ "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId " + "WHERE tc.status = :status AND tc.categoryType = 2 "
+			+ "AND EXISTS ( " + "SELECT 1 FROM RecurringEntity r WHERE r.taskCatId = tc.taskcategoryId " + ") "
+			+ "ORDER BY tc.name ASC")
+	List<TaskCategoryDTO> findByStatusForIndex(@Param("status") Integer status);
 
 }

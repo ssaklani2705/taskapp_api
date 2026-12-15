@@ -25,6 +25,7 @@ import com.webelement.taskapp.dto.ApiResponse;
 import com.webelement.taskapp.dto.TaskCategoryDTO;
 import com.webelement.taskapp.entity.TaskCategoryEntity;
 import com.webelement.taskapp.entity.TransactionEntity;
+import com.webelement.taskapp.entity.UserLoginEntity;
 import com.webelement.taskapp.repo.ReimbursementRepository;
 import com.webelement.taskapp.repo.SettingRepository;
 import com.webelement.taskapp.repo.SmtpRepo;
@@ -269,77 +270,65 @@ public class TaskCategoryService {
 
 	private static final int EMPLOYEE_ONLY_TYPE = 1; // i_type = 1: hidden from managers
 
-	public List<TaskCategoryDTO> getActiveTaskCategoriesForRecurringFInal(Integer userId, String isAdmin,
-			String loginType, String isHod, Integer clientId) {
+public List<TaskCategoryDTO> getActiveTaskCategoriesForRecurringFInal(Integer userId, String isAdmin,
+			String loginType, String isHod, Integer clientId, boolean recurringGst) {
 
-		// All active categories
-		List<TaskCategoryDTO> list = taskCategoryRepository.findByStatusWithDepartment(1);
 
-		if (clientId != null && clientId > 0) {
+		UserLoginEntity userLogin = userLoginRepository.findById(userId).orElse(null);
 
-			String taskcategoryIds = userLoginRepository.findTaskcategoryIdsByClientId(clientId);
 
-			System.out.println("Client categories: " + taskcategoryIds);
-
-			if (taskcategoryIds == null || taskcategoryIds.trim().isEmpty()) {
-				return Collections.emptyList();
-			}
-
-			Set<Integer> allowedCategoryIds = Arrays.stream(taskcategoryIds.split(",")).map(String::trim)
-					.filter(value -> !value.isEmpty()).map(Integer::valueOf).collect(Collectors.toSet());
-
-			boolean isManager = "manager".equalsIgnoreCase(loginType);
-
-			return list.stream().filter(t -> allowedCategoryIds.contains(t.getTaskcategoryId()))
-					// managers never get employee-only categories, even for a client
-					.filter(t -> !isManager || t.getCategoryType() == null || t.getCategoryType() != EMPLOYEE_ONLY_TYPE)
-					.collect(Collectors.toList());
-		}
-
-		// MANAGER: No client selected - all active categories except departments 2, 3,
-		// 4, 5 sunny
-		if ("manager".equalsIgnoreCase(loginType)) {
-
-			return list.stream().filter(t -> t.getCategoryType() == null || t.getCategoryType() != EMPLOYEE_ONLY_TYPE)
-					.collect(Collectors.toList());
-		}
-
-		// EMPLOYEE: No client selected - only categories assigned in t_userlogin
-		String taskcategoryIds = userLoginRepository.findTaskcategoryIdsByUserId(userId);
-
-		System.out.println("Employee categories: " + taskcategoryIds);
-		if (taskcategoryIds == null || taskcategoryIds.trim().isEmpty()) {
+		if (userLogin == null) {
 			return Collections.emptyList();
 		}
-		Set<Integer> allowedCategoryIds = Arrays.stream(taskcategoryIds.split(",")).map(String::trim)
-				.filter(value -> !value.isEmpty()).map(value -> {
-					try {
-						return Integer.valueOf(value);
-					} catch (NumberFormatException e) {
-						return null;
-					}
-				}).filter(Objects::nonNull).collect(Collectors.toSet());
 
-		return list.stream().filter(t -> allowedCategoryIds.contains(t.getTaskcategoryId()))
-				.collect(Collectors.toList());
+
+		Integer designationId = userLogin.getDesignationId();
+		Integer serviceId = userLogin.getServiceId();
+
+
+		// System Admin and CGM: Show all active categories
+		if (designationId != null && (designationId == 1 || designationId == 2)) {
+
+
+			return taskCategoryRepository.findAllActiveCategories(1);
+		}
+
+
+		// Other users must have a service assigned
+		if (serviceId == null) {
+			return Collections.emptyList();
+		}
+
+
+		// GST filtering applies only to Taxation service (serviceId = 4)
+		boolean gstOnly = serviceId == 4 && recurringGst;
+
+
+		return taskCategoryRepository.findActiveCategoriesByService(1, serviceId, gstOnly);
 	}
+
 
 	public List<TaskCategoryDTO> getActiveTaskCategoriesForRecurringForIndex(Integer userId, String isAdmin,
 			String loginType) {
 
+
 		// Active categories that have recurring records, with department joined
 		List<TaskCategoryDTO> list = taskCategoryRepository.findByStatusForIndex(1);
+
 
 		if ("Y".equalsIgnoreCase(isAdmin)) {
 			return list;
 		}
 
+
 		// EMPLOYEE: only the categories assigned in t_userlogin
 		String taskcategoryIds = userLoginRepository.findTaskcategoryIdsByUserId(userId);
+
 
 		if (taskcategoryIds == null || taskcategoryIds.trim().isEmpty()) {
 			return Collections.emptyList();
 		}
+
 
 		Set<Integer> allowedCategoryIds = Arrays.stream(taskcategoryIds.split(",")).map(String::trim)
 				.filter(value -> !value.isEmpty()).map(value -> {
@@ -350,9 +339,12 @@ public class TaskCategoryService {
 					}
 				}).filter(Objects::nonNull).collect(Collectors.toSet());
 
+
 		return list.stream().filter(t -> allowedCategoryIds.contains(t.getTaskcategoryId()))
 				.collect(Collectors.toList());
 	}
+
+	
 
 	public List<TaskCategoryDTO> getCategoriesByDepartmentId(Integer departmentId) {
 		return taskCategoryRepository.findCategoriesByDepartmentId(departmentId);
