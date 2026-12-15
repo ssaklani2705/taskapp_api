@@ -303,18 +303,19 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 	Optional<Integer> findUserIdByEmailAndStatusAndUserId(@Param("email") String email,
 			@Param("userId") Integer userId);
 
-
 	@Query(value = "SELECT u.i_userid, u.s_firstname, u.s_email, u.s_mobileno, "
 			+ "CURRENT_DATE() <= u.d_expirydate AS d_expirydate, "
 			+ "u.i_roleid AS i_roleid, "
 			+ "r.s_admin AS s_permission, "
 			+ "d.s_name AS designationName, "
-			+ "u.s_password AS storedPassword,d.i_designationid AS i_designationid, u.i_serviceid AS i_serviceid "
+			+ "u.s_password AS storedPassword,d.i_designationid AS i_designationid, u.i_serviceid AS i_serviceid,dp.s_name as departMentName "
 			+ "FROM t_userlogin u "
 			+ "LEFT JOIN t_designation d ON d.i_designationid = u.i_designationid "
+			+ "LEFT JOIN t_department dp ON dp.i_departmentid = u.s_departmentids "
 			+ "LEFT JOIN t_role r ON r.i_roleid = u.i_roleid AND r.i_status = 1 "
 			+ "WHERE u.i_status = 1 AND u.s_email = :email", nativeQuery = true)
 	List<Map<String, Object>> findActiveLoginByEmail(@Param("email") String email);
+
 	
 	@Query("SELECT u.reportingPersonId FROM UserLoginEntity u " + "WHERE u.userId = :userId "
 			+ "AND u.designationId = :designationId " + "AND u.status = 1")

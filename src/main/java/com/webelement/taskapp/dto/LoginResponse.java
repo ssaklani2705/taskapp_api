@@ -26,10 +26,13 @@ public class LoginResponse {
 	private Integer roleId;
 	private int designationId;
 	private Integer serviceId;
+
 	private SubordinateIds subordinates = new SubordinateIds();
+	private String departmentName;
 
 	public LoginResponse(String token, int userId, String username, Integer sessionId, String isAdmin,
-			String designationName, List<ModulePermissionDTO> modules, String emailId, Integer roleId,Integer designationId,Integer serviceId) {
+			String designationName, List<ModulePermissionDTO> modules, String emailId, Integer roleId,
+			Integer designationId, Integer serviceId,String departmentName) {
 		this.token = token;
 		this.userId = userId;
 		this.username = username;
@@ -41,5 +44,6 @@ public class LoginResponse {
 		this.roleId = roleId;
 		this.designationId = designationId;
 		this.serviceId = serviceId;
+		this.departmentName = departmentName;
 	}
 }
