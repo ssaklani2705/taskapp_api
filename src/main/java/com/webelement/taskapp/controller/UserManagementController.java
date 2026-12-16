@@ -85,9 +85,8 @@ public class UserManagementController {
 	}
 
 	@PostMapping("/deleteUser")
-	public ResponseEntity<ResponseApi<String>> deleteUser(@RequestParam int userId, @RequestParam int createdBy,
-			HttpServletRequest httpRequest) throws Exception {
-		return userService.deleteUser(userId, createdBy, httpRequest);
+	public ResponseEntity<ResponseApi<String>> deleteUser(@RequestParam int userId, @RequestParam int createdBy) throws Exception {
+		return userService.deleteUser(userId, createdBy);
 	}
 
 	@GetMapping("/active")

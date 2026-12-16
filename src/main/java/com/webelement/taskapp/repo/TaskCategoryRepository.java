@@ -207,7 +207,11 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
 			+ "WHERE tc.status = :status " + "ORDER BY d.sequence ASC, tc.name ASC")
 	List<TaskCategoryDTO> findAllActiveCategories(@Param("status") Integer status);
+<<<<<<< HEAD
+	
+=======
 
+>>>>>>> 06bc349b724889b2c69ef1da092736b6390648f0
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, " + "tc.duedatetime, d.sequence) "
 			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
@@ -216,8 +220,12 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 			+ "   OR (:recurringGst = false AND LOWER(tc.name) NOT LIKE '%gst%') " + ") "
 			+ "ORDER BY d.sequence ASC, tc.name ASC")
 	List<TaskCategoryDTO> findActiveCategoriesByService(@Param("status") Integer status,
+<<<<<<< HEAD
+			@Param("serviceId") Integer serviceId, @Param("gstOnly") boolean gstOnly);
+=======
 			@Param("serviceId") Integer serviceId, @Param("taxationService") boolean taxationService,
 			@Param("recurringGst") boolean recurringGst);
+>>>>>>> 06bc349b724889b2c69ef1da092736b6390648f0
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 			+ "tc.taskcategoryId, tc.name, tc.departmentId, d.name, tc.duedatetime) " + "FROM TaskCategoryEntity tc "

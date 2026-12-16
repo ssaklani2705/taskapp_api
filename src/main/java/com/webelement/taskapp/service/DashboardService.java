@@ -35,6 +35,7 @@ import com.webelement.taskapp.repo.ReimbursementRepository;
 import com.webelement.taskapp.repo.SettingRepository;
 import com.webelement.taskapp.repo.SmtpRepo;
 import com.webelement.taskapp.repo.TaskRepository;
+import com.webelement.taskapp.repo.UserLoginRepository;
 
 import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
@@ -52,7 +53,7 @@ public class DashboardService {
 	private static final short ST_ASSIGNOR_CLOSURE = 5;
 	private final TaskRepository taskRepository;
 	private final ClientRepository clientRepository;
-
+	private final UserLoginRepository reposatory;
 	public List<ClientDashboardDTO> findDashboardClients(Integer userId, String isAdmin, String loginType) {
 		List<Object[]> result = taskRepository.findDashboardClients(userId, isAdmin, loginType);
 		return result.stream().map(row -> new ClientDashboardDTO((Integer) row[0], (String) row[1]))
@@ -67,6 +68,9 @@ public class DashboardService {
 		LocalDateTime startOfTomorrow = today.plusDays(1).atStartOfDay();
 		LocalDateTime now = LocalDateTime.now();
 		List<TaskEntity> tasks = taskRepository.findDashboardTasks(userId, isAdmin, "other", selectedClientId, isHod);
+		
+		
+		
 		if (tasks == null || tasks.isEmpty()) {
 			return TaskDashboardResponse.builder()
 					.myTasksToday(DashboardMetricDTO.builder().count(0).taskStatusIds(Collections.emptyList()).build())

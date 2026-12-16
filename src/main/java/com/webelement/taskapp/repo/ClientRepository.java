@@ -17,6 +17,7 @@ import com.webelement.taskapp.dto.ClientDTO;
 import com.webelement.taskapp.dto.ClientOutstandingDTO;
 import com.webelement.taskapp.dto.ElectionDueDTO;
 import com.webelement.taskapp.entity.ClientEntity;
+import com.webelement.taskapp.entity.TaskEntity;
 
 @Repository
 public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
@@ -378,4 +379,14 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 	List<ClientEntity> findDirectorAccountsClients(@Param("userId") Integer userId, @Param("status") Short status);
 
 	List<ClientEntity> findByStatusAndGstFlag(Short status, Short gstFlag);
+	
+	@Query("SELECT c FROM ClientEntity c "
+		     + "WHERE c.crmTl = :userId "
+		     + "OR c.crmExecutive = :userId "
+		     + "OR c.accTl = :userId "
+		     + "OR c.accExecutive = :userId")
+		List<ClientEntity> findClientsByExecutiveOrTl(@Param("userId") Integer userId);
+	
+	
+	
 }
