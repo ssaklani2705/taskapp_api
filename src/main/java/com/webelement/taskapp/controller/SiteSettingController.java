@@ -38,7 +38,7 @@ public class SiteSettingController {
 		Map<String, Object> response = new HashMap<>();
 		response.put("success", true);
 		response.put("data", id);
-		response.put("message", "Site setting saved successfully.");
+		response.put("message", "Mail to Society Office Bearers saved successfully.");
 		return ResponseEntity.ok(response);
 	}
 	

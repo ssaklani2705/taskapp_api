@@ -49,4 +49,6 @@ public interface ServiceRepo extends JpaRepository<ServiceEntity, Integer> {
     Integer findIdByName(@Param("name") String name);
     
     List<ServiceEntity> findByStatus(Integer status);
+    
+    List<ServiceEntity> findByStatusAndServiceIdNotIn(Short status, List<Integer> serviceIds);
 }

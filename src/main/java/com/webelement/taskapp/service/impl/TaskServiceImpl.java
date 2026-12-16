@@ -166,7 +166,7 @@ public class TaskServiceImpl implements TaskService {
 				commonFunction.getLocalIp(), action, 10, savedTask.getTaskId(), -1);
 
 		try {
-			taskMailService.sendTaskBuddyAssignedMail(savedTask, remark);
+//			taskMailService.sendTaskBuddyAssignedMail(savedTask, remark);// For mail
 		} catch (Exception e) {
 			logger.error("Buddy mail failed for task {}: {}", taskId, e.getMessage(), e);
 		}
@@ -274,10 +274,10 @@ public class TaskServiceImpl implements TaskService {
 
 			if (assignedTo != null && assignedTo != 0) {
 				if (isNewAssignment) {
-					taskMailService.sendTaskAssignedMail(savedTask);
+					taskMailService.sendTaskAssignedMail(savedTask);//For Mail
 				} else if (!oldAssigneeId.equals(assignedTo)) {
 					// real reassignment (old assignee existed and is different)
-					taskMailService.sendTaskReassignMail(savedTask, oldAssigneeId);
+					taskMailService.sendTaskReassignMail(savedTask, oldAssigneeId);//For Mail
 				}
 			}
 		} catch (Exception e) {
@@ -400,7 +400,7 @@ System.out.println("hasTeamIds : "+hasTeamIds);
 
 		commonFunction.createHistoryAccess(addedBy, commonFunction.resolveClientIp(httpRequest),
 				commonFunction.getLocalIp(), action, 10, savedTask.getTaskId(), -1);
-		taskMailService.sendTaskAssignedMail(savedTask);
+//		taskMailService.sendTaskAssignedMail(savedTask);//FOr mail
 
 		return savedTask;
 	}
@@ -519,7 +519,7 @@ System.out.println("hasTeamIds : "+hasTeamIds);
 		commonFunction.createHistoryAccess(dto.getUserId(), commonFunction.resolveClientIp(httpRequest),
 				commonFunction.getLocalIp(), actionMessage, 10, savedTask.getTaskId(), -1);
 		logger.debug("Sending mail over here {}", savedTask.toString());
-		taskMailService.sendTaskStatusMail(savedTask, oldStatus, newStatus);
+//		taskMailService.sendTaskStatusMail(savedTask, oldStatus, newStatus);//FOr Mail
 		return savedTask;
 	}
 

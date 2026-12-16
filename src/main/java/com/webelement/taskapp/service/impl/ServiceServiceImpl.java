@@ -35,6 +35,12 @@ public class ServiceServiceImpl implements ServiceService {
     public List<ServiceEntity> getActiveServices() {
         return serviceRepository.findByStatus((short)1);
     }
+    
+	@Override
+	public List<ServiceEntity> getActiveServicesForRecurring() {
+		List<ServiceEntity> services = serviceRepository.findByStatusAndServiceIdNotIn((short) 1, List.of(1, 4));
+		return services;
+	}
 
     @Override
     public ApiResponse<ServiceDTO> addOrUpdate(ServiceDTO request) {

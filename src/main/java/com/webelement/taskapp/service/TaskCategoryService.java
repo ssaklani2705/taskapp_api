@@ -270,7 +270,7 @@ public class TaskCategoryService {
 
 	private static final int EMPLOYEE_ONLY_TYPE = 1; // i_type = 1: hidden from managers
 
-public List<TaskCategoryDTO> getActiveTaskCategoriesForRecurringFInal(Integer userId, String isAdmin,
+	public List<TaskCategoryDTO> getActiveTaskCategoriesForRecurringFInal(Integer userId, String isAdmin,
 			String loginType, String isHod, Integer clientId, boolean recurringGst) {
 
 
@@ -301,10 +301,13 @@ public List<TaskCategoryDTO> getActiveTaskCategoriesForRecurringFInal(Integer us
 
 
 		// GST filtering applies only to Taxation service (serviceId = 4)
-		boolean gstOnly = serviceId == 4 && recurringGst;
+//		boolean gstOnly = serviceId == 4 && recurringGst;
+//
+//		return taskCategoryRepository.findActiveCategoriesByService(1, serviceId, gstOnly);
+		boolean taxationService = serviceId == 4;
 
 
-		return taskCategoryRepository.findActiveCategoriesByService(1, serviceId, gstOnly);
+		return taskCategoryRepository.findActiveCategoriesByService(1, serviceId, taxationService, recurringGst);
 	}
 
 

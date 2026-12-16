@@ -90,4 +90,9 @@ public class ServiceController {
         return new ApiResponse<>(
                 true, "Service fetched successfully", services);
     }
+    
+    @GetMapping("/activeRecurring")
+    public ResponseEntity<List<ServiceEntity>> getActiveServicesForRecurring() {
+        return ResponseEntity.ok(serviceService.getActiveServicesForRecurring());
+    }
 }
