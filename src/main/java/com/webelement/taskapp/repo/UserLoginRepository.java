@@ -490,4 +490,11 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 		        + "ORDER BY u.firstName ASC")
 		List<UserActiveDTO> findDirectorTeam(@Param("directorId") int directorId,
 		        @Param("weeklyOffDays") Set<Short> weeklyOffDays);
+		
+		
+		@Query("SELECT u FROM UserLoginEntity u "
+			     + "WHERE u.status = 1 "
+			     + "AND u.designationId BETWEEN 3 AND 11 "
+			     + "ORDER BY u.designationId, u.firstName")
+			List<UserLoginEntity> findActiveDirectorTlExecutives();
 }
