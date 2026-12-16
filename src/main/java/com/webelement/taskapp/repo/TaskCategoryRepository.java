@@ -183,10 +183,21 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 //	        + "AND ((tc.serviceId = 2 AND c.accountsFlag = 1) "
 //	        + "  OR (tc.serviceId = 3 AND c.crmFlag = 1))")
 //	List<TaskCategoryEntity> findByTaskCategoryService(@Param("clientId") int clientId);
+<<<<<<< HEAD
 
 	@Query("SELECT tc FROM TaskCategoryEntity tc " + "JOIN FETCH tc.service s, ClientEntity c "
 			+ "WHERE c.clientId = :clientId " + "AND tc.status = 1 AND s.status = 1 " + "AND tc.categoryType = 2 "
 			+ "AND ((tc.serviceId IN (2,4) AND c.accountsFlag = 1) " + "  OR (tc.serviceId = 3 AND c.crmFlag = 1))")
+=======
+	
+	@Query("SELECT tc FROM TaskCategoryEntity tc "
+	        + "JOIN FETCH tc.service s, ClientEntity c "
+	        + "WHERE c.clientId = :clientId "
+	        + "AND tc.status = 1 AND s.status = 1 "
+	        + "AND tc.categoryType = 2 "
+	        + "AND ((tc.serviceId IN (2,4) AND c.accountsFlag = 1) "
+	        + "  OR (tc.serviceId = 3 AND c.crmFlag = 1))")
+>>>>>>> c23cf584ed55cd14fd59ff93279c81748b5abeb5
 	List<TaskCategoryEntity> findByTaskCategoryService(@Param("clientId") int clientId);
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
