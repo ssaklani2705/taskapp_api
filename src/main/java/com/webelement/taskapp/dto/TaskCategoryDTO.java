@@ -110,13 +110,51 @@ public class TaskCategoryDTO {
 		this.categoryType = categoryType;
 	}
 	
+//	public TaskCategoryDTO(
+//	        int taskcategoryId,
+//	        int departmentId,
+//	        String departmentName,
+//	        String name,
+//	        int status,
+//	        int userId,
+//	        Date regdate,
+//	        Date moddate,
+//	        Integer serviceId) {
+//
+//	    this.taskcategoryId = taskcategoryId;
+//	    this.departmentId = departmentId;
+//	    this.departmentName = departmentName;
+//	    this.name = name;
+//	    this.status = status;
+//	    this.userId = userId;
+//	    this.serviceId = serviceId;
+//
+//	    if (regdate != null) {
+//	        this.regdate = new Timestamp(regdate.getTime());
+//	    }
+//
+//	    if (moddate != null) {
+//	        this.moddate = new Timestamp(moddate.getTime());
+//	    }
+//	}
+	
+	public TaskCategoryDTO(Integer taskcategoryId, Integer departmentId, String name, String departmentName,
+			String dueDateTime, Integer sequence) {
+		this.taskcategoryId = taskcategoryId;
+		this.departmentId = departmentId;
+		this.departmentName = departmentName;
+		this.name = name;
+		this.dueDateTime = dueDateTime;
+		this.sequence = sequence;
+	}
+	
 	public TaskCategoryDTO(
-	        int taskcategoryId,
-	        int departmentId,
+	        Integer taskcategoryId,
+	        Integer departmentId,
 	        String departmentName,
 	        String name,
-	        int status,
-	        int userId,
+	        Integer status,
+	        Integer userId,
 	        Date regdate,
 	        Date moddate,
 	        Integer serviceId) {
@@ -132,19 +170,9 @@ public class TaskCategoryDTO {
 	    if (regdate != null) {
 	        this.regdate = new Timestamp(regdate.getTime());
 	    }
-
 	    if (moddate != null) {
 	        this.moddate = new Timestamp(moddate.getTime());
 	    }
 	}
 	
-	public TaskCategoryDTO(Integer taskcategoryId, Integer departmentId, String name, String departmentName,
-			String dueDateTime, Integer sequence) {
-		this.taskcategoryId = taskcategoryId;
-		this.departmentId = departmentId;
-		this.departmentName = departmentName;
-		this.name = name;
-		this.dueDateTime = dueDateTime;
-		this.sequence = sequence;
-	}
 }

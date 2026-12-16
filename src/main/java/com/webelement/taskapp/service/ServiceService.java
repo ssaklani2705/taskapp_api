@@ -22,4 +22,6 @@ public interface ServiceService {
     List<ServiceEntity> getService();
     
     List<ServiceEntity> getActiveServices();
+
+	List<ServiceEntity> getActiveServicesForRecurring();
 }

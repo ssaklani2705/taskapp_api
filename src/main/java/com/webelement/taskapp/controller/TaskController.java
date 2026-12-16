@@ -477,10 +477,19 @@ public class TaskController {
 
 		switch (serviceId) {
 
+//		case SERVICE_TAXATION: {
+//			// only GST clients; if no client has the GST flag, show all
+//			List<ClientEntity> gstClients = clientRepository.findByStatusAndGstFlagOrderByNameAsc(ACTIVE, (short) 1);
+//			return gstClients.isEmpty() ? clientRepository.findAllActiveClients(userId, loginType) : gstClients;
+//		}
+		
 		case SERVICE_TAXATION: {
-			// only GST clients; if no client has the GST flag, show all
-			List<ClientEntity> gstClients = clientRepository.findByStatusAndGstFlagOrderByNameAsc(ACTIVE, (short) 1);
-			return gstClients.isEmpty() ? clientRepository.findAllActiveClients(userId, loginType) : gstClients;
+			// only clients with the accounts flag; if there are none, show all
+			List<ClientEntity> accountClients =
+					clientRepository.findByStatusAndAccountsFlagOrderByNameAsc(ACTIVE, (short) 1);
+			return accountClients.isEmpty()
+					? clientRepository.findAllActiveClients(userId, loginType)
+					: accountClients;
 		}
 
 		case SERVICE_CRM:
