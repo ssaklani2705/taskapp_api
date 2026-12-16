@@ -494,4 +494,10 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
     @Query(value = "SELECT  d.i_departmentid AS departmentId, d.s_name AS name FROM t_department d "
             + "ORDER BY d.s_name ASC", nativeQuery = true)
     List<DepartmentFilterProjection> findRatingReportDepartments(@Param("username") String username);
+    
+    @Query("SELECT t FROM TaskEntity t "
+		     + "JOIN FETCH t.client "
+		     + "WHERE t.assignedTo = :userId "
+		     + "AND t.taskStatus <> 5")
+		List<TaskEntity> findOpenTasksByUser(@Param("userId") Integer userId);
 }

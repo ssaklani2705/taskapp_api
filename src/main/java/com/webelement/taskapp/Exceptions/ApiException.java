@@ -2,21 +2,31 @@ package com.webelement.taskapp.Exceptions;
 
 import org.springframework.http.HttpStatus;
 
-public class ApiException extends RuntimeException{
-	private final HttpStatus status;
+import lombok.Data;
+import lombok.Getter;
 
-	public ApiException(HttpStatus status, String message) {
-		super(message);
-		this.status = status;
-	}
+@Data
+public class ApiException extends RuntimeException {
+
+    private final HttpStatus status;
+    private final Object data;
+
+    public ApiException(HttpStatus status, String message) {
+        super(message);
+        this.status = status;
+        this.data = null;
+    }
+
+    public ApiException(HttpStatus status, String message, Object data) {
+        super(message);
+        this.status = status;
+        this.data = data;
+    }
 
     public ApiException(HttpStatus status, String message, Throwable cause) {
         super(message, cause);   // keeps the original error for logs
         this.status = status;
-    }
-
-    public HttpStatus getStatus() {
-        return status;
+        this.data = null;
     }
 
     public static ApiException badRequest(String message) {
@@ -42,13 +52,16 @@ public class ApiException extends RuntimeException{
     public static ApiException internal(String message, Throwable cause) {
         return new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, message, cause);
     }
-    
-    
+
     public static ApiException accountExpiredException(String message) {
         return new ApiException(HttpStatus.FORBIDDEN, message);
     }
-    
+
     public static ApiException conflictedException(String message) {
         return new ApiException(HttpStatus.CONFLICT, message);
+    }
+
+    public static ApiException conflictedException(String message, Object data) {
+        return new ApiException(HttpStatus.CONFLICT, message, data);
     }
 }

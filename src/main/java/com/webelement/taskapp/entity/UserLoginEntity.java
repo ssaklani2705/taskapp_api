@@ -134,17 +134,7 @@ public class UserLoginEntity {
 	@Transient
 	private List<Integer> weeklyOffIds; // for the edit form
 
-	@ManyToOne(fetch = FetchType.LAZY)
-	@JsonIgnore
-	@NotFound(action = NotFoundAction.IGNORE)
-	@JoinColumn(name = "i_companyid", insertable = false, updatable = false)
-	private CompanyEntity company;
-
-	@ManyToOne(fetch = FetchType.LAZY)
-	@JsonIgnore
-	@NotFound(action = NotFoundAction.IGNORE)
-	@JoinColumn(name = "i_shiftid", insertable = false, updatable = false)
-	private CompanyShiftEntity companyShift;
+	
 
 	@Column(name = "i_shiftid")
 	private Integer shiftId;
@@ -229,5 +219,28 @@ public class UserLoginEntity {
 
 	@Transient
 	private String weeklyOffNameForExcel;
+	
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JsonIgnore
+	@NotFound(action = NotFoundAction.IGNORE)
+	@JoinColumn(name = "i_companyid", insertable = false, updatable = false)
+	private CompanyEntity company;
 
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JsonIgnore
+	@NotFound(action = NotFoundAction.IGNORE)
+	@JoinColumn(name = "i_shiftid", insertable = false, updatable = false)
+	private CompanyShiftEntity companyShift;
+	
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JsonIgnore
+	@NotFound(action = NotFoundAction.IGNORE)
+	@JoinColumn(name = "i_roleid", insertable = false, updatable = false)
+	private RoleEntity roles;
+	
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JsonIgnore
+	@NotFound(action = NotFoundAction.IGNORE)
+	@JoinColumn(name = "i_serviceid", insertable = false, updatable = false)
+	private ServiceEntity services;
 }
