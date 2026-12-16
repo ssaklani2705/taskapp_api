@@ -178,7 +178,7 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 	        + "LEFT JOIN DesignationEntity d ON u.designationId = d.designationId "
 	        + "WHERE u.status = 1 "
 	        + "ORDER BY "
-	        + "CASE WHEN d.sequence IS NULL THEN 1 ELSE 0 END ASC, "
+//	        + "CASE WHEN d.sequence IS NULL THEN 1 ELSE 0 END ASC, "
 	        + "d.sequence ASC, "
 	        + "u.firstName ASC")
 	List<UserActiveDTO> findAllUsers();

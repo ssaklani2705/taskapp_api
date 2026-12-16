@@ -66,32 +66,23 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 
-	        + "tc.taskcategoryId, tc.departmentId, tc.name, d.name, tc.duedatetime,d.sequence) "
-	        + "FROM TaskCategoryEntity tc "
-	        + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
-	        + "WHERE tc.status = 1 "
-	        + "AND (:excludeTypeFlag = false OR tc.categoryType IS NULL OR tc.categoryType <> :excludeType) "
-	        + "AND (:filterServiceFlag = false OR tc.serviceId IN (:serviceIds)) "
-	        + "ORDER BY d.sequence ASC,tc.name")
-	List<TaskCategoryDTO> findActiveTaskCategoriesFiltered(
-	        @Param("excludeTypeFlag") boolean excludeTypeFlag,
-	        @Param("excludeType") Integer excludeType,
-	        @Param("filterServiceFlag") boolean filterServiceFlag,
-	        @Param("serviceIds") List<Integer> serviceIds);
-	
+			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, tc.duedatetime,d.sequence) "
+			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
+			+ "WHERE tc.status = 1 "
+			+ "AND (:excludeTypeFlag = false OR tc.categoryType IS NULL OR tc.categoryType <> :excludeType) "
+			+ "AND (:filterServiceFlag = false OR tc.serviceId IN (:serviceIds)) " + "ORDER BY d.sequence ASC,tc.name")
+	List<TaskCategoryDTO> findActiveTaskCategoriesFiltered(@Param("excludeTypeFlag") boolean excludeTypeFlag,
+			@Param("excludeType") Integer excludeType, @Param("filterServiceFlag") boolean filterServiceFlag,
+			@Param("serviceIds") List<Integer> serviceIds);
+
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
-	        + "tc.taskcategoryId, tc.departmentId, tc.name, d.name, "
-	        + "CAST(tc.duedatetime AS string), d.sequence) "
-	        + "FROM TaskCategoryEntity tc "
-	        + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
-	        + "WHERE tc.status = 1 "
-	        + "AND (:managerType = 1 OR :userServiceId = 0 OR tc.serviceId = :userServiceId) "
-	        + "AND tc.categoryType = :managerType "
-	        + "ORDER BY tc.name")
+			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, " + "CAST(tc.duedatetime AS string), d.sequence) "
+			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
+			+ "WHERE tc.status = 1 " + "AND (:managerType = 1 OR :userServiceId = 0 OR tc.serviceId = :userServiceId) "
+			+ "AND tc.categoryType = :managerType " + "ORDER BY tc.name")
 //	        + "ORDER BY d.sequence ASC, tc.name")
-	List<TaskCategoryDTO> findActiveTaskCategoriesFilteredNew(
-	        @Param("managerType") int managerType,
-	        @Param("userServiceId") int userServiceId);
+	List<TaskCategoryDTO> findActiveTaskCategoriesFilteredNew(@Param("managerType") int managerType,
+			@Param("userServiceId") int userServiceId);
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, tc.duedatetime) " + "FROM TaskCategoryEntity tc "
@@ -192,34 +183,18 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 //	        + "AND ((tc.serviceId = 2 AND c.accountsFlag = 1) "
 //	        + "  OR (tc.serviceId = 3 AND c.crmFlag = 1))")
 //	List<TaskCategoryEntity> findByTaskCategoryService(@Param("clientId") int clientId);
-	
-	@Query("SELECT tc FROM TaskCategoryEntity tc "
-	        + "JOIN FETCH tc.service s, ClientEntity c "
-	        + "WHERE c.clientId = :clientId "
-<<<<<<< HEAD
-	        + "AND tc.status = 1 AND s.status = 1 AND tc.categoryType = 2 "
-	        + "AND ("
-	        + "    (tc.serviceId IN (2, 4) AND c.accountsFlag = 1) "
-	        + "    OR (tc.serviceId = 3 AND c.crmFlag = 1)"
-	        + ")")
-=======
-	        + "AND tc.status = 1 AND s.status = 1 "
-	        + "AND tc.categoryType = 2 "
-	        + "AND ((tc.serviceId IN (2,4) AND c.accountsFlag = 1) "
-	        + "  OR (tc.serviceId = 3 AND c.crmFlag = 1))")
->>>>>>> 7d7886f0b278d47e9655b4f08e2d38d9b915b6f1
+
+	@Query("SELECT tc FROM TaskCategoryEntity tc " + "JOIN FETCH tc.service s, ClientEntity c "
+			+ "WHERE c.clientId = :clientId " + "AND tc.status = 1 AND s.status = 1 " + "AND tc.categoryType = 2 "
+			+ "AND ((tc.serviceId IN (2,4) AND c.accountsFlag = 1) " + "  OR (tc.serviceId = 3 AND c.crmFlag = 1))")
 	List<TaskCategoryEntity> findByTaskCategoryService(@Param("clientId") int clientId);
-	
+
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, " + "tc.duedatetime, d.sequence) "
 			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
 			+ "WHERE tc.status = :status " + "ORDER BY d.sequence ASC, tc.name ASC")
 	List<TaskCategoryDTO> findAllActiveCategories(@Param("status") Integer status);
-<<<<<<< HEAD
-	
-=======
 
->>>>>>> 06bc349b724889b2c69ef1da092736b6390648f0
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, " + "tc.duedatetime, d.sequence) "
 			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
@@ -228,18 +203,14 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 			+ "   OR (:recurringGst = false AND LOWER(tc.name) NOT LIKE '%gst%') " + ") "
 			+ "ORDER BY d.sequence ASC, tc.name ASC")
 	List<TaskCategoryDTO> findActiveCategoriesByService(@Param("status") Integer status,
-<<<<<<< HEAD
-			@Param("serviceId") Integer serviceId, @Param("gstOnly") boolean gstOnly);
-=======
 			@Param("serviceId") Integer serviceId, @Param("taxationService") boolean taxationService,
 			@Param("recurringGst") boolean recurringGst);
->>>>>>> 06bc349b724889b2c69ef1da092736b6390648f0
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 			+ "tc.taskcategoryId, tc.name, tc.departmentId, d.name, tc.duedatetime) " + "FROM TaskCategoryEntity tc "
-			+ "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId " + "WHERE tc.status = :status AND tc.categoryType = 2 "
-			+ "AND EXISTS ( " + "SELECT 1 FROM RecurringEntity r WHERE r.taskCatId = tc.taskcategoryId " + ") "
-			+ "ORDER BY tc.name ASC")
+			+ "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
+			+ "WHERE tc.status = :status AND tc.categoryType = 2 " + "AND EXISTS ( "
+			+ "SELECT 1 FROM RecurringEntity r WHERE r.taskCatId = tc.taskcategoryId " + ") " + "ORDER BY tc.name ASC")
 	List<TaskCategoryDTO> findByStatusForIndex(@Param("status") Integer status);
 
 }
