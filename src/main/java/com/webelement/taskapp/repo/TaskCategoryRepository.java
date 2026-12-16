@@ -241,7 +241,7 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 	        + "JOIN FETCH tc.service s, ClientEntity c "
 	        + "WHERE c.clientId = :clientId "
 	        + "AND tc.status = 1 AND s.status = 1 "
-	        + "AND ((tc.serviceId = 2 AND c.accountsFlag = 1) "
+	        + "AND ((tc.serviceId IN (2,4) AND c.accountsFlag = 1) "
 	        + "  OR (tc.serviceId = 3 AND c.crmFlag = 1))")
 	List<TaskCategoryEntity> findByTaskCategoryService(@Param("clientId") int clientId);
 	
