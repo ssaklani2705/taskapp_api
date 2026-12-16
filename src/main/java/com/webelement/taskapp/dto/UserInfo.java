@@ -48,10 +48,11 @@ public class UserInfo {
 	private Integer designationId;
 	
 	private String reportingPersonName;
+	
 
 	// Login constructor (permission comes from t_role.s_admin)
 	public UserInfo(int userId, String firstName, String email, String mobile, int status, String permission,
-			String designationName,int designationId,Integer serviceId) {
+			String designationName,int designationId,Integer serviceId,String reportingPersonName) {
 		super();
 		this.userId = userId;
 		this.firstName = firstName;
@@ -62,6 +63,7 @@ public class UserInfo {
 		this.designationName = designationName;
 		this.designationId = designationId;
 		this.serviceId = serviceId;
+		this.reportingPersonName = reportingPersonName;
 	}
 
 	// Older 8-arg constructor (kept in case other code still uses it)

@@ -559,7 +559,8 @@ public class CommonFunction {
 	            (String) row.get("s_permission"),
 	            (String) row.get("designationName"),
 	            getIntegerValue(row.get("i_designationid")),
-	            getIntegerValue(row.get("i_serviceid"))
+	            getIntegerValue(row.get("i_serviceid")),      // closed here
+	            (String) row.get("departMentName")
 	    );
 
 	    info.setRoleId(getIntegerValue(row.get("i_roleid")));

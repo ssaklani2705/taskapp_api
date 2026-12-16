@@ -64,9 +64,9 @@ public class AuthServiceImpl implements AuthService {
 
 	@Override
 	public ResponseEntity<ResponseApi<LoginResponse>> login(LoginRequest request) throws Exception {
-//		if (!captchaService.verifyAndConsume(request.getCaptchaId(), request.getCaptcha())) {
-//			throw ApiException.badRequest("Invalid captcha code.");
-//		}
+		if (!captchaService.verifyAndConsume(request.getCaptchaId(), request.getCaptcha())) {
+			throw ApiException.badRequest("Invalid captcha code.");
+		}
 		String loginId = request.getUsername() != null ? request.getUsername().trim().toLowerCase() : "";
 		String password = request.getPassword() != null ? request.getPassword() : "";
 
@@ -100,23 +100,22 @@ public class AuthServiceImpl implements AuthService {
 
 		List<ModulePermissionDTO> modules = getModuleListByName(info.getRoleId(), "Y".equals(permission));
 		System.err.print(modules);
-		System.err.print("permission => "+permission);
 		
-		UserAccessLogEntity accessLogEntity = accessLogService.saveLogin(userId, info.getFirstName(), httpRequest);
 
+		UserAccessLogEntity accessLogEntity = accessLogService.saveLogin(userId, info.getFirstName(), httpRequest);
 		List<Integer> categoryIds = new ArrayList<>();
 		if (info.getTaskcategoryIds() != null && !info.getTaskcategoryIds().trim().isEmpty()) {
 			categoryIds = Arrays.stream(info.getTaskcategoryIds().split(",")).map(String::trim)
 					.filter(s -> !s.isEmpty()).map(Integer::parseInt).collect(Collectors.toList());
 		}
-//		LoginResponse loginResponse = new LoginResponse(token, userId, info.getFirstName(), accessLogEntity.getLogId(),
-//				permission, info.getDesignationName(), modules, info.getIsHod(), info.getEmail(), categoryIds);
 		LoginResponse loginResponse = new LoginResponse(token, userId, info.getFirstName(), accessLogEntity.getLogId(),
-				permission, info.getDesignationName(), modules, info.getEmail(), info.getRoleId(),info.getDesignationId(),info.getServiceId());
+				permission, info.getDesignationName(), modules, info.getEmail(), info.getRoleId(),info.getDesignationId(),info.getServiceId(),info.getDepartmentName());
 		loginResponse.setSubordinates(getSubordinateIds(userId, info.getDesignationId()));
+		
+		
+		System.err.print("loginResponse => "+"  " +loginResponse);
 		attemptService.succeeded(loginId);
 		return ResponseEntity.ok(new ResponseApi<>(true, "Login successful", loginResponse));
-
 	}
 	
 	private static final Set<Integer> ADMIN_LEVEL_DESIGNATIONS = Set.of(1, 2);

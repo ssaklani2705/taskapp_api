@@ -46,7 +46,5 @@ public class SettingEntity {
 	@Column(name = "ts_moddate")
 	private Timestamp moddate;
 	
-	@Lob
-	@Column(name = "s_category", columnDefinition = "LONGTEXT")
-	private String category;
+	
 }
