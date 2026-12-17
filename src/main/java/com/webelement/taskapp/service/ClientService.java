@@ -1399,7 +1399,12 @@ public class ClientService {
 			String actual = getCellValue(headerRow, i);
 			String expected = expectedHeaders.get(i);
 
-			actual = actual == null ? "" : actual.replace("*", "").trim();
+			actual = actual == null
+			        ? ""
+			        : actual.replace("*", "")
+			                 .replace("\u00A0", " ")
+			                 .replaceAll("\\s+", " ")
+			                 .trim();
 
 			if (!expected.equalsIgnoreCase(actual)) {
 				throw new IllegalArgumentException(
