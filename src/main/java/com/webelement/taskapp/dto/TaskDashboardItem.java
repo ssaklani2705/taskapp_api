@@ -53,5 +53,7 @@ public class TaskDashboardItem {
 	private String closeRemarks;
 
 	private Short taskStatus;
+	
+	private String buddyName;
 
 }

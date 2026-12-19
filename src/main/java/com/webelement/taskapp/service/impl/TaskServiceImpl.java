@@ -348,7 +348,7 @@ public class TaskServiceImpl implements TaskService {
 
 		int hasTeamIds = (teamIds == null || teamIds.isEmpty()) ? 0 : 1;
 		List<Integer> teamParam = hasTeamIds == 1 ? teamIds : List.of(-1);
-System.out.println("hasTeamIds : "+hasTeamIds);
+
 		LocalDate today = LocalDate.now();
 		LocalDateTime currentTime = LocalDateTime.now();
 		LocalDateTime startOfToday = today.atStartOfDay();
@@ -361,8 +361,7 @@ System.out.println("hasTeamIds : "+hasTeamIds);
 		return taskRepository.findTaskDetails(PageRequest.of(page, size), statusIndex, search, clientId, taskCategoryId,
 				assignedTo, priority, fromDate, toDate, isAdmin, userId, statusIdsParam, loginType, dashboardFilter,
 				startOfToday, startOfTomorrow, startOfWeek, endOfWeek, currentTime, isHod, taskId, assignedToMe,
-				assignedByMe, hasAssignedToIds, assigneeParam, hasTeamIds, teamParam,
-				loginLevel);
+				assignedByMe, hasAssignedToIds, assigneeParam, hasTeamIds, teamParam,loginLevel);
 	}
 
 	

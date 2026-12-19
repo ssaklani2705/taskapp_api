@@ -19,6 +19,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
+import javax.persistence.ConstraintMode;
+import javax.persistence.ForeignKey;
 
 @Entity
 @Table(name = "t_task")
@@ -107,6 +109,14 @@ public class TaskEntity {
 	@NotFound(action = NotFoundAction.IGNORE)
 	@JoinColumn(name = "i_addedby", referencedColumnName = "i_userid", insertable = false, updatable = false)
 	private UserLoginEntity assignedByUser;
+	
+	
+	
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JsonIgnore
+	@NotFound(action = NotFoundAction.IGNORE)
+	@JoinColumn(name = "i_buddyid", insertable = false, updatable = false, foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))   // use your real column name
+	private UserLoginEntity buddyUser;
 
 	@Transient
 	private Integer ManagerId;

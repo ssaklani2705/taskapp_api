@@ -314,7 +314,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 //			@Param("loginType") String loginType, @Param("selectedClientId") Integer selectedClientId,
 //			@Param("isHod") String isHod);
 	
-	@EntityGraph(attributePaths = { "client", "taskCategory", "assignedUser", "assignedByUser" })
+	@EntityGraph(attributePaths = { "client", "taskCategory", "assignedUser", "assignedByUser","buddyUser" })
 	@Query("SELECT t FROM TaskEntity t "
 		+ "LEFT JOIN ClientEntity c ON c.clientId = t.clientId "
 		+ "LEFT JOIN TaskCategoryEntity tc ON tc.taskcategoryId = t.taskCategoryId "
