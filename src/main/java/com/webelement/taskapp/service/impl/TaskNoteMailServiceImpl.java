@@ -111,8 +111,8 @@ public void sendTaskNotesMail(TaskNoteEntity request) throws Exception {
         commonFunction.addEmail(toEmails, addedByUser);
         commonFunction.addEmail(ccEmails, assignedUser);
 
-        // Assignor's reporting person
-        commonFunction.addEmail(ccEmails, assignorReportingUser);
+//        // Assignor's reporting person
+//        commonFunction.addEmail(ccEmails, assignorReportingUser);
 
         recipientUser = addedByUser;
 
@@ -122,7 +122,7 @@ public void sendTaskNotesMail(TaskNoteEntity request) throws Exception {
         commonFunction.addEmail(ccEmails, addedByUser);
 
         // Assignee's reporting person
-        commonFunction.addEmail(ccEmails, assignedReportingUser);
+//        commonFunction.addEmail(ccEmails, assignedReportingUser);
 
         recipientUser = assignedUser;
     }
