@@ -54,7 +54,7 @@ public class GenericRecurringService {
         boolean isNew = dto.getGenericRecurringId() == null || dto.getGenericRecurringId() == 0;
 
 
-        if (dto.getType() == null || dto.getType() < 1 || dto.getType() > 4) {
+        if (dto.getType() == null || dto.getType() < 1 || dto.getType() > 5) {
             throw new RuntimeException("Invalid recurring type.");
         }
 
@@ -211,18 +211,30 @@ public class GenericRecurringService {
 			Short type, Integer taskCatId, Integer forValue, Integer userId, String isAdmin, String loginType,
 			Integer priority) {
 
+
 		Short statusFilter = (status != null && status == 0) ? null : status;
+
 
 		String searchFilter = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
 
+
 		Short typeFilter = (type != null && type == 0) ? null : type;
+
 
 		Integer taskCatFilter = (taskCatId != null && taskCatId == 0) ? null : taskCatId;
 
+
 		Integer forValueFilter = (forValue != null && forValue == 0) ? null : forValue;
 
+
+		Integer designationId = userLoginRepository.findDesignationIdByUserId(userId);
+
+
+		Integer serviceId = userLoginRepository.findServiceIdByUserId(userId);
+
+
 		return genericRecurringRepository.findGenericRecurringDetails(pageable, statusFilter, searchFilter, typeFilter,
-				taskCatFilter,  forValueFilter, isAdmin, loginType, userId, priority);
+				taskCatFilter, forValueFilter, isAdmin, loginType, userId, priority, designationId, serviceId);
 	}
 
 	// For View

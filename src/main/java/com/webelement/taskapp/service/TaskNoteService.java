@@ -24,7 +24,7 @@ public class TaskNoteService {
 		if (Boolean.TRUE.equals(request.getSendMail())) {
 			saved.setUserId(request.getUserId());
 			saved.setIsAdmin(request.getIsAdmin());
-			//taskNoteMailService.sendTaskNotesMail(saved);//For Mail
+			taskNoteMailService.sendTaskNotesMail(saved);//For Mail
 		}
 		return new TaskNoteDTO(saved.getTaskNoteId(), saved.getTaskId(), saved.getCreatedBy(), null, saved.getNote(),
 				saved.getRegistrationDate());

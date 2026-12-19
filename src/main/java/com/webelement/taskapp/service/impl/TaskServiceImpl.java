@@ -13,6 +13,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -55,6 +56,7 @@ import com.webelement.taskapp.dto.TaskEditDTO;
 import com.webelement.taskapp.dto.TaskRatingSummaryProjection;
 import com.webelement.taskapp.dto.TaskReassigneDTO;
 import com.webelement.taskapp.dto.UpdateTaskStatusDTO;
+import com.webelement.taskapp.entity.ClientEntity;
 import com.webelement.taskapp.entity.ReassignEntity;
 import com.webelement.taskapp.entity.ReopenEntity;
 import com.webelement.taskapp.entity.TaskEntity;
@@ -166,7 +168,7 @@ public class TaskServiceImpl implements TaskService {
 				commonFunction.getLocalIp(), action, 10, savedTask.getTaskId(), -1);
 
 		try {
-//			taskMailService.sendTaskBuddyAssignedMail(savedTask, remark);// For mail
+			taskMailService.sendTaskBuddyAssignedMail(savedTask, remark);// For mail
 		} catch (Exception e) {
 			logger.error("Buddy mail failed for task {}: {}", taskId, e.getMessage(), e);
 		}
@@ -175,8 +177,27 @@ public class TaskServiceImpl implements TaskService {
 				new ApiResponse<>(true, isChange ? "Buddy changed successfully" : "Buddy added successfully", null));
 	}
 
+//	public Page<TaskRatingSummaryProjection> getTaskRatingSummary(LocalDate fromDate, LocalDate toDate, String username,
+//			List<Integer> departmentIds, int page, int size) {
+//		LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
+//		LocalDateTime toDateTime = toDate != null ? toDate.plusDays(1).atStartOfDay() : null;
+//		String usernameFilter = (username == null || username.trim().isEmpty()) ? null : username.trim();
+//		String departmentIdsFilter = null;
+//		if (departmentIds != null && !departmentIds.isEmpty()) {
+//			departmentIdsFilter = departmentIds.stream().filter(id -> id != null && id > 0).distinct()
+//					.map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
+//			if (departmentIdsFilter.isEmpty()) {
+//				departmentIdsFilter = null;
+//			}
+//		}
+//		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "name"));
+//		return taskRepository.findTaskRatingSummary(fromDateTime, toDateTime, usernameFilter, departmentIdsFilter,
+//				pageable);
+//	}
+	
 	public Page<TaskRatingSummaryProjection> getTaskRatingSummary(LocalDate fromDate, LocalDate toDate, String username,
-			List<Integer> departmentIds, int page, int size) {
+			List<Integer> departmentIds, int page, int size, Integer userId, Integer loginLevel) {
+
 		LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
 		LocalDateTime toDateTime = toDate != null ? toDate.plusDays(1).atStartOfDay() : null;
 		String usernameFilter = (username == null || username.trim().isEmpty()) ? null : username.trim();
@@ -188,9 +209,31 @@ public class TaskServiceImpl implements TaskService {
 				departmentIdsFilter = null;
 			}
 		}
+
+		int level = (loginLevel == null) ? 1 : loginLevel;
+		List<Integer> teamIds = resolveTeamIds(userId, level);
+		int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
+		if (teamIds.isEmpty()) {
+			teamIds = Collections.singletonList(-1);   // IN () with an empty list breaks the query
+		}
+
 		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "name"));
 		return taskRepository.findTaskRatingSummary(fromDateTime, toDateTime, usernameFilter, departmentIdsFilter,
-				pageable);
+				userId, level, hasTeamIds, teamIds, pageable);
+	}
+
+	/** TL = self + reportees, Director = self + reportees + their reportees, others = empty */
+	private List<Integer> resolveTeamIds(Integer userId, int loginLevel) {
+		Set<Integer> ids = new LinkedHashSet<>();
+		if (loginLevel == 3 || loginLevel == 2) {
+			ids.add(userId);
+			List<Integer> level1 = userLoginRepository.findUserIdsByReportingIds(Collections.singletonList(userId));
+			ids.addAll(level1);
+			if (loginLevel == 2 && !level1.isEmpty()) {
+				ids.addAll(userLoginRepository.findUserIdsByReportingIds(level1));
+			}
+		}
+		return new ArrayList<>(ids);
 	}
 
 	public List<DepartmentFilterProjection> getRatingReportDepartments(String username) {
@@ -400,7 +443,7 @@ System.out.println("hasTeamIds : "+hasTeamIds);
 
 		commonFunction.createHistoryAccess(addedBy, commonFunction.resolveClientIp(httpRequest),
 				commonFunction.getLocalIp(), action, 10, savedTask.getTaskId(), -1);
-//		taskMailService.sendTaskAssignedMail(savedTask);//FOr mail
+		taskMailService.sendTaskAssignedMail(savedTask);//FOr mail
 
 		return savedTask;
 	}
@@ -519,7 +562,7 @@ System.out.println("hasTeamIds : "+hasTeamIds);
 		commonFunction.createHistoryAccess(dto.getUserId(), commonFunction.resolveClientIp(httpRequest),
 				commonFunction.getLocalIp(), actionMessage, 10, savedTask.getTaskId(), -1);
 		logger.debug("Sending mail over here {}", savedTask.toString());
-//		taskMailService.sendTaskStatusMail(savedTask, oldStatus, newStatus);//FOr Mail
+		taskMailService.sendTaskStatusMail(savedTask, oldStatus, newStatus);//FOr Mail
 		return savedTask;
 	}
 
@@ -672,4 +715,37 @@ System.out.println("hasTeamIds : "+hasTeamIds);
 	    return String.valueOf(value);              // 4.5 -> "4.5"
 	}
 
+	
+	private void addClientContactEmailsByCategory(TaskEntity task, ClientEntity client, Set<String> ccSet) {
+
+	    if (task == null || client == null || task.getTaskCategoryId() == null) {
+	        return;
+	    }
+
+	    String configuredCategories = client.getServiceWithTaskCategoryId();
+	    String emailSentTo = client.getEmailSentTo();
+
+	    if (configuredCategories == null || configuredCategories.trim().isEmpty()
+	            || emailSentTo == null || emailSentTo.trim().isEmpty()) {
+	        return;
+	    }
+
+	    String selectedCategoryId = String.valueOf(task.getTaskCategoryId());
+
+	    boolean categoryMatched = Arrays.stream(configuredCategories.split(","))
+	            .map(String::trim)
+	            .anyMatch(selectedCategoryId::equals);
+
+	    if (!categoryMatched) {
+	        return;
+	    }
+
+	    Set<String> selectedContacts = Arrays.stream(emailSentTo.split(","))
+	            .map(String::trim)
+	            .collect(Collectors.toSet());
+
+	    if (selectedContacts.contains("1")) commonFunction.addEmail(ccSet, client.getContactEmail1());
+	    if (selectedContacts.contains("2")) commonFunction.addEmail(ccSet, client.getContactEmail2());
+	    if (selectedContacts.contains("3")) commonFunction.addEmail(ccSet, client.getContactEmail3());
+	}
 }

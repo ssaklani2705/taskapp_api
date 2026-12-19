@@ -16,10 +16,34 @@ import com.webelement.taskapp.entity.ReassignEntity;
 @Repository
 public interface TaskReassignRepo extends JpaRepository<ReassignEntity, Integer> {
 	
-	@EntityGraph(attributePaths = { "taskEntity", "taskEntity.taskCategory", "taskEntity.client", "currentUser", "newUser","assignedBy" })
+//	@EntityGraph(attributePaths = { "taskEntity", "taskEntity.taskCategory", "taskEntity.client", "currentUser", "newUser","assignedBy" })
+//	@Query("SELECT tr FROM ReassignEntity tr " +
+//	       "WHERE tr.reassignId > 0 " +
+//	       "AND tr.currentUserId > 0 " +     
+//	       "AND tr.currentUserId <> tr.newUserId " +
+//	       "AND (:fromDate IS NULL OR tr.registrationDate >= :fromDate) " +
+//	       "AND (:toDate IS NULL OR tr.registrationDate < :toDate) " +
+//	       "AND (:taskCategoryId = 0 OR tr.taskEntity.taskCategoryId = :taskCategoryId) " +
+//	       "AND (:clientId = 0 OR tr.taskEntity.clientId = :clientId) " +
+//	       "AND (:userId = 0 OR tr.currentUserId = :userId) " +
+//	       "AND (:departmentFilter = 0 OR tr.taskEntity.taskCategory.departmentId IN :departmentIds) " +
+//	       "AND (LOWER(COALESCE(tr.taskEntity.title, '')) LIKE LOWER(CONCAT('%', COALESCE(:search, ''), '%'))) " +
+//	       "ORDER BY tr.registrationDate DESC")
+//	Page<ReassignEntity> getTaskReassignReport(
+//	        Pageable pageable,
+//	        @Param("fromDate") LocalDateTime fromDate,
+//	        @Param("toDate") LocalDateTime toDate,
+//	        @Param("taskCategoryId") int taskCategoryId,
+//	        @Param("clientId") int clientId,
+//	        @Param("userId") int userId,
+//	        @Param("search") String search,
+//	        @Param("departmentFilter") int departmentFilter,
+//	        @Param("departmentIds") List<Integer> departmentIds);
+	
+	@EntityGraph(attributePaths = { "taskEntity", "taskEntity.taskCategory", "taskEntity.client", "currentUser", "newUser", "assignedBy" })
 	@Query("SELECT tr FROM ReassignEntity tr " +
 	       "WHERE tr.reassignId > 0 " +
-	       "AND tr.currentUserId > 0 " +     
+	       "AND tr.currentUserId > 0 " +
 	       "AND tr.currentUserId <> tr.newUserId " +
 	       "AND (:fromDate IS NULL OR tr.registrationDate >= :fromDate) " +
 	       "AND (:toDate IS NULL OR tr.registrationDate < :toDate) " +
@@ -28,6 +52,24 @@ public interface TaskReassignRepo extends JpaRepository<ReassignEntity, Integer>
 	       "AND (:userId = 0 OR tr.currentUserId = :userId) " +
 	       "AND (:departmentFilter = 0 OR tr.taskEntity.taskCategory.departmentId IN :departmentIds) " +
 	       "AND (LOWER(COALESCE(tr.taskEntity.title, '')) LIKE LOWER(CONCAT('%', COALESCE(:search, ''), '%'))) " +
+
+	       // ================= Access Control =================
+	       "AND ( " +
+	       // ---- EXECUTIVE: records involving himself ----
+//	       "     (:loginLevel = 4 AND (tr.currentUserId = :loginUserId OR tr.newUserId = :loginUserId)) " +
+		   "     (:loginLevel = 4 AND (tr.currentUserId = :loginUserId)) " +
+	       // ---- TL: records involving self or own executives ----
+//	       "     OR (:loginLevel = 3 AND (tr.currentUserId IN (:teamIds) OR tr.newUserId IN (:teamIds))) " +
+		   "     OR (:loginLevel = 3 AND (tr.currentUserId IN (:teamIds))) " +
+	       // ---- DIRECTOR: records involving self or team ----
+//	       "     OR (:loginLevel = 2 AND (tr.currentUserId = :loginUserId OR tr.newUserId = :loginUserId " +
+//	       "          OR (:hasTeamIds = 1 AND (tr.currentUserId IN (:teamIds) OR tr.newUserId IN (:teamIds))))) " +
+			"     OR (:loginLevel = 2 AND (tr.currentUserId = :loginUserId" +
+			"          OR (:hasTeamIds = 1 AND (tr.currentUserId IN (:teamIds))))) " +
+	       // ---- CGM / Admin / others: everything ----
+	       "     OR (:loginLevel NOT IN (2, 3, 4)) " +
+	       ") " +
+
 	       "ORDER BY tr.registrationDate DESC")
 	Page<ReassignEntity> getTaskReassignReport(
 	        Pageable pageable,
@@ -38,28 +80,74 @@ public interface TaskReassignRepo extends JpaRepository<ReassignEntity, Integer>
 	        @Param("userId") int userId,
 	        @Param("search") String search,
 	        @Param("departmentFilter") int departmentFilter,
-	        @Param("departmentIds") List<Integer> departmentIds);
+	        @Param("departmentIds") List<Integer> departmentIds,
+	        @Param("loginUserId") Integer loginUserId,
+	        @Param("loginLevel") Integer loginLevel,
+	        @Param("hasTeamIds") int hasTeamIds,
+	        @Param("teamIds") List<Integer> teamIds);
 
 	
-	@Query(value = "SELECT " + "u.s_firstname AS userName, " + "COUNT(tr.i_taskid) AS taskCount "
-            + "FROM t_userlogin u " + "LEFT JOIN t_reassign tr ON " + "tr.i_currentuserid = u.i_userid "
-            + "AND tr.i_reassignid > 0 " + "AND (:fromDate IS NULL OR tr.ts_regdate >= :fromDate) "
-            + "AND (:toDate IS NULL OR tr.ts_regdate < :toDate) " + "WHERE u.i_status = 1 "
-            + "AND (:search IS NULL OR TRIM(:search) = '' "
-            + "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
-            + "AND (:departmentIds IS NULL OR TRIM(:departmentIds) = '' "
-            + "OR u.s_departmentids REGEXP CONCAT('(^|,)(', " + "REPLACE(:departmentIds, ',', '|'), ')(,|$)')) "
-            + "GROUP BY u.i_userid, u.s_firstname " + "ORDER BY u.s_firstname ASC", countQuery = "SELECT COUNT(*) "
-                    + "FROM t_userlogin u " + "WHERE u.i_status = 1 " + "AND (:search IS NULL OR TRIM(:search) = '' "
-                    + "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
-                    + "AND (:departmentIds IS NULL OR TRIM(:departmentIds) = '' "
-                    + "OR u.s_departmentids REGEXP CONCAT('(^|,)(', "
-                    + "REPLACE(:departmentIds, ',', '|'), ')(,|$)'))", nativeQuery = true)
-    Page<OldUserTaskCountDto> getOldUserTaskCount(@Param("fromDate") LocalDateTime fromDate,
-            @Param("toDate") LocalDateTime toDate, @Param("search") String search,
-            @Param("departmentIds") String departmentIds, Pageable pageable);
+//	@Query(value = "SELECT " + "u.s_firstname AS userName, " + "COUNT(tr.i_taskid) AS taskCount "
+//            + "FROM t_userlogin u " + "LEFT JOIN t_reassign tr ON " + "tr.i_currentuserid = u.i_userid "
+//            + "AND tr.i_reassignid > 0 " + "AND (:fromDate IS NULL OR tr.ts_regdate >= :fromDate) "
+//            + "AND (:toDate IS NULL OR tr.ts_regdate < :toDate) " + "WHERE u.i_status = 1 "
+//            + "AND (:search IS NULL OR TRIM(:search) = '' "
+//            + "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
+//            + "AND (:departmentIds IS NULL OR TRIM(:departmentIds) = '' "
+//            + "OR u.s_departmentids REGEXP CONCAT('(^|,)(', " + "REPLACE(:departmentIds, ',', '|'), ')(,|$)')) "
+//            + "GROUP BY u.i_userid, u.s_firstname " + "ORDER BY u.s_firstname ASC", countQuery = "SELECT COUNT(*) "
+//                    + "FROM t_userlogin u " + "WHERE u.i_status = 1 " + "AND (:search IS NULL OR TRIM(:search) = '' "
+//                    + "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
+//                    + "AND (:departmentIds IS NULL OR TRIM(:departmentIds) = '' "
+//                    + "OR u.s_departmentids REGEXP CONCAT('(^|,)(', "
+//                    + "REPLACE(:departmentIds, ',', '|'), ')(,|$)'))", nativeQuery = true)
+//    Page<OldUserTaskCountDto> getOldUserTaskCount(@Param("fromDate") LocalDateTime fromDate,
+//            @Param("toDate") LocalDateTime toDate, @Param("search") String search,
+//            @Param("departmentIds") String departmentIds, Pageable pageable);
 
+	@Query(value = "SELECT u.s_firstname AS userName, COUNT(tr.i_taskid) AS taskCount "
+	        + "FROM t_userlogin u "
+	        + "LEFT JOIN t_reassign tr ON tr.i_currentuserid = u.i_userid "
+	        + "AND tr.i_reassignid > 0 "
+	        + "AND (:fromDate IS NULL OR tr.ts_regdate >= :fromDate) "
+	        + "AND (:toDate IS NULL OR tr.ts_regdate < :toDate) "
+	        + "WHERE u.i_status = 1 "
+	        + "AND (:search IS NULL OR TRIM(:search) = '' "
+	        + "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
+	        + "AND (:departmentIds IS NULL OR TRIM(:departmentIds) = '' "
+	        + "OR u.s_departmentids REGEXP CONCAT('(^|,)(', REPLACE(:departmentIds, ',', '|'), ')(,|$)')) "
 
+	        // ================= Access Control =================
+	        + "AND ( "
+	        + "     (:loginLevel = 4 AND u.i_userid = :userId) "
+	        + "     OR (:loginLevel = 3 AND u.i_userid IN (:teamIds)) "
+	        + "     OR (:loginLevel = 2 AND (u.i_userid = :userId "
+	        + "          OR (:hasTeamIds = 1 AND u.i_userid IN (:teamIds)))) "
+	        + "     OR (:loginLevel NOT IN (2, 3, 4)) "
+	        + ") "
+
+	        + "GROUP BY u.i_userid, u.s_firstname "
+	        + "ORDER BY u.s_firstname ASC",
+	    countQuery = "SELECT COUNT(*) FROM t_userlogin u "
+	        + "WHERE u.i_status = 1 "
+	        + "AND (:search IS NULL OR TRIM(:search) = '' "
+	        + "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
+	        + "AND (:departmentIds IS NULL OR TRIM(:departmentIds) = '' "
+	        + "OR u.s_departmentids REGEXP CONCAT('(^|,)(', REPLACE(:departmentIds, ',', '|'), ')(,|$)')) "
+	        + "AND ( "
+	        + "     (:loginLevel = 4 AND u.i_userid = :userId) "
+	        + "     OR (:loginLevel = 3 AND u.i_userid IN (:teamIds)) "
+	        + "     OR (:loginLevel = 2 AND (u.i_userid = :userId "
+	        + "          OR (:hasTeamIds = 1 AND u.i_userid IN (:teamIds)))) "
+	        + "     OR (:loginLevel NOT IN (2, 3, 4)) "
+	        + ")",
+	    nativeQuery = true)
+	Page<OldUserTaskCountDto> getOldUserTaskCount(@Param("fromDate") LocalDateTime fromDate,
+	        @Param("toDate") LocalDateTime toDate, @Param("search") String search,
+	        @Param("departmentIds") String departmentIds,
+	        @Param("userId") Integer userId, @Param("loginLevel") Integer loginLevel,
+	        @Param("hasTeamIds") int hasTeamIds, @Param("teamIds") List<Integer> teamIds,
+	        Pageable pageable);
 
 
 @Query(value = "SELECT d.i_departmentid AS departmentId, d.s_name AS name FROM t_department d "

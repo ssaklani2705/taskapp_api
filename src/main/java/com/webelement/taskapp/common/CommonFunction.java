@@ -502,6 +502,12 @@ public class CommonFunction {
 			emails.add(user.getEmail().trim());
 		}
 	}
+	
+	public void addEmail(Set<String> emails, String email) {
+	    if (email != null && !email.trim().isEmpty()) {
+	        emails.add(email.trim());
+	    }
+	}
 
 	public String getFirstName(UserLoginEntity user) {
 		return user != null ? user.getFirstName() : "";

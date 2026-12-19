@@ -54,14 +54,27 @@ public class TaskController {
 	private final DesignationRepository designationRepository;
 	private static final Logger logger = LoggerFactory.getLogger(TaskController.class);
 
+//	@GetMapping("/rating-summary")
+//	public Page<TaskRatingSummaryProjection> getTaskRatingSummary(
+//			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+//			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+//			@RequestParam(required = false) String username,
+//			@RequestParam(required = false) List<Integer> departmentIds, @RequestParam(defaultValue = "0") int page,
+//			@RequestParam(defaultValue = "10") int size) {
+//		return taskService.getTaskRatingSummary(fromDate, toDate, username, departmentIds, page, size);
+//	}
 	@GetMapping("/rating-summary")
 	public Page<TaskRatingSummaryProjection> getTaskRatingSummary(
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
 			@RequestParam(required = false) String username,
-			@RequestParam(required = false) List<Integer> departmentIds, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size) {
-		return taskService.getTaskRatingSummary(fromDate, toDate, username, departmentIds, page, size);
+			@RequestParam(required = false) List<Integer> departmentIds,
+			@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "10") int size,
+			@RequestParam Integer userId,
+			@RequestParam(defaultValue = "1") Integer loginLevel) {
+		return taskService.getTaskRatingSummary(fromDate, toDate, username, departmentIds, page, size,
+				userId, loginLevel);
 	}
 
 	@GetMapping("/rating-summary/departments")
@@ -284,7 +297,7 @@ public class TaskController {
 			}
 		}).filter(Objects::nonNull).collect(Collectors.toList());
 	}
-
+	
 	@GetMapping("/changesCategoryIdgetUserFilterData")
 	public Map<String, Object> changesCategoryIdgetUserFilterData(
 	        @RequestParam String isAdmin,
@@ -298,6 +311,9 @@ public class TaskController {
 	        @RequestParam(required = false) Integer userType) {
 
 	    Map<String, Object> response = new HashMap<>();
+
+	    // userId -> depth in the team (0 = top, 1 = under them, 2 = next)
+	    Map<Integer, Integer> levels = new HashMap<>();
 
 	    // Weekly-off check
 	    Set<Short> weeklyOffDays = Collections.emptySet();
@@ -323,48 +339,42 @@ public class TaskController {
 	            .map(u -> u.getDesignationId())
 	            .orElse(null);
 
-	    // Designation 2 = CGM
-	    // Designation 3 = Director
+	    // Designation 2 = CGM, 3 = Director
 	    boolean isCgm = Integer.valueOf(2).equals(designationId);
 	    boolean isDirector = Integer.valueOf(3).equals(designationId);
 
-	    // Admin or CGM: show all active Directors, TLs and Executives
 	    if ("Y".equalsIgnoreCase(isAdmin) || isCgm) {
 
-	        response.put("assignedUsers",
-	                userLoginRepository.findActiveDirectorTlExecutives());
+	        // Admin or CGM: all active Directors, TLs and Executives
+	        List<UserActiveDTO> list = userLoginRepository.findActiveDirectorTlExecutives()
+	                .stream()
+	                .map(u -> new UserActiveDTO(u.getUserId(), u.getFirstName(), u.getIsHod()))
+	                .collect(Collectors.toList());
+
+	        response.put("assignedUsers", orderByTeam(list, levels));
 
 	    } else if (isDirector) {
 
 	        // Director + own TLs + Executives under those TLs
 	        response.put("assignedUsers",
-	                sortAssignees(
-	                        userLoginRepository.findDirectorTeam(userId, off),
-	                        userId));
+	                orderByTeam(userLoginRepository.findDirectorTeam(userId, off), levels));
 
 	    } else if ("manager".equalsIgnoreCase(loginType)) {
 
-	        // Manager login
+	        // Manager login (flat list)
 	        response.put("assignedUsers",
 	                userLoginRepository.findActiveUsers(
-	                        safeClientId,
-	                        categoryId,
-	                        weeklyOffDays,
-	                        systemFlag,
-	                        userType));
+	                        safeClientId, categoryId, off, systemFlag, userType));
 
 	    } else {
 
 	        // TL and Executive logins
 	        response.put("assignedUsers",
-	                sortAssignees(
-	                        userLoginRepository.findAssignableUsers(
-	                                categoryId,
-	                                off,
-	                                resolveTeamTlId(userId),
-	                                TL_EXEC_DESIGNATIONS),
-	                        userId));
+	                orderByTeam(userLoginRepository.findAssignableUsers(
+	                        categoryId, off, resolveTeamTlId(userId), TL_EXEC_DESIGNATIONS), levels));
 	    }
+
+	    response.put("levels", levels);
 
 	    // Maximum hours
 	    response.put("maxHours",
@@ -372,54 +382,138 @@ public class TaskController {
 
 	    return response;
 	}
-	
+
+	/** Orders the list as: TL, then that TL's executives, then the next TL */
+	private List<UserActiveDTO> orderByTeam(List<UserActiveDTO> users, Map<Integer, Integer> levels) {
+	    List<UserActiveDTO> sorted = new ArrayList<>(users);
+	    sorted.sort(Comparator.comparing(UserActiveDTO::getFirstName,
+	            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
+
+	    Set<Integer> ids = sorted.stream()
+	            .map(UserActiveDTO::getUserId)
+	            .collect(Collectors.toSet());
+
+	    Map<Integer, Integer> reportsTo = new HashMap<>();
+	    for (UserLoginEntity u : userLoginRepository.findAllById(ids)) {
+	        reportsTo.put(u.getUserId(), u.getReportingPersonId());
+	    }
+
+	    Map<Integer, List<UserActiveDTO>> teams = new HashMap<>();
+	    List<UserActiveDTO> top = new ArrayList<>();
+
+	    for (UserActiveDTO user : sorted) {
+	        Integer boss = reportsTo.get(user.getUserId());
+	        if (boss != null && ids.contains(boss)) {
+	            teams.computeIfAbsent(boss, k -> new ArrayList<>()).add(user);
+	        } else {
+	            top.add(user);
+	        }
+	    }
+
+	    Set<UserActiveDTO> result = new LinkedHashSet<>();
+	    top.forEach(user -> addWithTeam(user, teams, result, levels, 0));
+	    result.addAll(sorted); // keeps anyone missed because of circular reporting
+
+	    return new ArrayList<>(result);
+	}
+
+	private void addWithTeam(UserActiveDTO user, Map<Integer, List<UserActiveDTO>> teams,
+	        Set<UserActiveDTO> result, Map<Integer, Integer> levels, int level) {
+	    if (result.add(user)) {
+	        levels.put(user.getUserId(), level);
+	        teams.getOrDefault(user.getUserId(), Collections.emptyList())
+	                .forEach(member -> addWithTeam(member, teams, result, levels, level + 1));
+	    }
+	}
+
 //	@GetMapping("/changesCategoryIdgetUserFilterData")
-//	public Map<String, Object> changesCategoryIdgetUserFilterData(@RequestParam String isAdmin,
-//			@RequestParam Integer userId, @RequestParam String loginType,
-//			@RequestParam(required = false) Integer clientId, @RequestParam Integer categoryId,
-//			@RequestParam String startDate, @RequestParam String endDate, @RequestParam int systemFlag,
-//			@RequestParam(required = false) Integer userType) {
+//	public Map<String, Object> changesCategoryIdgetUserFilterData(
+//	        @RequestParam String isAdmin,
+//	        @RequestParam Integer userId,
+//	        @RequestParam String loginType,
+//	        @RequestParam(required = false) Integer clientId,
+//	        @RequestParam Integer categoryId,
+//	        @RequestParam String startDate,
+//	        @RequestParam String endDate,
+//	        @RequestParam int systemFlag,
+//	        @RequestParam(required = false) Integer userType) {
 //
-//		Map<String, Object> response = new HashMap<>();
+//	    Map<String, Object> response = new HashMap<>();
 //
-//		// Weekly-off check
-//		Set<Short> weeklyOffDays = Collections.emptySet();
-//		if (startDate != null && !startDate.trim().isEmpty() && endDate != null && !endDate.trim().isEmpty()) {
-//			LocalDate start = LocalDate.parse(startDate.substring(0, 10));
-//			LocalDate end = LocalDate.parse(endDate.substring(0, 10));
-//			weeklyOffDays = getWeeklyOffDays(start, end);
-//		}
-//		int safeClientId = (clientId != null) ? clientId : 0;
+//	    // Weekly-off check
+//	    Set<Short> weeklyOffDays = Collections.emptySet();
 //
-//		// IN (...) must not receive an empty set
-//		Set<Short> off = weeklyOffDays.isEmpty() ? Set.of((short) -1) : weeklyOffDays;
+//	    if (startDate != null && !startDate.trim().isEmpty()
+//	            && endDate != null && !endDate.trim().isEmpty()) {
 //
-//		// Designation 3 = Director
-//		boolean isDirector = userLoginRepository.findById(userId)
-//				.map(u -> "3".equals(String.valueOf(u.getDesignationId())))
-//				.orElse(false);
+//	        LocalDate start = LocalDate.parse(startDate.substring(0, 10));
+//	        LocalDate end = LocalDate.parse(endDate.substring(0, 10));
 //
-//		if (isDirector) {
-//			// Director + own TLs + Executives under those TLs
-////			response.put("assignedUsers", userLoginRepository.findDirectorTeam(userId, off));
-//			response.put("assignedUsers",
-//					sortAssignees(userLoginRepository.findDirectorTeam(userId, off), userId));
-//		} else if ("manager".equalsIgnoreCase(loginType)) {
-////			response.put("assignedUsers",
-////					userLoginRepository.findActiveUsers(safeClientId, categoryId, weeklyOffDays, systemFlag, userType));
-//			response.put("assignedUsers",
-//					userLoginRepository.findActiveUsers(safeClientId, categoryId, weeklyOffDays, systemFlag, userType));
-//		} else {
-//			// TL and Executive logins
-////			response.put("assignedUsers", userLoginRepository.findAssignableUsers(categoryId, off,
-////					resolveTeamTlId(userId), TL_EXEC_DESIGNATIONS));
-//			response.put("assignedUsers", sortAssignees(userLoginRepository.findAssignableUsers(categoryId, off,
-//					resolveTeamTlId(userId), TL_EXEC_DESIGNATIONS), userId));
-//		}
+//	        weeklyOffDays = getWeeklyOffDays(start, end);
+//	    }
 //
-//		response.put("maxHours", taskCategoryRepository.findDueTimeByCategoryId(categoryId));
-//		return response;
+//	    int safeClientId = (clientId != null) ? clientId : 0;
+//
+//	    // IN (...) must not receive an empty set
+//	    Set<Short> off = weeklyOffDays.isEmpty()
+//	            ? Set.of((short) -1)
+//	            : weeklyOffDays;
+//
+//	    // Get logged-in user's designation
+//	    Integer designationId = userLoginRepository.findById(userId)
+//	            .map(u -> u.getDesignationId())
+//	            .orElse(null);
+//
+//	    // Designation 2 = CGM
+//	    // Designation 3 = Director
+//	    boolean isCgm = Integer.valueOf(2).equals(designationId);
+//	    boolean isDirector = Integer.valueOf(3).equals(designationId);
+//
+//	    // Admin or CGM: show all active Directors, TLs and Executives
+//	    if ("Y".equalsIgnoreCase(isAdmin) || isCgm) {
+//
+//	        response.put("assignedUsers",
+//	                userLoginRepository.findActiveDirectorTlExecutives());
+//
+//	    } else if (isDirector) {
+//
+//	        // Director + own TLs + Executives under those TLs
+//	        response.put("assignedUsers",
+//	                sortAssignees(
+//	                        userLoginRepository.findDirectorTeam(userId, off),
+//	                        userId));
+//
+//	    } else if ("manager".equalsIgnoreCase(loginType)) {
+//
+//	        // Manager login
+//	        response.put("assignedUsers",
+//	                userLoginRepository.findActiveUsers(
+//	                        safeClientId,
+//	                        categoryId,
+//	                        weeklyOffDays,
+//	                        systemFlag,
+//	                        userType));
+//
+//	    } else {
+//
+//	        // TL and Executive logins
+//	        response.put("assignedUsers",
+//	                sortAssignees(
+//	                        userLoginRepository.findAssignableUsers(
+//	                                categoryId,
+//	                                off,
+//	                                resolveTeamTlId(userId),
+//	                                TL_EXEC_DESIGNATIONS),
+//	                        userId));
+//	    }
+//
+//	    // Maximum hours
+//	    response.put("maxHours",
+//	            taskCategoryRepository.findDueTimeByCategoryId(categoryId));
+//
+//	    return response;
 //	}
+	
 	
 	private List<UserActiveDTO> sortAssignees(List<UserActiveDTO> users, Integer loginUserId) {
 		Map<Integer, Integer> designationSeq = new HashMap<>();

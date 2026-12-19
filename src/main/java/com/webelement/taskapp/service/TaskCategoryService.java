@@ -227,46 +227,112 @@ public class TaskCategoryService {
 		return list.stream().map(t -> new TaskCategoryDTO(t.getTaskcategoryId(), t.getName(), t.getDepartmentId(),
 				t.getDepartment() != null ? t.getDepartment().getName() : null)).collect(Collectors.toList());
 	}
-
+	
 	public List<TaskCategoryDTO> getActiveTaskCategoriesForRecurring(Integer userId, String isAdmin, String loginType,
 			String isHod) {
 
-		// All active categories, with department already joined
-		List<TaskCategoryDTO> list = taskCategoryRepository.findByStatusWithDepartment(1);
 
-		// ADMIN: all active categories
-		if ("Y".equalsIgnoreCase(isAdmin)) {
-			return list;
+		// Get user's designation and service
+		Integer designationId = userLoginRepository.findDesignationIdByUserId(userId);
+
+
+		Integer serviceId = userLoginRepository.findServiceIdByUserId(userId);
+
+
+		// System Admin and CGM: All active categories
+		if (designationId != null && (designationId == 1 || designationId == 2)) {
+
+
+			return taskCategoryRepository.findAllActiveCategories(1);
 		}
 
-		// MANAGER: all active categories except departments 2, 3, 4, 5
+
+		// Other users: Categories linked to their service
+		if (serviceId != null) {
+
+
+			return taskCategoryRepository.findActiveExternalCategoriesByServiceId(1, 2, serviceId);
+		}
+
+
+		// Existing Admin logic
+		if ("Y".equalsIgnoreCase(isAdmin)) {
+			return taskCategoryRepository.findByStatusWithDepartment(1);
+		}
+
+
+		List<TaskCategoryDTO> list = taskCategoryRepository.findByStatusWithDepartment(1);
+
+
+		// Manager logic
 		if ("manager".equalsIgnoreCase(loginType)) {
+
+
 			Set<Integer> excludedDepartments = Set.of(2, 3, 4, 5);
+
 
 			return list.stream()
 					.filter(t -> t.getDepartmentId() == null || !excludedDepartments.contains(t.getDepartmentId()))
 					.collect(Collectors.toList());
 		}
 
-		// EMPLOYEE: only the categories assigned in t_userlogin
+
+		// Employee logic
 		String taskcategoryIds = userLoginRepository.findTaskcategoryIdsByUserId(userId);
+
 
 		if (taskcategoryIds == null || taskcategoryIds.trim().isEmpty()) {
 			return Collections.emptyList();
 		}
 
+
 		Set<Integer> allowedCategoryIds = Arrays.stream(taskcategoryIds.split(",")).map(String::trim)
-				.filter(value -> !value.isEmpty()).map(value -> {
-					try {
-						return Integer.valueOf(value);
-					} catch (NumberFormatException e) {
-						return null;
-					}
-				}).filter(Objects::nonNull).collect(Collectors.toSet());
+				.filter(value -> !value.isEmpty()).map(Integer::valueOf).collect(Collectors.toSet());
+
 
 		return list.stream().filter(t -> allowedCategoryIds.contains(t.getTaskcategoryId()))
 				.collect(Collectors.toList());
 	}
+
+//	public List<TaskCategoryDTO> getActiveTaskCategoriesForRecurring(Integer userId, String isAdmin, String loginType,
+//			String isHod) {
+//
+//		// All active categories, with department already joined
+//		List<TaskCategoryDTO> list = taskCategoryRepository.findByStatusWithDepartment(1);
+//
+//		// ADMIN: all active categories
+//		if ("Y".equalsIgnoreCase(isAdmin)) {
+//			return list;
+//		}
+//
+//		// MANAGER: all active categories except departments 2, 3, 4, 5
+//		if ("manager".equalsIgnoreCase(loginType)) {
+//			Set<Integer> excludedDepartments = Set.of(2, 3, 4, 5);
+//
+//			return list.stream()
+//					.filter(t -> t.getDepartmentId() == null || !excludedDepartments.contains(t.getDepartmentId()))
+//					.collect(Collectors.toList());
+//		}
+//
+//		// EMPLOYEE: only the categories assigned in t_userlogin
+//		String taskcategoryIds = userLoginRepository.findTaskcategoryIdsByUserId(userId);
+//
+//		if (taskcategoryIds == null || taskcategoryIds.trim().isEmpty()) {
+//			return Collections.emptyList();
+//		}
+//
+//		Set<Integer> allowedCategoryIds = Arrays.stream(taskcategoryIds.split(",")).map(String::trim)
+//				.filter(value -> !value.isEmpty()).map(value -> {
+//					try {
+//						return Integer.valueOf(value);
+//					} catch (NumberFormatException e) {
+//						return null;
+//					}
+//				}).filter(Objects::nonNull).collect(Collectors.toSet());
+//
+//		return list.stream().filter(t -> allowedCategoryIds.contains(t.getTaskcategoryId()))
+//				.collect(Collectors.toList());
+//	}
 
 	private static final int EMPLOYEE_ONLY_TYPE = 1; // i_type = 1: hidden from managers
 

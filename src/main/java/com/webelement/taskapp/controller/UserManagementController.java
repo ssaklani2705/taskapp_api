@@ -165,5 +165,27 @@ public class UserManagementController {
 				@RequestParam(defaultValue = "10") int size, @RequestParam(required = false) String search,
 				@RequestParam(defaultValue = "0") Integer serviceId) {
 			return ResponseEntity.ok(userService.getUserClientCounts(page, size, search, serviceId));
+     }
+	 
+	 
+	 @GetMapping("/getInfo/{userId}")
+		public Map<String, Object> info(@PathVariable Integer userId) {
+			return userService.getDeleteInfo(userId);
+		}
+
+		@PostMapping("/{userId}")
+		public ResponseEntity<Map<String, Object>> delete(@PathVariable Integer userId,
+				@RequestParam(required = false) Integer newUserId, @RequestParam Integer deletedBy) {
+			Map<String, Object> body = new HashMap<>();
+			try {
+				userService.deleteUser(userId, newUserId, deletedBy);
+				body.put("success", true);
+				body.put("message", "User deleted successfully.");
+				return ResponseEntity.ok(body);
+			} catch (IllegalArgumentException e) {
+				body.put("success", false);
+				body.put("message", e.getMessage());
+				return ResponseEntity.badRequest().body(body);
+			}
 		}
 }

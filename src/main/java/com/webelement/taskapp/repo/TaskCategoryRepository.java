@@ -75,14 +75,27 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 			@Param("excludeType") Integer excludeType, @Param("filterServiceFlag") boolean filterServiceFlag,
 			@Param("serviceIds") List<Integer> serviceIds);
 
+//	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
+//			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, " + "CAST(tc.duedatetime AS string), d.sequence) "
+//			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
+//			+ "WHERE tc.status = 1 " + "AND (:managerType = 1 OR :userServiceId = 0 OR tc.serviceId = :userServiceId) "
+//			+ "AND tc.categoryType = :managerType " + "ORDER BY tc.name")
+////	        + "ORDER BY d.sequence ASC, tc.name")
+//	List<TaskCategoryDTO> findActiveTaskCategoriesFilteredNew(@Param("managerType") int managerType,
+//			@Param("userServiceId") int userServiceId);
+	
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
-			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, " + "CAST(tc.duedatetime AS string), d.sequence) "
-			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
-			+ "WHERE tc.status = 1 " + "AND (:managerType = 1 OR :userServiceId = 0 OR tc.serviceId = :userServiceId) "
-			+ "AND tc.categoryType = :managerType " + "ORDER BY tc.name")
-//	        + "ORDER BY d.sequence ASC, tc.name")
-	List<TaskCategoryDTO> findActiveTaskCategoriesFilteredNew(@Param("managerType") int managerType,
-			@Param("userServiceId") int userServiceId);
+	        + "tc.taskcategoryId, tc.departmentId, tc.name, d.name, "
+	        + "CAST(tc.duedatetime AS string), d.sequence) "
+	        + "FROM TaskCategoryEntity tc "
+	        + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
+	        + "WHERE tc.status = 1 "
+	        + "AND (:userServiceId = 0 OR tc.serviceId = :userServiceId) "
+	        + "AND tc.categoryType = :managerType "
+	        + "ORDER BY tc.name")
+	List<TaskCategoryDTO> findActiveTaskCategoriesFilteredNew(
+	        @Param("managerType") int managerType,
+	        @Param("userServiceId") int userServiceId);
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, tc.duedatetime) " + "FROM TaskCategoryEntity tc "
@@ -208,5 +221,12 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 			+ "WHERE tc.status = :status AND tc.categoryType = 2 " + "AND EXISTS ( "
 			+ "SELECT 1 FROM RecurringEntity r WHERE r.taskCatId = tc.taskcategoryId " + ") " + "ORDER BY tc.name ASC")
 	List<TaskCategoryDTO> findByStatusForIndex(@Param("status") Integer status);
+	
+	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
+			+ "t.taskcategoryId, t.name, t.departmentId, t.categoryType, t.serviceId) "
+			+ "FROM TaskCategoryEntity t WHERE t.status = :status AND t.categoryType = :categoryType "
+			+ "AND t.serviceId = :serviceId")
+	List<TaskCategoryDTO> findActiveExternalCategoriesByServiceId(@Param("status") Integer status,
+			@Param("categoryType") Integer categoryType, @Param("serviceId") Integer serviceId);
 
 }

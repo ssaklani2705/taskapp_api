@@ -7,11 +7,14 @@ import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -51,12 +54,40 @@ public class DashboardService {
 	private static final short ST_REOPEN = 3;
 	private static final short ST_ASSIGNEE_RECLOSURE = 4;
 	private static final short ST_ASSIGNOR_CLOSURE = 5;
+	private static final Set<Integer> DIRECTOR_IDS = Set.of(3, 4, 5);   // ADJUST to your real IDs
+	private static final Set<Integer> TL_IDS       = Set.of(6, 8);      // CRM TL, Accounts TL
+	private static final Set<Integer> EXECUTIVE_IDS = Set.of(7, 9);     // CRM Exec, Accounts Exec
+
+	
+
+	// inside the class
+	
+	
 	private final TaskRepository taskRepository;
 	private final ClientRepository clientRepository;
 	private final UserLoginRepository reposatory;
+//	public List<ClientDashboardDTO> findDashboardClients(Integer userId, String isAdmin, String loginType) {
+//		List<Object[]> result = taskRepository.findDashboardClients(userId, isAdmin, loginType);
+//		return result.stream().map(row -> new ClientDashboardDTO((Integer) row[0], (String) row[1]))
+//				.collect(Collectors.toList());
+//	}
+	
 	public List<ClientDashboardDTO> findDashboardClients(Integer userId, String isAdmin, String loginType) {
-		List<Object[]> result = taskRepository.findDashboardClients(userId, isAdmin, loginType);
-		return result.stream().map(row -> new ClientDashboardDTO((Integer) row[0], (String) row[1]))
+		Integer designationId = reposatory.findDesignationIdByUserId(userId);
+		int loginLevel = resolveLoginLevel(designationId);
+		List<Integer> teamIds = resolveTeamIds(userId, loginLevel);
+		int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
+		if (teamIds.isEmpty()) teamIds = List.of(-1);
+
+		return taskRepository.findDashboardTasks(userId, isAdmin, loginType, 0, "N",
+					loginLevel, hasTeamIds, teamIds).stream()
+				.filter(t -> t.getClient() != null)
+				.collect(Collectors.toMap(TaskEntity::getClientId, t -> t.getClient().getName(),
+						(a, b) -> a, java.util.LinkedHashMap::new))
+				.entrySet().stream()
+				.map(e -> new ClientDashboardDTO(e.getKey(), e.getValue()))
+				.sorted(java.util.Comparator.comparing(ClientDashboardDTO::getClientName,
+						String.CASE_INSENSITIVE_ORDER))
 				.collect(Collectors.toList());
 	}
 
@@ -67,7 +98,18 @@ public class DashboardService {
 		LocalDateTime startOfToday = today.atStartOfDay();
 		LocalDateTime startOfTomorrow = today.plusDays(1).atStartOfDay();
 		LocalDateTime now = LocalDateTime.now();
-		List<TaskEntity> tasks = taskRepository.findDashboardTasks(userId, isAdmin, "other", selectedClientId, isHod);
+		
+		Integer designationId = reposatory.findDesignationIdByUserId(userId);
+		int loginLevel = resolveLoginLevel(designationId);
+		List<Integer> teamIds = resolveTeamIds(userId, loginLevel);
+		int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
+		if (teamIds.isEmpty()) {
+			teamIds = List.of(-1); // IN () with an empty list breaks the query
+		}
+
+		List<TaskEntity> tasks = taskRepository.findDashboardTasks(userId, isAdmin, "other",
+				selectedClientId, isHod, loginLevel, hasTeamIds, teamIds);
+//		List<TaskEntity> tasks = taskRepository.findDashboardTasks(userId, isAdmin, "other", selectedClientId, isHod);
 		
 		
 		
@@ -100,13 +142,6 @@ public class DashboardService {
 			return dueDateTime != null && dueDateTime.isBefore(now) && !isDone(task);
 		}).collect(Collectors.toList());
 
-//		List<TaskEntity> todoTasks = tasks.stream()
-//				.filter(task -> task.getTaskStatus() == null || task.getTaskStatus() == TODO)
-//				.collect(Collectors.toList());
-//		List<TaskEntity> inProgressTasks = tasks.stream()
-//				.filter(task -> task.getTaskStatus() != null
-//						&& Arrays.asList((short) 2, (short) 3, (short) 4).contains(task.getTaskStatus()))
-//				.collect(Collectors.toList());
 		List<TaskEntity> todoTasks = tasks.stream()
 				.filter(task -> task.getTaskStatus() == null
 						|| task.getTaskStatus() == TODO
@@ -266,4 +301,29 @@ public class DashboardService {
 //	private long countUnassigned(List<TaskEntity> tasks) {
 //		return tasks.stream().filter(t -> isUnassigned(t) && !isDone(t)).count();
 //	}
+	
+	//new changes
+
+	/** 2 = Director, 3 = TL, 4 = Executive, 1 = System Admin / CGM / others */
+	private int resolveLoginLevel(Integer designationId) {
+		if (designationId == null) return 1;
+		if (DIRECTOR_IDS.contains(designationId)) return 2;
+		if (TL_IDS.contains(designationId)) return 3;
+		if (EXECUTIVE_IDS.contains(designationId)) return 4;
+		return 1;
+	}
+
+	/** Self + direct reportees (+ their reportees for a Director). Empty for executives. */
+	private List<Integer> resolveTeamIds(Integer userId, int loginLevel) {
+		Set<Integer> ids = new LinkedHashSet<>();
+		if (loginLevel == 3 || loginLevel == 2) {
+			ids.add(userId);
+			List<Integer> level1 = reposatory.findUserIdsByReportingIds(List.of(userId));
+			ids.addAll(level1);
+			if (loginLevel == 2 && !level1.isEmpty()) {
+				ids.addAll(reposatory.findUserIdsByReportingIds(level1));
+			}
+		}
+		return new ArrayList<>(ids);
+	}
 }

@@ -175,4 +175,13 @@ public class TaskCategoryDTO {
 	    }
 	}
 	
+	public TaskCategoryDTO(Integer taskcategoryId, String name, Integer departmentId, Integer categoryType,
+			Integer serviceId) {
+		super();
+		this.taskcategoryId = taskcategoryId;
+		this.departmentId = departmentId;
+		this.name = name;
+		this.serviceId = serviceId;
+		this.categoryType = categoryType;
+	}
 }

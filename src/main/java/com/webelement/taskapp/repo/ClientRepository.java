@@ -387,6 +387,8 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 		     + "OR c.accExecutive = :userId")
 		List<ClientEntity> findClientsByExecutiveOrTl(@Param("userId") Integer userId);
 	
-	
+	// ClientRepository
+	long countByCrmExecutive(Integer userId);
+	long countByCrmTl(Integer userId);
 	
 }

@@ -1,7 +1,11 @@
 package com.webelement.taskapp.service.impl;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -14,6 +18,7 @@ import com.webelement.taskapp.dto.TaskReassignReportDto;
 import com.webelement.taskapp.entity.ReassignEntity;
 import com.webelement.taskapp.entity.TaskEntity;
 import com.webelement.taskapp.repo.TaskReassignRepo;
+import com.webelement.taskapp.repo.UserLoginRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,15 +27,39 @@ import lombok.RequiredArgsConstructor;
 public class TaskReassignServiceImpl implements TaskReassignService {
 
 	private final TaskReassignRepo reassignRepo;
+	private final UserLoginRepository userLoginRepository;
 
 	@Override
 	public Page<OldUserTaskCountDto> getOldUserTaskCount(int page, int size, LocalDateTime fromDate,
-			LocalDateTime toDate, String search, String departmentIds) {
+			LocalDateTime toDate, String search, String departmentIds, Integer userId, Integer loginLevel) {
+
 		LocalDateTime toExclusive = (toDate == null) ? null : toDate.toLocalDate().plusDays(1).atStartOfDay();
 		String userName = (search == null || search.trim().isEmpty()) ? null : search.trim();
 		String departments = (departmentIds == null || departmentIds.trim().isEmpty()) ? null : departmentIds.trim();
+
+		int level = (loginLevel == null) ? 1 : loginLevel;
+		List<Integer> teamIds = resolveTeamIds(userId, level);
+		int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
+		if (teamIds.isEmpty()) {
+			teamIds = Collections.singletonList(-1);   // IN () with an empty list breaks the query
+		}
+
 		return reassignRepo.getOldUserTaskCount(fromDate, toExclusive, userName, departments,
-				PageRequest.of(page, size));
+				userId, level, hasTeamIds, teamIds, PageRequest.of(page, size));
+	}
+	
+	/** TL = self + reportees, Director = self + reportees + their reportees, others = empty */
+	private List<Integer> resolveTeamIds(Integer userId, int loginLevel) {
+		Set<Integer> ids = new LinkedHashSet<>();
+		if (loginLevel == 3 || loginLevel == 2) {
+			ids.add(userId);
+			List<Integer> level1 = userLoginRepository.findUserIdsByReportingIds(Collections.singletonList(userId));
+			ids.addAll(level1);
+			if (loginLevel == 2 && !level1.isEmpty()) {
+				ids.addAll(userLoginRepository.findUserIdsByReportingIds(level1));
+			}
+		}
+		return new ArrayList<>(ids);
 	}
 
 	@Override
@@ -50,15 +79,24 @@ public class TaskReassignServiceImpl implements TaskReassignService {
 
 	@Override
 	public Page<TaskReassignReportDto> getTaskReassignReport(int page, int size, LocalDateTime fromDate,
-			LocalDateTime toDate, int taskCategoryId, int clientId, int userId, String search, List<Integer> deptIds) {
+			LocalDateTime toDate, int taskCategoryId, int clientId, int userId, String search, List<Integer> deptIds,
+			Integer loginUserId, Integer loginLevel) {
 
 		LocalDateTime toExclusive = (toDate == null) ? null : toDate.toLocalDate().plusDays(1).atStartOfDay();
 
 		int departmentFilter = (deptIds == null || deptIds.isEmpty()) ? 0 : 1;
-		List<Integer> ids = departmentFilter == 0 ? List.of(-1) : deptIds;
+		List<Integer> ids = departmentFilter == 0 ? Collections.singletonList(-1) : deptIds;
+
+		int level = (loginLevel == null) ? 1 : loginLevel;
+		List<Integer> teamIds = resolveTeamIds(loginUserId, level);
+		int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
+		if (teamIds.isEmpty()) {
+			teamIds = Collections.singletonList(-1);   // IN () with an empty list breaks the query
+		}
 
 		return reassignRepo.getTaskReassignReport(PageRequest.of(page, size), fromDate, toExclusive, taskCategoryId,
-				clientId, userId, search, departmentFilter, ids).map(this::toDto);
+				clientId, userId, search, departmentFilter, ids,
+				loginUserId, level, hasTeamIds, teamIds).map(this::toDto);
 	}
 
 }

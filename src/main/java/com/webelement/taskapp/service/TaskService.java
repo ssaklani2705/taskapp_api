@@ -60,8 +60,10 @@ public interface TaskService {
 	
 	public TaskEditDTO getTaskById(Integer taskId);
 
-	 Page<TaskRatingSummaryProjection> getTaskRatingSummary(LocalDate fromDate, LocalDate toDate, String username,
-	            List<Integer> departmentIds, int page, int size);
+//	 Page<TaskRatingSummaryProjection> getTaskRatingSummary(LocalDate fromDate, LocalDate toDate, String username,
+//	            List<Integer> departmentIds, int page, int size);
+	Page<TaskRatingSummaryProjection> getTaskRatingSummary(LocalDate fromDate, LocalDate toDate, String username,
+	        List<Integer> departmentIds, int page, int size, Integer userId, Integer loginLevel);
 	    List<DepartmentFilterProjection> getRatingReportDepartments(String username);
 
 	    ResponseEntity<ApiResponse<?>> updateTaskBuddy(Integer taskId, Integer buddyId, Integer userId,

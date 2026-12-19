@@ -34,41 +34,75 @@ public class TaskReassignReportContoller {
 	
 	private final TaskReassignService taskReassignService;
 	
+//	@GetMapping("/old-user-task-count")
+//    public Page<OldUserTaskCountDto> getOldUserTaskCount(@RequestParam(defaultValue = "0") int page,
+//            @RequestParam(defaultValue = "10") int size,
+//            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+//            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+//            @RequestParam(required = false) String search, @RequestParam(required = false) String departmentIds) {
+//
+//
+//        return taskReassignService.getOldUserTaskCount(page, size, fromDate != null ? fromDate.atStartOfDay() : null,
+//                toDate != null ? toDate.atStartOfDay() : null, search, departmentIds);
+//    }
+	
 	@GetMapping("/old-user-task-count")
-    public Page<OldUserTaskCountDto> getOldUserTaskCount(@RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
-            @RequestParam(required = false) String search, @RequestParam(required = false) String departmentIds) {
+	public Page<OldUserTaskCountDto> getOldUserTaskCount(@RequestParam(defaultValue = "0") int page,
+	        @RequestParam(defaultValue = "10") int size,
+	        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+	        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+	        @RequestParam(required = false) String search, @RequestParam(required = false) String departmentIds,
+	        @RequestParam Integer userId, @RequestParam(defaultValue = "1") Integer loginLevel) {
 
-
-        return taskReassignService.getOldUserTaskCount(page, size, fromDate != null ? fromDate.atStartOfDay() : null,
-                toDate != null ? toDate.atStartOfDay() : null, search, departmentIds);
-    }
+	    return taskReassignService.getOldUserTaskCount(page, size,
+	            fromDate != null ? fromDate.atStartOfDay() : null,
+	            toDate != null ? toDate.atStartOfDay() : null,
+	            search, departmentIds, userId, loginLevel);
+	}
 	
 	  @GetMapping("/reassign-summary/departments")
 	    public List<DepartmentFilterProjection> getRatingReportDepartments() {
 	        return taskReassignService.getReassignSummaryReportDepartments();
 	    }
 	
-	@GetMapping("/report")
-	public ResponseEntity<Page<TaskReassignReportDto>> getTaskReassignReport(@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size, @RequestParam(required = false) String fromDate,
-			@RequestParam(required = false) String toDate, @RequestParam(defaultValue = "0") int taskCategoryId,
-			@RequestParam(defaultValue = "0") int clientId, @RequestParam(defaultValue = "0") int userId,
-			@RequestParam(defaultValue = "") String search, @RequestParam(defaultValue = "") String departmentIds) {
+//	@GetMapping("/report")
+//	public ResponseEntity<Page<TaskReassignReportDto>> getTaskReassignReport(@RequestParam(defaultValue = "0") int page,
+//			@RequestParam(defaultValue = "10") int size, @RequestParam(required = false) String fromDate,
+//			@RequestParam(required = false) String toDate, @RequestParam(defaultValue = "0") int taskCategoryId,
+//			@RequestParam(defaultValue = "0") int clientId, @RequestParam(defaultValue = "0") int userId,
+//			@RequestParam(defaultValue = "") String search, @RequestParam(defaultValue = "") String departmentIds) {
+//
+//		LocalDateTime from = parseDate(fromDate);
+//		LocalDateTime to = parseDate(toDate);
+//		 List<Integer> deptIds = Arrays.stream(departmentIds.split(","))
+//		            .map(String::trim)
+//		            .filter(s -> !s.isEmpty())
+//		            .map(Integer::valueOf)
+//		            .collect(Collectors.toList());
+//
+//		return ResponseEntity.ok(taskReassignService.getTaskReassignReport(page, size, from, to, taskCategoryId,
+//				clientId, userId, search,deptIds));
+//	}
+	  
+	  @GetMapping("/report")
+	  public ResponseEntity<Page<TaskReassignReportDto>> getTaskReassignReport(@RequestParam(defaultValue = "0") int page,
+	  		@RequestParam(defaultValue = "10") int size, @RequestParam(required = false) String fromDate,
+	  		@RequestParam(required = false) String toDate, @RequestParam(defaultValue = "0") int taskCategoryId,
+	  		@RequestParam(defaultValue = "0") int clientId, @RequestParam(defaultValue = "0") int userId,
+	  		@RequestParam(defaultValue = "") String search, @RequestParam(defaultValue = "") String departmentIds,
+	  		@RequestParam Integer loginUserId, @RequestParam(defaultValue = "1") Integer loginLevel) {
 
-		LocalDateTime from = parseDate(fromDate);
-		LocalDateTime to = parseDate(toDate);
-		 List<Integer> deptIds = Arrays.stream(departmentIds.split(","))
-		            .map(String::trim)
-		            .filter(s -> !s.isEmpty())
-		            .map(Integer::valueOf)
-		            .collect(Collectors.toList());
+	  	LocalDateTime from = parseDate(fromDate);
+	  	LocalDateTime to = parseDate(toDate);
+	  	List<Integer> deptIds = Arrays.stream(departmentIds.split(","))
+	  			.map(String::trim)
+	  			.filter(s -> !s.isEmpty())
+	  			.map(Integer::valueOf)
+	  			.collect(Collectors.toList());
 
-		return ResponseEntity.ok(taskReassignService.getTaskReassignReport(page, size, from, to, taskCategoryId,
-				clientId, userId, search,deptIds));
-	}
+	  	return ResponseEntity.ok(taskReassignService.getTaskReassignReport(page, size, from, to, taskCategoryId,
+	  			clientId, userId, search, deptIds, loginUserId, loginLevel));
+	  }
 
 	private LocalDateTime parseDate(String date) {
 	    if (date == null || date.isBlank()) {

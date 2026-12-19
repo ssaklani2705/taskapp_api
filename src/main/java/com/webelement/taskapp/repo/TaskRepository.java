@@ -288,31 +288,94 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 	@Query("SELECT tc.duedatetime FROM TaskCategoryEntity tc WHERE tc.taskcategoryId = :taskCategoryId")
 	String findDueTimeByTaskCategoryId(@Param("taskCategoryId") Integer taskCategoryId);
 
+//	@EntityGraph(attributePaths = { "client", "taskCategory", "assignedUser", "assignedByUser" })
+//	@Query("SELECT t " + "FROM TaskEntity t "
+//			+ "WHERE t.status = 1 AND (:selectedClientId = 0 OR t.clientId = :selectedClientId) " + "AND ("
+//			// ADMIN LOGIN
+//			+ "    :isAdmin = 'Y' " + "    OR "
+//			// HOD: all tasks of own task categories
+//			+ "    (" + "        :isHod = 'Y' " + "        AND EXISTS (" + "            SELECT 1 "
+//			+ "            FROM UserLoginEntity h " + "            WHERE h.userId = :userId "
+//			+ "            AND CONCAT(',', REPLACE(h.taskcategoryIds, ' ', ''), ',') "
+//			+ "                LIKE CONCAT('%,', t.taskCategoryId, ',%') " + "        )" + "    )" + "    OR "
+//			// NON-MANAGER LOGIN
+//			+ "    (" + "        :loginType <> 'manager' " + "        AND (" + "            t.assignedTo = :userId "
+//			+ "            OR t.addedBy = :userId " + "            OR ("
+//			+ "                :isAdmin <> 'Y' AND (t.assignedTo = 0 OR t.assignedTo IS NULL) "
+//			+ "                AND EXISTS (" + "                    SELECT 1 "
+//			+ "                    FROM TaskCategoryEntity tc2 "
+//			+ "                    WHERE tc2.taskcategoryId = t.taskCategoryId " + "                    AND EXISTS ("
+//			+ "                        SELECT 1 " + "                        FROM UserLoginEntity ul "
+//			+ "                        WHERE ul.userId = :userId "
+//			+ "                        AND CONCAT(',', ul.departmentIdsCsv, ',') "
+//			+ "                            LIKE CONCAT('%,', tc2.departmentId, ',%') " + "                    )"
+//			+ "                )" + "            )" + "        )" + "    )" + ") ORDER BY t.date DESC")
+//	List<TaskEntity> findDashboardTasks(@Param("userId") Integer userId, @Param("isAdmin") String isAdmin,
+//			@Param("loginType") String loginType, @Param("selectedClientId") Integer selectedClientId,
+//			@Param("isHod") String isHod);
+	
 	@EntityGraph(attributePaths = { "client", "taskCategory", "assignedUser", "assignedByUser" })
-	@Query("SELECT t " + "FROM TaskEntity t "
-			+ "WHERE t.status = 1 AND (:selectedClientId = 0 OR t.clientId = :selectedClientId) " + "AND ("
-			// ADMIN LOGIN
-			+ "    :isAdmin = 'Y' " + "    OR "
-			// HOD: all tasks of own task categories
-			+ "    (" + "        :isHod = 'Y' " + "        AND EXISTS (" + "            SELECT 1 "
-			+ "            FROM UserLoginEntity h " + "            WHERE h.userId = :userId "
-			+ "            AND CONCAT(',', REPLACE(h.taskcategoryIds, ' ', ''), ',') "
-			+ "                LIKE CONCAT('%,', t.taskCategoryId, ',%') " + "        )" + "    )" + "    OR "
-			// NON-MANAGER LOGIN
-			+ "    (" + "        :loginType <> 'manager' " + "        AND (" + "            t.assignedTo = :userId "
-			+ "            OR t.addedBy = :userId " + "            OR ("
-			+ "                :isAdmin <> 'Y' AND (t.assignedTo = 0 OR t.assignedTo IS NULL) "
-			+ "                AND EXISTS (" + "                    SELECT 1 "
-			+ "                    FROM TaskCategoryEntity tc2 "
-			+ "                    WHERE tc2.taskcategoryId = t.taskCategoryId " + "                    AND EXISTS ("
-			+ "                        SELECT 1 " + "                        FROM UserLoginEntity ul "
-			+ "                        WHERE ul.userId = :userId "
-			+ "                        AND CONCAT(',', ul.departmentIdsCsv, ',') "
-			+ "                            LIKE CONCAT('%,', tc2.departmentId, ',%') " + "                    )"
-			+ "                )" + "            )" + "        )" + "    )" + ") ORDER BY t.date DESC")
-	List<TaskEntity> findDashboardTasks(@Param("userId") Integer userId, @Param("isAdmin") String isAdmin,
-			@Param("loginType") String loginType, @Param("selectedClientId") Integer selectedClientId,
-			@Param("isHod") String isHod);
+	@Query("SELECT t FROM TaskEntity t "
+		+ "LEFT JOIN ClientEntity c ON c.clientId = t.clientId "
+		+ "LEFT JOIN TaskCategoryEntity tc ON tc.taskcategoryId = t.taskCategoryId "
+		+ "WHERE t.status = 1 AND (:selectedClientId = 0 OR t.clientId = :selectedClientId) "
+		+ "AND ( "
+
+		// ---- EXECUTIVE: assigned to him, buddy, added by him, or unassigned in his categories ----
+		+ "     (:loginLevel = 4 AND ( "
+		+ "          t.assignedTo = :userId OR t.buddyId = :userId OR t.addedBy = :userId "
+		+ "          OR ((t.assignedTo = 0 OR t.assignedTo IS NULL) AND EXISTS ( "
+		+ "               SELECT 1 FROM UserLoginEntity ul "
+		+ "               WHERE ul.userId = :userId "
+		+ "               AND CONCAT(',', REPLACE(ul.taskcategoryIds, ' ', ''), ',') "
+		+ "                   LIKE CONCAT('%,', t.taskCategoryId, ',%'))))) "
+
+		// ---- TL: own and own executives' records ----
+		+ "     OR (:loginLevel = 3 AND (t.assignedTo IN (:teamIds) "
+		+ "          OR t.buddyId IN (:teamIds) OR t.addedBy IN (:teamIds))) "
+
+		// ---- DIRECTOR: own, team, HOD categories, own department(s) ----
+		+ "     OR (:loginLevel = 2 AND ( "
+		+ "          t.assignedTo = :userId OR t.addedBy = :userId OR t.buddyId = :userId "
+		+ "          OR (:hasTeamIds = 1 AND (t.assignedTo IN (:teamIds) "
+		+ "               OR t.buddyId IN (:teamIds) OR t.addedBy IN (:teamIds))) "
+		+ "          OR (:isHod = 'Y' AND EXISTS ( "
+		+ "               SELECT 1 FROM UserLoginEntity h "
+		+ "               WHERE h.userId = :userId "
+		+ "               AND CONCAT(',', REPLACE(h.taskcategoryIds, ' ', ''), ',') "
+		+ "                   LIKE CONCAT('%,', t.taskCategoryId, ',%'))) "
+		+ "          OR EXISTS ( "
+		+ "               SELECT 1 FROM UserLoginEntity d "
+		+ "               WHERE d.userId = :userId "
+		+ "               AND d.departmentIdsCsv IS NOT NULL AND d.departmentIdsCsv <> '' "
+		+ "               AND CONCAT(',', REPLACE(d.departmentIdsCsv, ' ', ''), ',') "
+		+ "                   LIKE CONCAT('%,', tc.departmentId, ',%')))) "
+
+		// ---- CGM / System Admin / others ----
+		+ "     OR (:loginLevel NOT IN (2, 3, 4) AND ( "
+		+ "          :isAdmin = 'Y' "
+		+ "          OR (:isHod = 'Y' AND EXISTS ( "
+		+ "               SELECT 1 FROM UserLoginEntity h "
+		+ "               WHERE h.userId = :userId "
+		+ "               AND CONCAT(',', REPLACE(h.taskcategoryIds, ' ', ''), ',') "
+		+ "                   LIKE CONCAT('%,', t.taskCategoryId, ',%'))) "
+		+ "          OR (:loginType = 'manager' AND ( "
+		+ "               t.assignedTo = :userId OR t.addedBy = :userId OR c.managerId = :userId)) "
+		+ "          OR (:loginType <> 'manager' AND ( "
+		+ "               t.assignedTo = :userId OR t.buddyId = :userId OR t.addedBy = :userId "
+		+ "               OR ((t.assignedTo = 0 OR t.assignedTo IS NULL) AND EXISTS ( "
+		+ "                    SELECT 1 FROM UserLoginEntity ul "
+		+ "                    WHERE ul.userId = :userId "
+		+ "                    AND CONCAT(',', REPLACE(ul.taskcategoryIds, ' ', ''), ',') "
+		+ "                        LIKE CONCAT('%,', t.taskCategoryId, ',%'))))) "
+		+ "          OR (:hasTeamIds = 1 AND t.assignedTo IN (:teamIds)) "
+		+ "     )) "
+		+ ") ORDER BY t.date DESC")
+	List<TaskEntity> findDashboardTasks(@Param("userId") Integer userId,
+			@Param("isAdmin") String isAdmin, @Param("loginType") String loginType,
+			@Param("selectedClientId") Integer selectedClientId, @Param("isHod") String isHod,
+			@Param("loginLevel") Integer loginLevel, @Param("hasTeamIds") int hasTeamIds,
+			@Param("teamIds") List<Integer> teamIds);
 
 	@Query("SELECT COUNT(t) " + "FROM TaskEntity t " + "JOIN t.client c " + "WHERE t.status = 1 "
 			+ "AND (:clientId = 0 OR t.clientId = :clientId) " + "AND (" + "    t.assignedTo = :userId "
@@ -440,8 +503,17 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 	        + "AND (:username IS NULL OR TRIM(:username) = '' "
 	        + "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :username, '%'))) "
 	        + "AND (:departmentIds IS NULL OR "
-	        + "u.s_departmentids REGEXP CONCAT('(^|,)(', "
-	        + "REPLACE(:departmentIds, ',', '|'), ')(,|$)')) "
+	        + "u.s_departmentids REGEXP CONCAT('(^|,)(', REPLACE(:departmentIds, ',', '|'), ')(,|$)')) "
+
+	        // ================= Access Control =================
+	        + "AND ( "
+	        + "     (:loginLevel = 4 AND u.i_userid = :userId) "
+	        + "     OR (:loginLevel = 3 AND u.i_userid IN (:teamIds)) "
+	        + "     OR (:loginLevel = 2 AND (u.i_userid = :userId "
+	        + "          OR (:hasTeamIds = 1 AND u.i_userid IN (:teamIds)))) "
+	        + "     OR (:loginLevel NOT IN (2, 3, 4)) "
+	        + ") "
+
 	        + "GROUP BY u.i_userid, u.s_firstname "
 	        + "ORDER BY u.s_firstname ASC",
 
@@ -450,8 +522,14 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 	                + "AND (:username IS NULL OR TRIM(:username) = '' "
 	                + "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :username, '%'))) "
 	                + "AND (:departmentIds IS NULL OR "
-	                + "u.s_departmentids REGEXP CONCAT('(^|,)(', "
-	                + "REPLACE(:departmentIds, ',', '|'), ')(,|$)'))",
+	                + "u.s_departmentids REGEXP CONCAT('(^|,)(', REPLACE(:departmentIds, ',', '|'), ')(,|$)')) "
+	                + "AND ( "
+	                + "     (:loginLevel = 4 AND u.i_userid = :userId) "
+	                + "     OR (:loginLevel = 3 AND u.i_userid IN (:teamIds)) "
+	                + "     OR (:loginLevel = 2 AND (u.i_userid = :userId "
+	                + "          OR (:hasTeamIds = 1 AND u.i_userid IN (:teamIds)))) "
+	                + "     OR (:loginLevel NOT IN (2, 3, 4)) "
+	                + ")",
 
 	        nativeQuery = true)
 	Page<TaskRatingSummaryProjection> findTaskRatingSummary(
@@ -459,7 +537,46 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 	        @Param("toDate") LocalDateTime toDate,
 	        @Param("username") String username,
 	        @Param("departmentIds") String departmentIds,
+	        @Param("userId") Integer userId,
+	        @Param("loginLevel") Integer loginLevel,
+	        @Param("hasTeamIds") int hasTeamIds,
+	        @Param("teamIds") List<Integer> teamIds,
 	        Pageable pageable);
+	
+//	@Query(value = "SELECT "
+//	        + "u.s_firstname AS name, "
+//	        + "COUNT(t.i_taskid) AS totalTasks, "
+//	        + "COUNT(NULLIF(t.d_rating, 0)) AS ratedTasks, "
+//	        + "ROUND(AVG(NULLIF(t.d_rating, 0)), 2) AS avgRating "
+//	        + "FROM t_userlogin u "
+//	        + "LEFT JOIN t_task t ON u.i_userid = t.i_assignedto "
+//	        + "AND t.i_status = 1 "
+//	        + "AND (:fromDate IS NULL OR t.d_date >= :fromDate) "
+//	        + "AND (:toDate IS NULL OR t.d_date < :toDate) "
+//	        + "WHERE u.i_status = 1 "
+//	        + "AND (:username IS NULL OR TRIM(:username) = '' "
+//	        + "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :username, '%'))) "
+//	        + "AND (:departmentIds IS NULL OR "
+//	        + "u.s_departmentids REGEXP CONCAT('(^|,)(', "
+//	        + "REPLACE(:departmentIds, ',', '|'), ')(,|$)')) "
+//	        + "GROUP BY u.i_userid, u.s_firstname "
+//	        + "ORDER BY u.s_firstname ASC",
+//
+//	        countQuery = "SELECT COUNT(*) FROM t_userlogin u "
+//	                + "WHERE u.i_status = 1 "
+//	                + "AND (:username IS NULL OR TRIM(:username) = '' "
+//	                + "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :username, '%'))) "
+//	                + "AND (:departmentIds IS NULL OR "
+//	                + "u.s_departmentids REGEXP CONCAT('(^|,)(', "
+//	                + "REPLACE(:departmentIds, ',', '|'), ')(,|$)'))",
+//
+//	        nativeQuery = true)
+//	Page<TaskRatingSummaryProjection> findTaskRatingSummary(
+//	        @Param("fromDate") LocalDateTime fromDate,
+//	        @Param("toDate") LocalDateTime toDate,
+//	        @Param("username") String username,
+//	        @Param("departmentIds") String departmentIds,
+//	        Pageable pageable);
 
 //	@Query(value = "SELECT " + "u.s_firstname AS name, " + "COUNT(*) AS totalTasks, "
 //            + "COUNT(NULLIF(t.d_rating, 0)) AS ratedTasks, " + "ROUND(AVG(NULLIF(t.d_rating, 0)), 2) AS avgRating "
@@ -500,4 +617,10 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Integer> {
 		     + "WHERE t.assignedTo = :userId "
 		     + "AND t.taskStatus <> 5")
 		List<TaskEntity> findOpenTasksByUser(@Param("userId") Integer userId);
+    
+ // TaskRepository
+    @Query("SELECT COUNT(t) FROM TaskEntity t "
+         + "WHERE (t.assignedTo = :userId OR t.addedBy = :userId) "
+         + "AND (t.taskStatus IS NULL OR t.taskStatus <> 3)")
+    long countOpenTasksByUser(@Param("userId") Integer userId);
 }

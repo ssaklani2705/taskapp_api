@@ -13,6 +13,7 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
@@ -1444,4 +1445,147 @@ public class UserManagementService {
 
 		return loginRepository.findUserClientCounts(pageable, search != null ? search.trim() : null, serviceId);
 	}
+	
+	//USER DELETE FUNCTIONALITY
+
+	private static final int ACTIVE = 1;
+	private static final int DELETED = 3;
+
+	private final UserLoginRepository repo;
+
+	/** i_taskstatus: 1 Assigned, 2 Assignee Closure, 3 Re-Open, 4 Assignee Re-Closure (5 Assignor Closure = closed) */
+	private final List<Short> openStatuses;
+
+//	public UserDeleteService(UserLoginRepository repo,
+//			@Value("${app.task.open-statuses:1,2,3,4}") List<Short> openStatuses) {
+//		this.repo = repo;
+//		this.openStatuses = openStatuses;
+//	}
+	
+	// open = every task status except 5 (final closed)
+	private static final List<Short> OPEN_STATUSES =
+			Arrays.asList((short) 1, (short) 2, (short) 3, (short) 4);
+
+//	private long countClients(UserLoginEntity user) {
+//		if (user.getDesignationId() == null) {
+//			return 0;
+//		}
+//		return repo.countAssignedClients(user.getUserId(), user.getDesignationId());
+//	}
+
+	// not readOnly: findForDelete takes a row lock
+	@Transactional
+	public Map<String, Object> getDeleteInfo(Integer userId) {
+		UserLoginEntity user = findUser(userId);
+
+//		long clientCount = countClients(user);
+//		long taskCount = repo.countOpenTasks(userId, openStatuses);
+//		long userCount = repo.countReportees(userId);
+//		boolean needsReassign = clientCount + taskCount + userCount > 0;
+
+		long clientCount = countClients(user);
+		long taskCount = repo.countOpenTasks(userId, OPEN_STATUSES);
+		long userCount = repo.countReportees(userId);
+		boolean needsReassign = clientCount + taskCount + userCount > 0;
+
+		List<Map<String, Object>> candidates = new ArrayList<>();
+		if (needsReassign) {
+			for (UserLoginEntity c : findCandidates(user)) {
+				Map<String, Object> row = new HashMap<>();
+				row.put("userId", c.getUserId());
+				row.put("firstName", c.getFirstName());
+				candidates.add(row);
+			}
+		}
+
+		Map<String, Object> info = new HashMap<>();
+		info.put("userId", userId);
+		info.put("userName", user.getFirstName());
+		info.put("reportingPersonId", user.getReportingPersonId());
+		info.put("clientCount", clientCount);
+		info.put("taskCount", taskCount);
+		info.put("userCount", userCount);
+		info.put("candidates", candidates);
+		return info;
+	}
+
+	/** Reassigns everything and deletes the user. All or nothing. */
+	@Transactional
+	public void deleteUser(Integer userId, Integer newUserId, Integer deletedBy) {
+		if (userId.equals(deletedBy)) {
+			throw new IllegalArgumentException("You cannot delete your own account.");
+		}
+
+		UserLoginEntity user = findUser(userId);
+
+		// counted again here: data may have changed since the screen was opened
+		long clientCount = countClients(user);
+		long taskCount = repo.countOpenTasks(userId, openStatuses);
+		long userCount = repo.countReportees(userId);
+
+		if (clientCount + taskCount + userCount > 0) {
+			boolean valid = newUserId != null
+					&& findCandidates(user).stream().anyMatch(c -> c.getUserId().equals(newUserId));
+			if (!valid) {
+				throw new IllegalArgumentException("Please select a valid user to take over.");
+			}
+
+			if (clientCount > 0) {
+				reassignClients(user.getDesignationId(), userId, newUserId);
+			}
+			if (taskCount > 0) {
+				repo.reassignAssignedTo(userId, newUserId, openStatuses);
+				repo.reassignAddedBy(userId, newUserId, openStatuses);
+				repo.reassignBuddy(userId, newUserId, openStatuses);
+			}
+			if (userCount > 0) {
+				repo.reassignReportees(userId, newUserId);
+			}
+		}
+
+		repo.deleteUser(DELETED, userId); // soft delete
+	}
+
+	private UserLoginEntity findUser(Integer userId) {
+		return repo.findForDelete(userId)
+				.orElseThrow(() -> new IllegalArgumentException("User not found or already deleted."));
+	}
+
+	/** Active users with the same designation under the same reporting person */
+	private List<UserLoginEntity> findCandidates(UserLoginEntity user) {
+		if (user.getDesignationId() == null) {
+			return Collections.emptyList();
+		}
+		List<UserLoginEntity> list = new ArrayList<>(repo.findByReportingPersonIdAndDesignationIdAndStatusAndUserIdNot(
+				user.getReportingPersonId(), user.getDesignationId(), ACTIVE, user.getUserId()));
+		list.sort(Comparator.comparing(UserLoginEntity::getFirstName,
+				Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
+		return list;
+	}
+
+	private long countClients(UserLoginEntity user) {
+		Integer designationId = user.getDesignationId();
+		return designationId == null ? 0 : repo.countAssignedClients(user.getUserId(), designationId);
+	}
+
+	/** only called when countClients is above 0, so designationId is 6 to 9 */
+	private void reassignClients(int designationId, Integer userId, Integer newUserId) {
+		switch (designationId) {
+		case 6:
+			repo.reassignCrmTl(userId, newUserId);
+			break;
+		case 7:
+			repo.reassignCrmExecutive(userId, newUserId);
+			break;
+		case 8:
+			repo.reassignAccountTl(userId, newUserId);
+			break;
+		case 9:
+			repo.reassignAccountExecutive(userId, newUserId);
+			break;
+		default:
+			throw new IllegalStateException("No client column for designation " + designationId);
+		}
+	}
+	
 }

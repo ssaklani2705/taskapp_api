@@ -20,24 +20,63 @@ public interface GenericRecurringRepository extends JpaRepository<GenericRecurri
 
 	Optional<GenericRecurringEntity> findById(Integer recurringId);
 
-	@Query("SELECT new com.webelement.taskapp.dto.GenericRecurringDTO(" + "r.genericRecurringId, " + "r.forValue, "
-			+ "r.date, " + "r.day, " + "r.description, " + "r.month, " + "r.status, " + "r.taskCatId, " + "tc.name, "
-			+ "r.title, " + "r.type, " + "r.priority, " + "r.time) " + "FROM GenericRecurringEntity r "
+//	@Query("SELECT new com.webelement.taskapp.dto.GenericRecurringDTO(" + "r.genericRecurringId, " + "r.forValue, "
+//			+ "r.date, " + "r.day, " + "r.description, " + "r.month, " + "r.status, " + "r.taskCatId, " + "tc.name, "
+//			+ "r.title, " + "r.type, " + "r.priority, " + "r.time) " + "FROM GenericRecurringEntity r "
+//			+ "LEFT JOIN TaskCategoryEntity tc " + "ON r.taskCatId = tc.taskcategoryId "
+//			+ "WHERE r.genericRecurringId > 0 " + "AND (:status IS NULL OR r.status = :status) "
+//			+ "AND (:priority IS NULL OR :priority = 0 OR r.priority = :priority) " + "AND (" + ":isAdmin = 'Y' "
+//			+ "OR (:loginType = 'manager' AND :isAdmin <> 'Y') " + "OR (" + ":loginType <> 'manager' "
+//			+ "AND FUNCTION('FIND_IN_SET', " + "CAST(r.taskCatId AS string), "
+//			+ "(SELECT u.taskcategoryIds FROM UserLoginEntity u " + "WHERE u.userId = :userId)" + ") > 0" + ")" + ") "
+//			+ "AND (:type IS NULL OR r.type = :type) " + "AND (:taskCatId IS NULL OR r.taskCatId = :taskCatId) "
+//			+ "AND (:forValue IS NULL OR r.forValue = :forValue)" + "AND (" + ":search IS NULL " + "OR :search = '' "
+//			+ "OR LOWER(r.title) LIKE LOWER(CONCAT('%', :search, '%')) "
+//			+ "OR LOWER(r.description) LIKE LOWER(CONCAT('%', :search, '%'))" + ") "
+//			+ "ORDER BY r.status ASC, r.regDate DESC")
+//	Page<GenericRecurringDTO> findGenericRecurringDetails(Pageable pageable, @Param("status") Short status,
+//			@Param("search") String search, @Param("type") Short type, @Param("taskCatId") Integer taskCatId,
+//			@Param("forValue") Integer forValue, @Param("isAdmin") String isAdmin, @Param("loginType") String loginType,
+//			@Param("userId") Integer userId, @Param("priority") Integer priority);
+	@Query(value = "SELECT new com.webelement.taskapp.dto.GenericRecurringDTO(" + "r.genericRecurringId, "
+			+ "r.forValue, " + "r.date, " + "r.day, " + "r.description, " + "r.month, " + "r.status, " + "r.taskCatId, "
+			+ "tc.name, " + "r.title, " + "r.type, " + "r.priority, " + "r.time) " + "FROM GenericRecurringEntity r "
 			+ "LEFT JOIN TaskCategoryEntity tc " + "ON r.taskCatId = tc.taskcategoryId "
 			+ "WHERE r.genericRecurringId > 0 " + "AND (:status IS NULL OR r.status = :status) "
-			+ "AND (:priority IS NULL OR :priority = 0 OR r.priority = :priority) " + "AND (" + ":isAdmin = 'Y' "
-			+ "OR (:loginType = 'manager' AND :isAdmin <> 'Y') " + "OR (" + ":loginType <> 'manager' "
-			+ "AND FUNCTION('FIND_IN_SET', " + "CAST(r.taskCatId AS string), "
-			+ "(SELECT u.taskcategoryIds FROM UserLoginEntity u " + "WHERE u.userId = :userId)" + ") > 0" + ")" + ") "
-			+ "AND (:type IS NULL OR r.type = :type) " + "AND (:taskCatId IS NULL OR r.taskCatId = :taskCatId) "
-			+ "AND (:forValue IS NULL OR r.forValue = :forValue)" + "AND (" + ":search IS NULL " + "OR :search = '' "
+			+ "AND (:priority IS NULL OR :priority = 0 OR r.priority = :priority) " + "AND ( " + ":isAdmin = 'Y' "
+			+ "OR :designationId IN (1, 2) " + "OR ( " + ":serviceId IS NOT NULL " + "AND EXISTS ( "
+			+ "SELECT tc2.taskcategoryId " + "FROM TaskCategoryEntity tc2 " + "WHERE tc2.taskcategoryId = r.taskCatId "
+			+ "AND tc2.serviceId = :serviceId " + "AND tc2.categoryType = 2 " + ") " + ") " + "OR ( "
+			+ ":serviceId IS NULL " + "AND :designationId NOT IN (1, 2) " + "AND ( " + ":loginType = 'manager' "
+			+ "OR ( " + ":loginType <> 'manager' " + "AND FUNCTION('FIND_IN_SET', " + "CAST(r.taskCatId AS string), "
+			+ "(SELECT u.taskcategoryIds " + "FROM UserLoginEntity u " + "WHERE u.userId = :userId) " + ") > 0 " + ") "
+			+ ") " + ") " + ") " + "AND (:type IS NULL OR r.type = :type) "
+			+ "AND (:taskCatId IS NULL OR r.taskCatId = :taskCatId) "
+			+ "AND (:forValue IS NULL OR r.forValue = :forValue) " + "AND ( " + ":search IS NULL " + "OR :search = '' "
 			+ "OR LOWER(r.title) LIKE LOWER(CONCAT('%', :search, '%')) "
-			+ "OR LOWER(r.description) LIKE LOWER(CONCAT('%', :search, '%'))" + ") "
-			+ "ORDER BY r.status ASC, r.regDate DESC")
+			+ "OR LOWER(r.description) LIKE LOWER(CONCAT('%', :search, '%')) " + ") "
+			+ "ORDER BY r.status ASC, r.regDate DESC", countQuery = "SELECT COUNT(r.genericRecurringId) "
+					+ "FROM GenericRecurringEntity r " + "LEFT JOIN TaskCategoryEntity tc "
+					+ "ON r.taskCatId = tc.taskcategoryId " + "WHERE r.genericRecurringId > 0 "
+					+ "AND (:status IS NULL OR r.status = :status) "
+					+ "AND (:priority IS NULL OR :priority = 0 OR r.priority = :priority) " + "AND ( "
+					+ ":isAdmin = 'Y' " + "OR :designationId IN (1, 2) " + "OR ( " + ":serviceId IS NOT NULL "
+					+ "AND EXISTS ( " + "SELECT tc2.taskcategoryId " + "FROM TaskCategoryEntity tc2 "
+					+ "WHERE tc2.taskcategoryId = r.taskCatId " + "AND tc2.serviceId = :serviceId "
+					+ "AND tc2.categoryType = 2 " + ") " + ") " + "OR ( " + ":serviceId IS NULL "
+					+ "AND :designationId NOT IN (1, 2) " + "AND ( " + ":loginType = 'manager' " + "OR ( "
+					+ ":loginType <> 'manager' " + "AND FUNCTION('FIND_IN_SET', " + "CAST(r.taskCatId AS string), "
+					+ "(SELECT u.taskcategoryIds " + "FROM UserLoginEntity u " + "WHERE u.userId = :userId) " + ") > 0 "
+					+ ") " + ") " + ") " + ") " + "AND (:type IS NULL OR r.type = :type) "
+					+ "AND (:taskCatId IS NULL OR r.taskCatId = :taskCatId) "
+					+ "AND (:forValue IS NULL OR r.forValue = :forValue) " + "AND ( " + ":search IS NULL "
+					+ "OR :search = '' " + "OR LOWER(r.title) LIKE LOWER(CONCAT('%', :search, '%')) "
+					+ "OR LOWER(r.description) LIKE LOWER(CONCAT('%', :search, '%')) " + ")")
 	Page<GenericRecurringDTO> findGenericRecurringDetails(Pageable pageable, @Param("status") Short status,
 			@Param("search") String search, @Param("type") Short type, @Param("taskCatId") Integer taskCatId,
 			@Param("forValue") Integer forValue, @Param("isAdmin") String isAdmin, @Param("loginType") String loginType,
-			@Param("userId") Integer userId, @Param("priority") Integer priority);
+			@Param("userId") Integer userId, @Param("priority") Integer priority,
+			@Param("designationId") Integer designationId, @Param("serviceId") Integer serviceId);
 
 	@Modifying
 	@Query("UPDATE GenericRecurringEntity u " + "SET u.status = :status "

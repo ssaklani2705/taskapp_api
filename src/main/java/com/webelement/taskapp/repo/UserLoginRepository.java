@@ -497,4 +497,80 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 			     + "AND u.designationId BETWEEN 3 AND 11 "
 			     + "ORDER BY u.designationId, u.firstName")
 			List<UserLoginEntity> findActiveDirectorTlExecutives();
+		
+		// loginRepository
+		List<UserLoginEntity> findByReportingPersonIdAndDesignationIdAndStatusAndUserIdNot(
+				Integer reportingPersonId, Integer designationId, int status, Integer userId);
+
+		List<UserLoginEntity> findByReportingPersonIdAndStatus(Integer reportingPersonId, int status);
+		
+		
+		//CHANGES FOR DELETED USER
+		// Paste inside the UserLoginRepository interface.
+		//
+		// New imports for the top of the file:
+		//   import javax.persistence.LockModeType;
+		//   import org.springframework.data.jpa.repository.Lock;
+
+			// ===================== DELETE USER + REASSIGN =====================
+
+			// locks the row so the same user cannot be deleted twice at once
+//			@Lock(LockModeType.PESSIMISTIC_WRITE)
+			@Query("SELECT u FROM UserLoginEntity u WHERE u.userId = :userId AND u.status <> 3")
+			Optional<UserLoginEntity> findForDelete(@Param("userId") Integer userId);
+
+			// ---- reporting users ----
+			@Query("SELECT COUNT(u) FROM UserLoginEntity u WHERE u.reportingPersonId = :id AND u.status <> 3")
+			long countReportees(@Param("id") Integer id);
+
+			@Modifying
+			@Query("UPDATE UserLoginEntity u SET u.reportingPersonId = :newId "
+					+ "WHERE u.reportingPersonId = :id AND u.status <> 3")
+			int reassignReportees(@Param("id") Integer id, @Param("newId") Integer newId);
+
+			// ---- tasks ----
+			@Query("SELECT COUNT(t) FROM TaskEntity t "
+					+ "WHERE (t.assignedTo = :id OR t.addedBy = :id OR t.buddyId = :id) AND t.taskStatus IN :open")
+			long countOpenTasks(@Param("id") Integer id, @Param("open") Collection<Short> open);
+
+			@Modifying
+			@Query("UPDATE TaskEntity t SET t.assignedTo = :newId WHERE t.assignedTo = :id AND t.taskStatus IN :open")
+			int reassignAssignedTo(@Param("id") Integer id, @Param("newId") Integer newId,
+					@Param("open") Collection<Short> open);
+
+			@Modifying
+			@Query("UPDATE TaskEntity t SET t.addedBy = :newId WHERE t.addedBy = :id AND t.taskStatus IN :open")
+			int reassignAddedBy(@Param("id") Integer id, @Param("newId") Integer newId,
+					@Param("open") Collection<Short> open);
+
+			@Modifying
+			@Query("UPDATE TaskEntity t SET t.buddyId = :newId WHERE t.buddyId = :id AND t.taskStatus IN :open")
+			int reassignBuddy(@Param("id") Integer id, @Param("newId") Integer newId,
+					@Param("open") Collection<Short> open);
+
+			// ---- clients (6 = CRM TL, 7 = CRM Exec, 8 = Accounts TL, 9 = Accounts Exec) ----
+			@Query(value = "SELECT COUNT(*) FROM t_client WHERE (:designationId = 6 AND i_crm_tl = :id) "
+					+ "OR (:designationId = 7 AND i_crm_executive = :id) "
+					+ "OR (:designationId = 8 AND i_acc_tl = :id) "
+					+ "OR (:designationId = 9 AND i_acc_executive = :id)", nativeQuery = true)
+			long countAssignedClients(@Param("id") Integer id, @Param("designationId") Integer designationId);
+
+			@Modifying
+			@Query(value = "UPDATE t_client SET i_crm_tl = :newId WHERE i_crm_tl = :id", nativeQuery = true)
+			int reassignCrmTl(@Param("id") Integer id, @Param("newId") Integer newId);
+
+			@Modifying
+			@Query(value = "UPDATE t_client SET i_crm_executive = :newId WHERE i_crm_executive = :id", nativeQuery = true)
+			int reassignCrmExecutive(@Param("id") Integer id, @Param("newId") Integer newId);
+
+			@Modifying
+			@Query(value = "UPDATE t_client SET i_acc_tl = :newId WHERE i_acc_tl = :id", nativeQuery = true)
+			int reassignAccountTl(@Param("id") Integer id, @Param("newId") Integer newId);
+
+			@Modifying
+			@Query(value = "UPDATE t_client SET i_acc_executive = :newId WHERE i_acc_executive = :id", nativeQuery = true)
+			int reassignAccountExecutive(@Param("id") Integer id, @Param("newId") Integer newId);
+			
+			@Query(value = "SELECT i_serviceid FROM t_userlogin WHERE i_userid = :userId", nativeQuery = true)
+			Integer findServiceIdByUserId(@Param("userId") Integer userId);
 }
