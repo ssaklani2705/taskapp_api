@@ -178,9 +178,9 @@ public class TaskCategoryService {
 	}
 
 	public Page<TaskCategoryDTO> findTaskCategoryDetails(int page, int size, int statusIndex, String search,
-			int serviceId) {
-		return taskCategoryRepository.findTaskCategoryDetails(PageRequest.of(page, size), statusIndex, search,
-				serviceId);
+	        int serviceId, int userType) {
+	    return taskCategoryRepository.findTaskCategoryDetails(PageRequest.of(page, size), statusIndex, search,
+	            serviceId, userType);
 	}
 
 	public ResponseEntity<ApiResponse<String>> deleteTaskCategory(Integer taskcategoryId, Integer userId,

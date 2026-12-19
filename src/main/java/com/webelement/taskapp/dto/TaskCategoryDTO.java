@@ -184,4 +184,14 @@ public class TaskCategoryDTO {
 		this.serviceId = serviceId;
 		this.categoryType = categoryType;
 	}
+	
+	public TaskCategoryDTO(Integer taskcategoryId, Integer departmentId, String departmentName, String name,
+	        Integer status, Integer userId, Date regdate, Date moddate, Integer serviceId,
+	        Integer categoryType) {
+	    this(taskcategoryId, departmentId, departmentName, name, status, userId, regdate, moddate, serviceId);
+	    this.categoryType = categoryType;
+	}
+	
+	
+	
 }

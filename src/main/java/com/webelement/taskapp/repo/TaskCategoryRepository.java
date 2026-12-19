@@ -119,14 +119,18 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 	int softDelete(@Param("status") Integer status, @Param("taskcategoryId") Integer taskcategoryId);
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO(" + "t.taskcategoryId, " + "t.departmentId, "
-			+ "d.name, " + "t.name, " + "t.status, " + "t.userId, " + "t.regdate, " + "t.moddate, " + "t.serviceId) "
-			+ "FROM TaskCategoryEntity t " + "LEFT JOIN DepartmentEntity d ON d.departmentId = t.departmentId "
-			+ "WHERE t.taskcategoryId > 0 "
-			+ "AND (:statusIndex IS NULL OR :statusIndex = 0 OR t.status = :statusIndex) "
-			+ "AND (:serviceId = 0 OR t.serviceId = :serviceId) " + "AND (:search IS NULL OR :search = '' "
-			+ "OR LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%'))) " + "ORDER BY t.status, t.regdate DESC, t.name")
+	        + "d.name, " + "t.name, " + "t.status, " + "t.userId, " + "t.regdate, " + "t.moddate, " + "t.serviceId, "
+	        + "t.categoryType) "                                                          // new
+	        + "FROM TaskCategoryEntity t " + "LEFT JOIN DepartmentEntity d ON d.departmentId = t.departmentId "
+	        + "WHERE t.taskcategoryId > 0 "
+	        + "AND (:statusIndex IS NULL OR :statusIndex = 0 OR t.status = :statusIndex) "
+	        + "AND (:serviceId = 0 OR t.serviceId = :serviceId) "
+	        + "AND (:userType = 0 OR t.categoryType = :userType) "                        // new
+	        + "AND (:search IS NULL OR :search = '' "
+	        + "OR LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%'))) " + "ORDER BY t.status, t.regdate DESC, t.name")
 	Page<TaskCategoryDTO> findTaskCategoryDetails(Pageable pageable, @Param("statusIndex") int statusIndex,
-			@Param("search") String search, @Param("serviceId") int serviceId);
+	        @Param("search") String search, @Param("serviceId") int serviceId,
+	        @Param("userType") int userType);   
 
 	@EntityGraph(attributePaths = { "department" })
 	@Query("SELECT tc FROM TaskCategoryEntity tc " + "WHERE tc.status = :status "
