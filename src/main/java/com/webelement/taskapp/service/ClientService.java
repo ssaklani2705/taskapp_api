@@ -189,7 +189,8 @@ public class ClientService {
 
 			client.setRegdate(existingClient.getRegdate());
 			client.setModdate(new Timestamp(System.currentTimeMillis()));
-
+			client.setEmailSentTo(existingClient.getEmailSentTo());
+			client.setServiceWithTaskCategoryId(existingClient.getServiceWithTaskCategoryId());
 			if (client.getGstFlag() == null) {
 				client.setGstFlag(existingClient.getGstFlag());
 			}
@@ -205,6 +206,8 @@ public class ClientService {
 			if (client.getAccountsFlag() == null) {
 				client.setAccountsFlag(existingClient.getAccountsFlag());
 			}
+			
+			
 		}
 
 		if (client.getStartDate() != null && client.getSocietyDate() != null
