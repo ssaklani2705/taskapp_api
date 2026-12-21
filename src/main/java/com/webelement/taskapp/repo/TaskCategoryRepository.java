@@ -120,17 +120,15 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO(" + "t.taskcategoryId, " + "t.departmentId, "
 	        + "d.name, " + "t.name, " + "t.status, " + "t.userId, " + "t.regdate, " + "t.moddate, " + "t.serviceId, "
-	        + "t.categoryType) "                                                          // new
+	        + "t.categoryType) " 
 	        + "FROM TaskCategoryEntity t " + "LEFT JOIN DepartmentEntity d ON d.departmentId = t.departmentId "
 	        + "WHERE t.taskcategoryId > 0 "
 	        + "AND (:statusIndex IS NULL OR :statusIndex = 0 OR t.status = :statusIndex) "
 	        + "AND (:serviceId = 0 OR t.serviceId = :serviceId) "
-	        + "AND (:userType = 0 OR t.categoryType = :userType) "                        // new
+	        + "AND (:userType = 0 OR t.categoryType = :userType) "
 	        + "AND (:search IS NULL OR :search = '' "
 	        + "OR LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%'))) " + "ORDER BY t.status, t.regdate DESC, t.name")
-	Page<TaskCategoryDTO> findTaskCategoryDetails(Pageable pageable, @Param("statusIndex") int statusIndex,
-	        @Param("search") String search, @Param("serviceId") int serviceId,
-	        @Param("userType") int userType);   
+	Page<TaskCategoryDTO> findTaskCategoryDetails(Pageable pageable, @Param("statusIndex") int statusIndex,@Param("search") String search, @Param("serviceId") int serviceId,@Param("userType") int userType);   
 
 	@EntityGraph(attributePaths = { "department" })
 	@Query("SELECT tc FROM TaskCategoryEntity tc " + "WHERE tc.status = :status "
@@ -215,9 +213,7 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 			+ "   :taxationService = false " + "   OR (:recurringGst = true AND LOWER(tc.name) LIKE '%gst%') "
 			+ "   OR (:recurringGst = false AND LOWER(tc.name) NOT LIKE '%gst%') " + ") "
 			+ "ORDER BY d.sequence ASC, tc.name ASC")
-	List<TaskCategoryDTO> findActiveCategoriesByService(@Param("status") Integer status,
-			@Param("serviceId") Integer serviceId, @Param("taxationService") boolean taxationService,
-			@Param("recurringGst") boolean recurringGst);
+	List<TaskCategoryDTO> findActiveCategoriesByService(@Param("status") Integer status,@Param("serviceId") Integer serviceId, @Param("taxationService") boolean taxationService,@Param("recurringGst") boolean recurringGst);
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 			+ "tc.taskcategoryId, tc.name, tc.departmentId, d.name, tc.duedatetime) " + "FROM TaskCategoryEntity tc "
@@ -230,7 +226,6 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 			+ "t.taskcategoryId, t.name, t.departmentId, t.categoryType, t.serviceId) "
 			+ "FROM TaskCategoryEntity t WHERE t.status = :status AND t.categoryType = :categoryType "
 			+ "AND t.serviceId = :serviceId")
-	List<TaskCategoryDTO> findActiveExternalCategoriesByServiceId(@Param("status") Integer status,
-			@Param("categoryType") Integer categoryType, @Param("serviceId") Integer serviceId);
+	List<TaskCategoryDTO> findActiveExternalCategoriesByServiceId(@Param("status") Integer status,@Param("categoryType") Integer categoryType, @Param("serviceId") Integer serviceId);
 
 }

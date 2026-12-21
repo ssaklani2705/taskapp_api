@@ -107,9 +107,8 @@ public class DashboardService {
 			teamIds = List.of(-1); // IN () with an empty list breaks the query
 		}
 
-		List<TaskEntity> tasks = taskRepository.findDashboardTasks(userId, isAdmin, "other",
-				selectedClientId, isHod, loginLevel, hasTeamIds, teamIds);
-//		List<TaskEntity> tasks = taskRepository.findDashboardTasks(userId, isAdmin, "other", selectedClientId, isHod);
+		List<TaskEntity> tasks = taskRepository.findDashboardTasks(userId, isAdmin, "other",selectedClientId, isHod, loginLevel, hasTeamIds, teamIds);
+
 		
 		
 		
@@ -225,6 +224,7 @@ public class DashboardService {
 				.dueDateTime(task.getEndDate())
 				.assignedUser(task.getAssignedUser() != null ? task.getAssignedUser().getFirstName() : null)
 				.assignedByUser(task.getAssignedByUser() != null ? task.getAssignedByUser().getFirstName() : null)
+				.buddyName(task.getBuddyUser() != null ? task.getBuddyUser().getFirstName() : null)  
 				.title(task.getTitle()).taskStatus(task.getTaskStatus()).date(task.getDate())
 				.priority(String.valueOf(task.getPriority())).assignedTo(task.getAssignedTo())
 				.addedBy(task.getAddedBy()).build();
