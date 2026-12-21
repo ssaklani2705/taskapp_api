@@ -199,7 +199,7 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 	        + "AND tc.status = 1 AND s.status = 1 "
 	        + "AND tc.categoryType = 2 "
 	        + "AND ((tc.serviceId IN (2,4) AND c.accountsFlag = 1) "
-	        + "  OR (tc.serviceId = 3 AND c.crmFlag = 1))")
+	        + "  OR (tc.serviceId = 3 AND c.crmFlag = 1)) order by tc.name ASC")
 	List<TaskCategoryEntity> findByTaskCategoryService(@Param("clientId") int clientId);
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("

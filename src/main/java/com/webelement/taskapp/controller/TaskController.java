@@ -298,6 +298,79 @@ public class TaskController {
 		}).filter(Objects::nonNull).collect(Collectors.toList());
 	}
 	
+	
+	@GetMapping("/reassignUserFilterData")
+	public Map<String, Object> reassignUserFilterData(
+	        @RequestParam Integer userId,            // logged-in user (not used for the list)
+	        @RequestParam String loginType,
+	        @RequestParam(required = false) Integer clientId,
+	        @RequestParam Integer categoryId,
+	        @RequestParam String startDate,
+	        @RequestParam String endDate,
+	        @RequestParam int systemFlag,
+	        @RequestParam(required = false) Integer userType,
+	        @RequestParam Integer assignedTo) {      // current assignee of the task
+
+	    Map<String, Object> response = new HashMap<>();
+	    Map<Integer, Integer> levels = new HashMap<>();
+
+	    // Weekly-off check
+	    Set<Short> weeklyOffDays = Collections.emptySet();
+	    if (startDate != null && !startDate.trim().isEmpty()
+	            && endDate != null && !endDate.trim().isEmpty()) {
+	        LocalDate start = LocalDate.parse(startDate.substring(0, 10));
+	        LocalDate end = LocalDate.parse(endDate.substring(0, 10));
+	        weeklyOffDays = getWeeklyOffDays(start, end);
+	    }
+
+	    int safeClientId = (clientId != null) ? clientId : 0;
+	    Set<Short> off = weeklyOffDays.isEmpty() ? Set.of((short) -1) : weeklyOffDays;
+
+	    // Designation of the ASSIGNEE (not the logged-in user)
+	    Integer designationId = userLoginRepository.findById(assignedTo)
+	            .map(u -> u.getDesignationId())
+	            .orElse(null);
+
+	    boolean isCgm = Integer.valueOf(2).equals(designationId);
+	    boolean isDirector = Integer.valueOf(3).equals(designationId);
+
+	    if (isCgm) {
+
+	        // Assignee is CGM: all active Directors, TLs and Executives
+	        List<UserActiveDTO> list = userLoginRepository.findActiveDirectorTlExecutives()
+	                .stream()
+	                .map(u -> new UserActiveDTO(u.getUserId(), u.getFirstName(), u.getIsHod()))
+	                .collect(Collectors.toList());
+
+	        response.put("assignedUsers", orderByTeam(list, levels));
+
+	    } else if (isDirector) {
+
+	        // Assignee is Director: Director + own TLs + Executives under them
+	        response.put("assignedUsers",
+	                orderByTeam(userLoginRepository.findDirectorTeam(assignedTo, off), levels));
+
+	    } else if ("manager".equalsIgnoreCase(loginType)) {
+
+	        // Manager login (flat list, same as before)
+	        response.put("assignedUsers",
+	                userLoginRepository.findActiveUsers(
+	                        safeClientId, categoryId, off, systemFlag, userType));
+
+	    } else {
+
+	        // Assignee is TL or Executive: the assignee's team
+	        response.put("assignedUsers",
+	                orderByTeam(userLoginRepository.findAssignableUsers(
+	                        categoryId, off, resolveTeamTlId(assignedTo), TL_EXEC_DESIGNATIONS), levels));
+	    }
+
+	    response.put("levels", levels);
+	    response.put("maxHours", taskCategoryRepository.findDueTimeByCategoryId(categoryId));
+
+	    return response;
+	}
+	
 	@GetMapping("/changesCategoryIdgetUserFilterData")
 	public Map<String, Object> changesCategoryIdgetUserFilterData(
 	        @RequestParam String isAdmin,
