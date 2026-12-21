@@ -133,6 +133,9 @@ public void sendTaskStatusMail(TaskEntity task, String oldStatus, String newStat
 
         // Reporting person of assignor
         commonFunction.addEmail(ccSet, assignorReportingUser);
+        
+     // ADD: Client contacts configured for this task category
+        addClientContactEmailsByCategory(task, client, ccSet);
 
         assignedBy = recipientName = commonFunction.getFirstName(addedByUser);
         reClosedBy = closedBy = commonFunction.getFirstName(assignedUser);
