@@ -42,7 +42,7 @@ public class RecurringService {
 		if (dto.getClientId() == null || dto.getClientId() <= 0) {
 			throw new RuntimeException("Please select a client.");
 		}
-		if (dto.getType() == null || dto.getType() < 1 || dto.getType() > 4) {
+		if (dto.getType() == null || dto.getType() < 1 || dto.getType() > 5) {
 
 			throw new RuntimeException("Invalid recurring type.");
 		}

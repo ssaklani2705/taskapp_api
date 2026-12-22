@@ -46,6 +46,7 @@ import com.webelement.taskapp.Exceptions.FileValidationException;
 import com.webelement.taskapp.Exceptions.InvalidRequestException;
 import com.webelement.taskapp.Exceptions.WorkloadFetchException;
 import com.webelement.taskapp.common.CommonFunction;
+import com.webelement.taskapp.common.ExecutiveResponse;
 import com.webelement.taskapp.common.ResponseApi;
 import com.webelement.taskapp.controller.TaskMailService;
 import com.webelement.taskapp.dto.ApiResponse;
@@ -90,6 +91,7 @@ public class TaskServiceImpl implements TaskService {
 	private final TaskReassignRepo taskReassigned;
 	private final Executor mailExecutor;
 	private final ReopenRepository reopenRepository;
+	private final UserLoginRepository userRepository;
 
 	@Value("${task.upload-dir}")
 	private String uploadDir;
@@ -747,4 +749,32 @@ public class TaskServiceImpl implements TaskService {
 	    if (selectedContacts.contains("2")) commonFunction.addEmail(ccSet, client.getContactEmail2());
 	    if (selectedContacts.contains("3")) commonFunction.addEmail(ccSet, client.getContactEmail3());
 	}
+	
+	  public static final int SERVICE_ACCOUNTS = 2;
+	  public static final int SERVICE_CRM = 3;
+	@Override
+    public ExecutiveResponse getExecutive(Integer clientId, Integer serviceId) {
+        Integer executiveId = null;
+
+        if (clientId != null && serviceId != null) {
+            switch (serviceId) {
+                case SERVICE_CRM:
+                    executiveId = clientRepository.findCrmExecutiveByClientId(clientId);
+                    break;
+                case SERVICE_ACCOUNTS:
+                    executiveId = clientRepository.findAccExecutiveByClientId(clientId);
+                    break;
+                default:
+                    break; // other services have no executive
+            }
+        }
+     // ... after executiveId is resolved:
+        String executiveName = null;
+        if (executiveId != null) {
+            executiveName = userRepository.findById(executiveId)
+                    .map(UserLoginEntity::getFirstName)
+                    .orElse(null);
+        }
+        return new ExecutiveResponse(clientId, serviceId, executiveId, executiveName);
+    }
 }

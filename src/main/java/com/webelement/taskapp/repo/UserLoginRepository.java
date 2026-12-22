@@ -79,7 +79,7 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 	@Query("SELECT new com.webelement.taskapp.dto.UserInfo("
 			+ "u.userId, u.firstName, u.email, u.mobileNo, u.status, u.permission, u.departmentIdsCsv, "
 			+ "de.name, u.isHod, u.weeklyOff, c.companyName, c.companyId, cs.shiftName, cs.fromTime, cs.toTime, "
-			+ "r.name, sv.name,rp.firstName) "
+			+ "r.name, sv.name,rp.firstName,u.serviceId) "
 			+ "FROM UserLoginEntity u " + "LEFT JOIN CompanyEntity c ON c.companyId = u.companyId "
 			+ "LEFT JOIN CompanyShiftEntity cs ON cs.shiftId = u.shiftId "
 			+ "LEFT JOIN DesignationEntity de ON de.designationId = u.designationId "

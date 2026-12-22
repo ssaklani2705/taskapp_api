@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.webelement.taskapp.common.ExecutiveResponse;
 import com.webelement.taskapp.common.ResponseApi;
 import com.webelement.taskapp.dto.ApiResponse;
 import com.webelement.taskapp.dto.ClientAssignmentCheckDTO;
@@ -68,5 +69,8 @@ public interface TaskService {
 
 	    ResponseEntity<ApiResponse<?>> updateTaskBuddy(Integer taskId, Integer buddyId, Integer userId,
 	            String remark, LocalDateTime date, LocalDateTime endDate);
+	    
+	    ExecutiveResponse getExecutive(Integer clientId, Integer serviceId);
+
 	
 }

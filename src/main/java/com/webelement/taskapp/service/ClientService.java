@@ -1598,19 +1598,56 @@ public class ClientService {
 	}
 
 	// For Index
-	public List<ClientDTO> getClientsForRecurringForIndex(Integer userId, String isAdmin, String loginType) {
-		List<ClientEntity> clients;
+//	public List<ClientDTO> getClientsForRecurringForIndex(Integer userId, String isAdmin, String loginType) {
+//		List<ClientEntity> clients;
+//
+//		if ("manager".equalsIgnoreCase(loginType)) {
+//			clients = clientRepository.findByManagerIdAndStatusForIndex(userId);//THIS NOT REUIRED NOW manager LOGIN NOT THEREE 
+//		} else if ("Y".equalsIgnoreCase(isAdmin)) {
+//			clients = clientRepository.findByStatusForIndex();
+//		} else {
+//			clients = clientRepository.findByUserIdAndStatusForIndex(userId);
+//		}
+//
+//		return clients.stream().map(client -> new ClientDTO(client.getClientId(), client.getName()))
+//				.collect(Collectors.toList());
+//	}
+	
+	public List<ClientDTO> getClientsForRecurringForIndex(Integer userId, String isAdmin) {
 
-		if ("manager".equalsIgnoreCase(loginType)) {
-			clients = clientRepository.findByManagerIdAndStatusForIndex(userId);
-		} else if ("Y".equalsIgnoreCase(isAdmin)) {
-			clients = clientRepository.findByStatusForIndex();
-		} else {
-			clients = clientRepository.findByUserIdAndStatusForIndex(userId);
-		}
+	    UserLoginEntity user = userLoginRepository.findById(userId).orElse(null);
+	    if (user == null) {
+	        return Collections.emptyList();
+	    }
 
-		return clients.stream().map(client -> new ClientDTO(client.getClientId(), client.getName()))
-				.collect(Collectors.toList());
+	    Integer designationId = user.getDesignationId();
+	    Integer serviceId = user.getServiceId();
+
+	    // Designation 1 = System Admin, 2 = CGM
+	    boolean seesAll = "Y".equalsIgnoreCase(isAdmin)
+	            || (designationId != null && (designationId == 1 || designationId == 2));
+
+	    List<ClientEntity> clients;
+
+	    if (seesAll) {
+	        // Admin / System Admin / CGM: every client that has a recurring task
+	        clients = clientRepository.findByStatusForIndex();
+
+	    } else if (serviceId == null) {
+	        // no service, no data
+	        return Collections.emptyList();
+
+	    } else {
+	        // everyone else: own rows, direct reports' rows, or rows in the user's service
+	        clients = clientRepository.findClientsForRecurringByUserOrService(
+	                userId,
+	                userId.shortValue(),   // t_recurring.i_userid is a smallint
+	                serviceId);
+	    }
+
+	    return clients.stream()
+	            .map(c -> new ClientDTO(c.getClientId(), c.getName()))
+	            .collect(Collectors.toList());
 	}
 
 	@Transactional

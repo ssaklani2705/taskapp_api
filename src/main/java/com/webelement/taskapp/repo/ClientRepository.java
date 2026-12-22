@@ -253,16 +253,49 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 			+ "SELECT 1 FROM RecurringEntity r WHERE r.clientId = c.clientId " + ") " + "ORDER BY c.name ASC")
 	List<ClientEntity> findByManagerIdAndStatusForIndex(@Param("managerId") Integer managerId);
 
-	@Query("SELECT c FROM ClientEntity c " + "WHERE " + " EXISTS ( "
-			+ "SELECT 1 FROM RecurringEntity r WHERE r.clientId = c.clientId " + ") " + "ORDER BY c.name ASC")
-	List<ClientEntity> findByStatusForIndex();
+//	@Query("SELECT c FROM ClientEntity c " + "WHERE " + " EXISTS ( "
+//			+ "SELECT 1 FROM RecurringEntity r WHERE r.clientId = c.clientId " + ") " + "ORDER BY c.name ASC")
+//	List<ClientEntity> findByStatusForIndex();
 
 	@Query("SELECT DISTINCT c FROM ClientEntity c " + "WHERE " + " EXISTS ( " + "SELECT 1 FROM RecurringEntity r "
 			+ "WHERE r.clientId = c.clientId " + "AND EXISTS ( " + "SELECT 1 FROM UserLoginEntity ul "
 			+ "WHERE ul.userId = :userId " + "AND CONCAT(',', ul.taskcategoryIds, ',') "
 			+ "LIKE CONCAT('%,', r.taskCatId, ',%') " + ") " + ") " + "ORDER BY c.name ASC")
 	List<ClientEntity> findByUserIdAndStatusForIndex(@Param("userId") Integer userId);
+	
+	
 
+	// everyone else: clients with a recurring task whose category belongs to the user's service
+	// Admin / System Admin / CGM: every client that has a recurring task
+	
+	
+	// Admin / System Admin / CGM: every client that has a recurring task
+	@Query("SELECT c FROM ClientEntity c "
+	     + "WHERE EXISTS (SELECT 1 FROM RecurringEntity r WHERE r.clientId = c.clientId) "
+	     + "ORDER BY c.name ASC")
+	List<ClientEntity> findByStatusForIndex();
+
+	// everyone else
+	@Query("SELECT DISTINCT c FROM ClientEntity c "
+	     + "WHERE EXISTS ( "
+	     + "   SELECT 1 FROM RecurringEntity r "
+	     + "   WHERE r.clientId = c.clientId "
+	     + "   AND ( "
+	     // created by the user
+	     + "        r.userId = :creatorId "
+	     // or created by a direct report
+	     + "        OR r.userId IN (SELECT u.userId FROM UserLoginEntity u WHERE u.reportingPersonId = :userId) "
+	     // or in an active category of the user's service
+	     + "        OR EXISTS (SELECT 1 FROM TaskCategoryEntity tc "
+	     + "                   WHERE tc.taskcategoryId = r.taskCatId "
+	     + "                   AND tc.status = 1 AND tc.categoryType = 2 AND tc.serviceId = :serviceId) "
+	     + "   ) "
+	     + ") "
+	     + "ORDER BY c.name ASC")
+	List<ClientEntity> findClientsForRecurringByUserOrService(@Param("userId") Integer userId,
+	                                                          @Param("creatorId") Short creatorId,
+	                                                          @Param("serviceId") Integer serviceId);
+	
 	Optional<ClientEntity> findByClientIdAndManagerIdAndStatus(Integer clientId, Integer managerId, Short status);
 
 	Optional<ClientEntity> findByClientIdAndManagerId(Integer clientId, Integer managerId);
@@ -390,5 +423,11 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 	// ClientRepository
 	long countByCrmExecutive(Integer userId);
 	long countByCrmTl(Integer userId);
+	
+	  @Query("SELECT c.crmExecutive FROM ClientEntity c WHERE c.clientId = :clientId")
+	    Integer findCrmExecutiveByClientId(@Param("clientId") Integer clientId);
+
+	    @Query("SELECT c.accExecutive FROM ClientEntity c WHERE c.clientId = :clientId")
+	    Integer findAccExecutiveByClientId(@Param("clientId") Integer clientId);
 	
 }

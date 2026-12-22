@@ -56,16 +56,28 @@ public class RecurringController {
 		}
 	}
 
+//	@GetMapping("/getRecurringClientsForIndex")
+//	public ResponseEntity<?> getRecurringClientsForIndex(@RequestParam("userId") Integer userId,
+//			@RequestParam("isAdmin") String isAdmin, @RequestParam("loginType") String loginType) {
+//		try {
+//			List<ClientDTO> clients = clientService.getClientsForRecurringForIndex(userId, isAdmin, loginType);
+//			return ResponseEntity.ok(clients);
+//		} catch (Exception e) {
+//			e.printStackTrace();
+//			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
+//		}
+//	}
+	
 	@GetMapping("/getRecurringClientsForIndex")
 	public ResponseEntity<?> getRecurringClientsForIndex(@RequestParam("userId") Integer userId,
-			@RequestParam("isAdmin") String isAdmin, @RequestParam("loginType") String loginType) {
-		try {
-			List<ClientDTO> clients = clientService.getClientsForRecurringForIndex(userId, isAdmin, loginType);
-			return ResponseEntity.ok(clients);
-		} catch (Exception e) {
-			e.printStackTrace();
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
-		}
+	        @RequestParam("isAdmin") String isAdmin) {
+	    try {
+	        List<ClientDTO> clients = clientService.getClientsForRecurringForIndex(userId, isAdmin);
+	        return ResponseEntity.ok(clients);
+	    } catch (Exception e) {
+	        e.printStackTrace();
+	        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
+	    }
 	}
 
 	// For AddOrUpdate

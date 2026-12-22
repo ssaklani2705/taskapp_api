@@ -16,6 +16,9 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import com.webelement.taskapp.common.ExecutiveRequest;
+import com.webelement.taskapp.common.ExecutiveResponse;
 import com.webelement.taskapp.common.ResponseApi;
 import com.webelement.taskapp.dto.ApiResponse;
 import com.webelement.taskapp.dto.DepartmentFilterProjection;
@@ -835,4 +838,14 @@ public class TaskController {
 		if (EXECUTIVE_DESIGNATIONS.contains(d) && me.getReportingPersonId() != null) return me.getReportingPersonId();
 		return 0;
 	}
+	
+	   // POST /api/client/executive   body: { "clientId": 10, "serviceId": 3 }
+    @PostMapping("/executive")
+    public ResponseEntity<ExecutiveResponse> getExecutive(@RequestBody ExecutiveRequest request) {
+        if (request.getClientId() == null || request.getServiceId() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(
+        		taskService.getExecutive(request.getClientId(), request.getServiceId()));
+    }
 }
