@@ -1,6 +1,7 @@
 package com.webelement.taskapp.dto;
 
 import java.time.LocalTime;
+import java.util.Date;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 
@@ -49,6 +50,9 @@ public class UserInfo {
 	
 	private String reportingPersonName;
 	
+	@JsonFormat(pattern = "dd-MM-yyyy", timezone = "Asia/Kolkata")
+	private Date expiryDate;
+	
 
 	// Login constructor (permission comes from t_role.s_admin)
 	public UserInfo(int userId, String firstName, String email, String mobile, int status, String permission,
@@ -80,36 +84,10 @@ public class UserInfo {
 		this.isHod = isHod;
 	}
 
-	// Used by findBasicUserInfo query (last argument is u.weeklyOff, a Short)
-//	public UserInfo(int userId, String firstName, String email, String mobile, int status, String permission,
-//			String departmentName, String designationName, String isHod, Short weeklyOff, String companyName,
-//			Integer companyId, String shiftName, LocalTime fromTime, LocalTime toTime, String roleName,
-//			String serviceName,String reportingPersonName,int serviceId) {
-//		super();
-//		this.userId = userId;
-//		this.firstName = firstName;
-//		this.email = email;
-//		this.mobile = mobile;
-//		this.status = status;
-//		this.permission = permission;
-//		this.departmentName = departmentName;
-//		this.designationName = designationName;
-//		this.isHod = isHod;
-//		this.weeklyOffNames = (weeklyOff != null && weeklyOff >= 1 && weeklyOff <= 7) ? WEEK_DAYS[weeklyOff - 1] : "";
-//		this.companyName = companyName;
-//		this.companyId = companyId;
-//		this.shiftName = shiftName;
-//		this.fromTime = fromTime;
-//		this.toTime = toTime;
-//		this.roleName = roleName;
-//		this.serviceName = serviceName;
-//		this.reportingPersonName = reportingPersonName;
-//		this.serviceId = serviceId;
-//	}
 	public UserInfo(int userId, String firstName, String email, String mobile, int status, String permission,
 	        String departmentName, String designationName, String isHod, Short weeklyOff, String companyName,
 	        Integer companyId, String shiftName, LocalTime fromTime, LocalTime toTime, String roleName,
-	        String serviceName, String reportingPersonName, Integer serviceId) {
+	        String serviceName, String reportingPersonName, Integer serviceId,Date expiryDate) {
 
 	    super();
 	    this.userId = userId;
@@ -132,5 +110,6 @@ public class UserInfo {
 	    this.serviceName = serviceName;
 	    this.reportingPersonName = reportingPersonName;
 	    this.serviceId = serviceId;
+	    this.expiryDate = expiryDate;
 	}
 }

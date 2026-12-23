@@ -44,257 +44,223 @@ public class TaskMailServiceImpl implements TaskMailService {
 	private String file_maillog;
 	
 
-@Override
-public void sendTaskStatusMail(TaskEntity task, String oldStatus, String newStatus) throws Exception {
+	@Override
+	public void sendTaskStatusMail(TaskEntity task, String oldStatus, String newStatus,int userId) throws Exception {
 
-    String filePath = commonFunction.createFolder(file_maillog);
+	    String filePath = commonFunction.createFolder(file_maillog);
 
-    ClientEntity client = task.getClientId() != null
-            ? clientRepository.findById(task.getClientId()).orElse(null)
-            : null;
+	    ClientEntity client = task.getClientId() != null
+	            ? clientRepository.findById(task.getClientId()).orElse(null)
+	            : null;
 
-    Set<Integer> userIds = new HashSet<>();
+	    Set<Integer> userIds = new HashSet<>();
 
-    Optional.ofNullable(task.getAssignedTo()).ifPresent(userIds::add);
-    Optional.ofNullable(task.getAddedBy()).ifPresent(userIds::add);
-
-    if (client != null) {
-        Optional.ofNullable(client.getManagerId()).ifPresent(userIds::add);
-    }
-
-    Map<Integer, UserLoginEntity> userMap = userLoginRepository.findAllById(userIds)
-            .stream()
-            .collect(Collectors.toMap(
-                    UserLoginEntity::getUserId,
-                    Function.identity()
-            ));
-
-    UserLoginEntity assignedUser = userMap.get(task.getAssignedTo());
-    UserLoginEntity addedByUser = userMap.get(task.getAddedBy());
-    UserLoginEntity societyManager = client != null
-            ? userMap.get(client.getManagerId()) : null;
-
-    // Fetch reporting persons of both users
-    UserLoginEntity assignedReportingUser = null;
-    UserLoginEntity assignorReportingUser = null;
-
-    if (assignedUser != null && assignedUser.getReportingPersonId() != null) {
-        assignedReportingUser = userLoginRepository
-                .findById(assignedUser.getReportingPersonId())
-                .orElse(null);
-    }
-
-    if (addedByUser != null && addedByUser.getReportingPersonId() != null) {
-        assignorReportingUser = userLoginRepository
-                .findById(addedByUser.getReportingPersonId())
-                .orElse(null);
-    }
-
-    Set<String> toSet = new LinkedHashSet<>();
-    Set<String> ccSet = new LinkedHashSet<>();
-
-    boolean isClose = "Assignor Closure".equalsIgnoreCase(newStatus)
-            || "Re-Open".equalsIgnoreCase(newStatus);
-
-    String assignedBy = "";
-    String submittedOn = "";
-    String reopenedOn = "";
-    String reopenedBy = "";
-    String recipientName = "";
-    String reClosedBy = "";
-    String closedBy = "";
-
-    if (isClose) {
-
-        commonFunction.addEmail(toSet, assignedUser);
-        commonFunction.addEmail(ccSet, addedByUser);
-        commonFunction.addEmail(ccSet, societyManager);
-
-        // Reporting person of assigned user
-        commonFunction.addEmail(ccSet, assignedReportingUser);
-        
-        // ADD: Client contacts configured for this task category
-        addClientContactEmailsByCategory(task, client, ccSet);
-
-        recipientName = commonFunction.getFirstName(assignedUser);
-        assignedBy = commonFunction.getFirstName(addedByUser);
-        submittedOn = commonFunction.formatNow();
-
-        if ("Re-Open".equalsIgnoreCase(newStatus)) {
-            reopenedBy = commonFunction.getFirstName(addedByUser);
-            reopenedOn = commonFunction.formatNow();
-        }
-
-    } else {
-
-        commonFunction.addEmail(toSet, addedByUser);
-        commonFunction.addEmail(ccSet, assignedUser);
-        commonFunction.addEmail(ccSet, societyManager);
-
-        // Reporting person of assignor
-        commonFunction.addEmail(ccSet, assignorReportingUser);
-        
-     // ADD: Client contacts configured for this task category
-        addClientContactEmailsByCategory(task, client, ccSet);
-
-        assignedBy = recipientName = commonFunction.getFirstName(addedByUser);
-        reClosedBy = closedBy = commonFunction.getFirstName(assignedUser);
-        submittedOn = commonFunction.formatNow();
-    }
-
-    ccSet.removeAll(toSet);
-
-    if (toSet.isEmpty()) {
-        logger.warn("No recipient found for task {}", task.getTaskId());
-        return;
-    }
-
-    String clientName = (client != null && client.getName() != null)
-            ? client.getName() : "-";
-
-    TaskMailDTO taskMailDTO = TaskMailDTO.builder()
-            .name(recipientName)
-            .taskName(task.getTitle())
-            .clientName(clientName)
-            .assignedBy(assignedBy)
-            .previousStatus(oldStatus)
-            .currentStatus(newStatus)
-            .reopenedOn(reopenedOn)
-            .reopendBy(reopenedBy)
-            .submittedOn(submittedOn)
-            .priority(commonFunction.getPriorityName(task.getPriority()))
-            .reClosedBy(reClosedBy)
-            .dueDate(task.getEndDate())
-            .closedBy(closedBy)
-            .remark(task.getCloseRemarks())
-            .url("")
-            .build();
-
-    String mailBody = commonFunction.getTaskStatusMailTemplate(taskMailDTO);
-
-    String[] to = toSet.toArray(new String[0]);
-    String[] cc = ccSet.toArray(new String[0]);
-
-    SmtpEntity smtp = smtpRepo.findLatestSmtpDetails();
-
-    String emailSubject = "Task Id: " + task.getTaskId()
-            + " - Task Status Updated";
-
-    logger.info(
-            "Status mail. taskId={}, status={}, assignedReporting={}, assignorReporting={}, to={}, cc={}",
-            task.getTaskId(),
-            newStatus,
-            assignedReportingUser != null ? assignedReportingUser.getEmail() : null,
-            assignorReportingUser != null ? assignorReportingUser.getEmail() : null,
-            toSet,
-            ccSet
-    );
-
-    Integer result = mailService.postMailAttach(
-            to, cc, new String[0], mailBody,
-            emailSubject, "", "", -1, "", smtp
-    );
-
-    logger.info("Mail service response = {}", result);
-
-    String ip = commonFunction.resolveClientIp(request);
-
-    String fname = commonFunction.writeHTMLFile(
-            mailBody,
-            file_maillog + "/" + filePath,
-            "np-" + System.currentTimeMillis()
-    );
-
-    commonFunction.createMailLog(
-            1,
-            recipientName,
-            String.join(",", toSet),
-            String.join(",", ccSet),
-            "",
-            "",
-            emailSubject,
-            filePath + "/" + fname,
-            ip,
-            commonFunction.getLocalIp(),
-            1
-    );
-}
+	    Optional.ofNullable(task.getAssignedTo()).ifPresent(userIds::add);
+	    Optional.ofNullable(task.getAddedBy()).ifPresent(userIds::add);
+	    userIds.add(userId);   // the user performing the status change
 
 
-//	@Override
-//	public void sendTaskStatusMail(TaskEntity task, String oldStatus, String newStatus) throws Exception {
-//		String filePath = commonFunction.createFolder(file_maillog);
-////		ClientEntity client = clientRepository.findById(task.getClientId()).orElse(null);
-//		ClientEntity client = task.getClientId() != null
-//				? clientRepository.findById(task.getClientId()).orElse(null)
-//				: null;
-//		Set<Integer> userIds = new HashSet<>();
-//		Optional.ofNullable(task.getAssignedTo()).ifPresent(userIds::add);
-//		Optional.ofNullable(task.getAddedBy()).ifPresent(userIds::add);
-//		if (client != null) {
-//			Optional.ofNullable(client.getManagerId()).ifPresent(userIds::add);
-//		}
-//		Map<Integer, UserLoginEntity> userMap = userLoginRepository.findAllById(userIds).stream()
-//				.collect(Collectors.toMap(UserLoginEntity::getUserId, Function.identity()));
-//		UserLoginEntity assignedUser = userMap.get(task.getAssignedTo());
-//		UserLoginEntity addedByUser = userMap.get(task.getAddedBy());
-//		UserLoginEntity societyManager = client != null ? userMap.get(client.getManagerId()) : null;
-//		Set<String> toSet = new LinkedHashSet<>();
-//		Set<String> ccSet = new LinkedHashSet<>();
-//		boolean isClose = "Assignor Closure".equalsIgnoreCase(newStatus) || "Re-Open".equalsIgnoreCase(newStatus);
-//		String assignedBy = "";
-//		String submittedOn = "";
-//		String reopenedOn = "";
-//		String reopenedBy = "";
-//		String recipientName = "";
-//		String reClosedBy = "";
-//		String closedBy = "";
-//		if (isClose) {
-//			commonFunction.addEmail(toSet, assignedUser);
-//			commonFunction.addEmail(ccSet, addedByUser);
-//			commonFunction.addEmail(ccSet, societyManager);
-//			recipientName = commonFunction.getFirstName(assignedUser);
-//			assignedBy = commonFunction.getFirstName(addedByUser);
-//			submittedOn = commonFunction.formatNow();
-//			if ("Re-Open".equalsIgnoreCase(newStatus)) {
-//				reopenedBy = commonFunction.getFirstName(addedByUser);
-//				reopenedOn = commonFunction.formatNow();
-//			}
-//		} else {
-//			commonFunction.addEmail(toSet, addedByUser); // addBy user
-//			commonFunction.addEmail(ccSet, assignedUser); // assignee user
-//			commonFunction.addEmail(ccSet, societyManager);
-//			assignedBy = recipientName = commonFunction.getFirstName(addedByUser);
-//			reClosedBy = closedBy = commonFunction.getFirstName(assignedUser);
-//			submittedOn = commonFunction.formatNow();
-//		}
-//		ccSet.removeAll(toSet);
-//		if (toSet.isEmpty()) {
-//			logger.warn("No recipient found for task {}", task.getTaskId());
-//			return;
-//		}
-//		String clientName = (client != null && client.getName() != null) ? client.getName() : "-";
-//
-//		TaskMailDTO taskMailDTO = TaskMailDTO.builder().name(recipientName).taskName(task.getTitle())
-//				.clientName(clientName).assignedBy(assignedBy).previousStatus(oldStatus).currentStatus(newStatus)
-//				.reopenedOn(reopenedOn).reopendBy(reopenedBy).submittedOn(submittedOn)
-//				.priority(commonFunction.getPriorityName(task.getPriority())).reClosedBy(reClosedBy)
-//				.dueDate(task.getEndDate()).closedBy(closedBy).remark(task.getCloseRemarks()).url("").build();
-//		String mailBody = commonFunction.getTaskStatusMailTemplate(taskMailDTO);
-//		String[] to = toSet.toArray(new String[0]);
-//		String[] cc = ccSet.toArray(new String[0]);
-//		SmtpEntity smtp = smtpRepo.findLatestSmtpDetails();
-//		String emailSubject = "Task Id: " + task.getTaskId() + " - " + "Task Status Updated";
-//		Integer result = mailService.postMailAttach(to, cc, new String[0], mailBody, emailSubject,
-//				"", "", -1, "", smtp);
-//		logger.info("Mail service response = {}", result);
-//		String ip = commonFunction.resolveClientIp(request);
-//		String fname = commonFunction.writeHTMLFile(mailBody, file_maillog + "/" + filePath,
-//				"np-" + System.currentTimeMillis());
-//		commonFunction.createMailLog(1, recipientName, String.join(",", toSet), String.join(",", ccSet), "", "",
-//				emailSubject, filePath + "/" + fname, ip, commonFunction.getLocalIp(), 1);
-//	}
-	
+	    if (client != null) {
+	        Optional.ofNullable(client.getManagerId()).ifPresent(userIds::add);
+	    }
+
+	    Map<Integer, UserLoginEntity> userMap = userLoginRepository.findAllById(userIds)
+	            .stream()
+	            .collect(Collectors.toMap(
+	                    UserLoginEntity::getUserId,
+	                    Function.identity()
+	            ));
+
+	    UserLoginEntity assignedUser = userMap.get(task.getAssignedTo());
+	    UserLoginEntity addedByUser = userMap.get(task.getAddedBy());
+	    System.out.println("userId userId :"+userId);
+	    UserLoginEntity addedByUserNew = userMap.get(userId);
+	    System.out.println("addedByUserNewaddedByUserNew :"+addedByUserNew);
+	    
+	    UserLoginEntity societyManager = client != null
+	            ? userMap.get(client.getManagerId()) : null;
+
+	    // Fetch reporting persons of both users
+	    UserLoginEntity assignedReportingUser = null;
+	    UserLoginEntity assignorReportingUser = null;
+
+	    if (assignedUser != null && assignedUser.getReportingPersonId() != null) {
+	        assignedReportingUser = userLoginRepository
+	                .findById(assignedUser.getReportingPersonId())
+	                .orElse(null);
+	    }
+
+	    if (addedByUser != null && addedByUser.getReportingPersonId() != null) {
+	        assignorReportingUser = userLoginRepository
+	                .findById(addedByUser.getReportingPersonId())
+	                .orElse(null);
+	    }
+
+	    Set<String> toSet = new LinkedHashSet<>();
+	    Set<String> ccSet = new LinkedHashSet<>();
+
+	    boolean isClose = "Assignor Closure".equalsIgnoreCase(newStatus)
+	            || "Re-Open".equalsIgnoreCase(newStatus);
+
+	    String assignedBy = "";
+	    String submittedOn = "";
+	    String reopenedOn = "";
+	    String reopenedBynew = "";
+	    
+//	    String reopenedBy = "";
+	    String recipientName = "";
+	    String reClosedBy = "";
+	    String closedBy = "";
+
+	    if (isClose) {
+
+	        commonFunction.addEmail(toSet, assignedUser);
+	        commonFunction.addEmail(ccSet, addedByUser);
+	        commonFunction.addEmail(ccSet, societyManager);
+
+	        // Reporting person of assigned user
+	        commonFunction.addEmail(ccSet, assignedReportingUser);
+	        
+	        // ADD: Client contacts configured for this task category
+	        addClientContactEmailsByCategory(task, client, ccSet);
+
+	        recipientName = commonFunction.getFirstName(assignedUser);
+	        assignedBy = commonFunction.getFirstName(addedByUser);
+	        submittedOn = commonFunction.formatNow();
+
+	        if ("Re-Open".equalsIgnoreCase(newStatus)) {
+//	            reopenedBy = commonFunction.getFirstName(addedByUser);
+	        	reopenedBynew = commonFunction.getFirstName(addedByUserNew);
+	            reopenedOn = commonFunction.formatNow();
+	        }
+
+	    } else {
+
+	        commonFunction.addEmail(toSet, addedByUser);
+	        commonFunction.addEmail(ccSet, assignedUser);
+	        commonFunction.addEmail(ccSet, societyManager);
+
+	        // Reporting person of assignor
+	        commonFunction.addEmail(ccSet, assignorReportingUser);
+	        
+	     // ADD: Client contacts configured for this task category
+	        addClientContactEmailsByCategory(task, client, ccSet);
+
+	        assignedBy = recipientName = commonFunction.getFirstName(addedByUser);
+	        reClosedBy = closedBy = commonFunction.getFirstName(assignedUser);
+	        submittedOn = commonFunction.formatNow();
+	    }
+
+	    // Main recipient missing (assignee / assignor is null, 0 or System): pick a fallback
+	    if (toSet.isEmpty()) {
+	        for (UserLoginEntity user : Arrays.asList(
+	                societyManager,
+	                assignedReportingUser,
+	                assignorReportingUser,
+	                assignedUser,
+	                addedByUser)) {
+
+	            if (user == null) {
+	                continue;
+	            }
+
+	            commonFunction.addEmail(toSet, user);
+
+	            if (!toSet.isEmpty()) {
+	                recipientName = commonFunction.getFirstName(user);
+	                break;
+	            }
+	        }
+	    }
+
+	    // Still nobody: send to the CC list (e.g. client contacts)
+	    if (toSet.isEmpty() && !ccSet.isEmpty()) {
+	        toSet.addAll(ccSet);
+	        recipientName = "Sir/Madam";
+	    }
+
+	    ccSet.removeAll(toSet);
+
+	    if (toSet.isEmpty()) {
+	        logger.warn("No recipient found for task {}", task.getTaskId());
+	        return;
+	    }
+
+	    String clientName = (client != null && client.getName() != null)
+	            ? client.getName() : "-";
+
+	    System.out.println("reopenedBy 121212 :"+reopenedBynew);
+	    TaskMailDTO taskMailDTO = TaskMailDTO.builder()
+	            .name(recipientName)
+	            .taskName(task.getTitle())
+	            .clientName(clientName)
+//	            .assignedBy(assignedBy)
+	            .assignedBy(assignedBy == null || assignedBy.trim().isEmpty() || "0".equals(assignedBy.trim())
+	            ? "System"
+	            : assignedBy)
+	            .previousStatus(oldStatus)
+	            .currentStatus(newStatus)
+	            .reopenedOn(reopenedOn)
+	            .reopendBy(reopenedBynew)
+//	            .reopendBy(reopenedBy)
+	            .submittedOn(submittedOn)
+                    .dueDate(task.getEndDate())
+	            .priority(commonFunction.getPriorityName(task.getPriority()))
+	            .reClosedBy(reClosedBy)
+	            .closedBy(closedBy)
+	            .remark(task.getCloseRemarks())
+	            .url("")
+	            .build();
+
+	    String mailBody = commonFunction.getTaskStatusMailTemplate(taskMailDTO);
+
+	    String[] to = toSet.toArray(new String[0]);
+	    String[] cc = ccSet.toArray(new String[0]);
+
+	    SmtpEntity smtp = smtpRepo.findLatestSmtpDetails();
+
+	    String emailSubject = "Task Id: " + task.getTaskId()
+	            + " - Task Status Updated";
+
+	    logger.info(
+	            "Status mail. taskId={}, status={}, assignedReporting={}, assignorReporting={}, to={}, cc={}",
+	            task.getTaskId(),
+	            newStatus,
+	            assignedReportingUser != null ? assignedReportingUser.getEmail() : null,
+	            assignorReportingUser != null ? assignorReportingUser.getEmail() : null,
+	            toSet,
+	            ccSet
+	    );
+
+	    Integer result = mailService.postMailAttach(
+	            to, cc, new String[0], mailBody,
+	            emailSubject, "", "", -1, "", smtp
+	    );
+
+	    logger.info("Mail service response = {}", result);
+
+	    String ip = commonFunction.resolveClientIp(request);
+
+	    String fname = commonFunction.writeHTMLFile(
+	            mailBody,
+	            file_maillog + "/" + filePath,
+	            "np-" + System.currentTimeMillis()
+	    );
+
+	    commonFunction.createMailLog(
+	            1,
+	            recipientName,
+	            String.join(",", toSet),
+	            String.join(",", ccSet),
+	            "",
+	            "",
+	            emailSubject,
+	            filePath + "/" + fname,
+	            ip,
+	            commonFunction.getLocalIp(),
+	            1
+	    );
+	}
 
 @Override
 public void sendTaskReassignMail(TaskEntity task, Integer oldAssigneeId) throws Exception {

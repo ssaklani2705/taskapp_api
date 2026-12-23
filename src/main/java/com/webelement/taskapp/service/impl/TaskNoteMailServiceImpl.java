@@ -1,5 +1,6 @@
 package com.webelement.taskapp.service.impl;
 
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -15,10 +16,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.webelement.taskapp.common.CommonFunction;
+import com.webelement.taskapp.entity.ClientEntity;
 import com.webelement.taskapp.entity.SmtpEntity;
 import com.webelement.taskapp.entity.TaskEntity;
 import com.webelement.taskapp.entity.TaskNoteEntity;
 import com.webelement.taskapp.entity.UserLoginEntity;
+import com.webelement.taskapp.repo.ClientRepository;
 import com.webelement.taskapp.repo.SmtpRepo;
 import com.webelement.taskapp.repo.TaskRepository;
 import com.webelement.taskapp.repo.UserLoginRepository;
@@ -35,6 +38,7 @@ public class TaskNoteMailServiceImpl implements TaskNotesMailService {
 	private final MailService mailService;
 	private final CommonFunction commonFunction;
 	private final SmtpRepo smtpRepo;
+	private final ClientRepository clientRepository;
 	static final Logger logger = LoggerFactory.getLogger(TaskNoteMailServiceImpl.class);
 
 	private final HttpServletRequest httpReq;
@@ -42,223 +46,559 @@ public class TaskNoteMailServiceImpl implements TaskNotesMailService {
 	@Value("${file_maillog:}")
 	private String file_maillog;
 	
+	public void sendTaskNotesMail(TaskNoteEntity request) throws Exception {
 
-public void sendTaskNotesMail(TaskNoteEntity request) throws Exception {
+	    String filePath = commonFunction.createFolder(file_maillog);
 
-    String filePath = commonFunction.createFolder(file_maillog);
+	    TaskEntity task = taskRepo.findById(request.getTaskId())
+	            .orElseThrow(() -> new RuntimeException("Task not found"));
 
-    TaskEntity task = taskRepo.findById(request.getTaskId())
-            .orElseThrow(() -> new RuntimeException("Task not found"));
+	    Set<Integer> userIds = new HashSet<>();
 
-    Set<Integer> userIds = new HashSet<>();
+	    Optional.ofNullable(task.getAssignedTo()).ifPresent(userIds::add);
+	    Optional.ofNullable(task.getAddedBy()).ifPresent(userIds::add);
+	    Optional.ofNullable(task.getBuddyId()).ifPresent(userIds::add);
+	    Optional.ofNullable(request.getUserId()).ifPresent(userIds::add);
 
-    Optional.ofNullable(task.getAssignedTo()).ifPresent(userIds::add);
-    Optional.ofNullable(task.getAddedBy()).ifPresent(userIds::add);
-    Optional.ofNullable(task.getBuddyId()).ifPresent(userIds::add);
-    Optional.ofNullable(request.getUserId()).ifPresent(userIds::add);
+	    Map<Integer, UserLoginEntity> userMap = userLoginRepository.findAllById(userIds)
+	            .stream()
+	            .collect(Collectors.toMap(
+	                    UserLoginEntity::getUserId,
+	                    Function.identity()
+	            ));
 
-    Map<Integer, UserLoginEntity> userMap = userLoginRepository.findAllById(userIds)
-            .stream()
-            .collect(Collectors.toMap(
-                    UserLoginEntity::getUserId,
-                    Function.identity()
-            ));
+	    UserLoginEntity assignedUser = userMap.get(task.getAssignedTo());
+	    UserLoginEntity addedByUser = userMap.get(task.getAddedBy());
+	    UserLoginEntity buddyUser = task.getBuddyId() != null
+	            ? userMap.get(task.getBuddyId()) : null;
+	    UserLoginEntity actionUser = userMap.get(request.getUserId());
 
-    UserLoginEntity assignedUser = userMap.get(task.getAssignedTo());
-    UserLoginEntity addedByUser = userMap.get(task.getAddedBy());
-    UserLoginEntity buddyUser = task.getBuddyId() != null
-            ? userMap.get(task.getBuddyId()) : null;
-    UserLoginEntity actionUser = userMap.get(request.getUserId());
+	    // Fetch reporting persons
+	    UserLoginEntity assignedReportingUser = null;
+	    UserLoginEntity assignorReportingUser = null;
 
-    // Fetch reporting persons
-    UserLoginEntity assignedReportingUser = null;
-    UserLoginEntity assignorReportingUser = null;
+	    if (assignedUser != null && assignedUser.getReportingPersonId() != null) {
+	        assignedReportingUser = userLoginRepository
+	                .findById(assignedUser.getReportingPersonId())
+	                .orElse(null);
+	    }
 
-    if (assignedUser != null && assignedUser.getReportingPersonId() != null) {
-        assignedReportingUser = userLoginRepository
-                .findById(assignedUser.getReportingPersonId())
-                .orElse(null);
-    }
+	    if (addedByUser != null && addedByUser.getReportingPersonId() != null) {
+	        assignorReportingUser = userLoginRepository
+	                .findById(addedByUser.getReportingPersonId())
+	                .orElse(null);
+	    }
 
-    if (addedByUser != null && addedByUser.getReportingPersonId() != null) {
-        assignorReportingUser = userLoginRepository
-                .findById(addedByUser.getReportingPersonId())
-                .orElse(null);
-    }
+	    Set<String> toEmails = new LinkedHashSet<>();
+	    Set<String> ccEmails = new LinkedHashSet<>();
 
-    Set<String> toEmails = new LinkedHashSet<>();
-    Set<String> ccEmails = new LinkedHashSet<>();
+	    boolean isAdminUser = "Y".equalsIgnoreCase(request.getIsAdmin());
+	    boolean noteByAssignee = Objects.equals(request.getUserId(), task.getAssignedTo());
 
-    boolean isAdminUser = "Y".equalsIgnoreCase(request.getIsAdmin());
-    boolean noteByAssignee = Objects.equals(request.getUserId(), task.getAssignedTo());
+	    UserLoginEntity recipientUser;
 
-    UserLoginEntity recipientUser;
+	    if (isAdminUser) {
 
-    if (isAdminUser) {
+	        commonFunction.addEmail(toEmails, assignedUser);
+	        commonFunction.addEmail(toEmails, addedByUser);
+	        commonFunction.addEmail(ccEmails, actionUser);
 
-        commonFunction.addEmail(toEmails, assignedUser);
-        commonFunction.addEmail(toEmails, addedByUser);
-        commonFunction.addEmail(ccEmails, actionUser);
+	        // Reporting persons of both TO recipients
+	        commonFunction.addEmail(ccEmails, assignedReportingUser);
+	        commonFunction.addEmail(ccEmails, assignorReportingUser);
 
-        // Reporting persons of both TO recipients
-        commonFunction.addEmail(ccEmails, assignedReportingUser);
-        commonFunction.addEmail(ccEmails, assignorReportingUser);
+	        recipientUser = assignedUser;
 
-        recipientUser = assignedUser;
+	    } else if (noteByAssignee) {
 
-    } else if (noteByAssignee) {
+	        commonFunction.addEmail(toEmails, addedByUser);
+	        commonFunction.addEmail(ccEmails, assignedUser);
 
-        commonFunction.addEmail(toEmails, addedByUser);
-        commonFunction.addEmail(ccEmails, assignedUser);
+//	        // Assignor's reporting person
+	        commonFunction.addEmail(ccEmails, assignorReportingUser);
 
-//        // Assignor's reporting person
-//        commonFunction.addEmail(ccEmails, assignorReportingUser);
+	        recipientUser = addedByUser;
 
-        recipientUser = addedByUser;
+	    } else {
 
-    } else {
+	        commonFunction.addEmail(toEmails, assignedUser);
+	        commonFunction.addEmail(ccEmails, addedByUser);
 
-        commonFunction.addEmail(toEmails, assignedUser);
-        commonFunction.addEmail(ccEmails, addedByUser);
+	        // Assignee's reporting person
+	        commonFunction.addEmail(ccEmails, assignedReportingUser);
 
-        // Assignee's reporting person
-//        commonFunction.addEmail(ccEmails, assignedReportingUser);
+	        recipientUser = assignedUser;
+	    }
 
-        recipientUser = assignedUser;
-    }
+	    // Buddy in CC
+	    commonFunction.addEmail(ccEmails, buddyUser);
+	    
+	    ClientEntity client = task.getClientId() != null
+	            ? clientRepository.findById(task.getClientId()).orElse(null)
+	            : null;
+	    // Client contacts configured for this task category
+	    addClientContactEmailsByCategory(task, client, ccEmails);
 
-    // Buddy in CC
-    commonFunction.addEmail(ccEmails, buddyUser);
+	    // Assignee or assignor missing (null, 0 or System): reporting person goes in TO
+	    if (assignedUser == null || addedByUser == null) {
+	        UserLoginEntity reportingUser = assignedReportingUser != null
+	                ? assignedReportingUser : assignorReportingUser;
 
-    // Remove duplicate email addresses
-    ccEmails.removeAll(toEmails);
+	        // neither has one: use the note writer's reporting person
+	        if (reportingUser == null && actionUser != null && actionUser.getReportingPersonId() != null) {
+	            reportingUser = userLoginRepository
+	                    .findById(actionUser.getReportingPersonId())
+	                    .orElse(null);
+	        }
 
-    if (toEmails.isEmpty()) {
-        logger.warn("No recipients found for task {}", task.getTaskId());
-        return;
-    }
+	        if (reportingUser != null) {
+	            boolean wasEmpty = toEmails.isEmpty();
+	            commonFunction.addEmail(toEmails, reportingUser);
+	            if (wasEmpty) {
+	                recipientUser = reportingUser;
+	            }
+	        }
+	    }
 
-    String recipientName = commonFunction.getFirstName(recipientUser);
-    String actionUserName = commonFunction.getFirstName(actionUser);
+	    // assignedTo is null or 0: still send the mail
+	    for (UserLoginEntity user : Arrays.asList(addedByUser, buddyUser, actionUser)) {
+	        if (!toEmails.isEmpty()) {
+	            break;
+	        }
+	        commonFunction.addEmail(toEmails, user);
+	        recipientUser = user;
+	    }
 
-    String mailBody = commonFunction.getTaskNotesMailTemplate(
-            recipientName,
-            task.getTitle(),
-            request.getNote(),
-            actionUserName,
-            ""
-    );
+	    // admin note with no assignee: greet the assignor
+	    if (recipientUser == null) {
+	        recipientUser = addedByUser;
+	    }
 
-    String[] to = toEmails.toArray(new String[0]);
-    String[] cc = ccEmails.toArray(new String[0]);
+	    // Remove duplicate email addresses
+	    ccEmails.removeAll(toEmails);
 
-    String subject = "Task App :: Task Notes";
-    String emailSubject = "Task Id: " + request.getTaskId() + " - " + subject;
+	    if (toEmails.isEmpty()) {
+	        logger.warn("No recipients found for task {}", task.getTaskId());
+	        return;
+	    }
 
-    SmtpEntity smtp = smtpRepo.findLatestSmtpDetails();
+	    String recipientName = commonFunction.getFirstName(recipientUser);
+	    String actionUserName = commonFunction.getFirstName(actionUser);
 
-    Integer result = mailService.postMailAttach(
-            to, cc, new String[0], mailBody,
-            emailSubject, "", "", -1, "", smtp
-    );
+	    String mailBody = commonFunction.getTaskNotesMailTemplate(
+	            recipientName,
+	            task.getTitle(),
+	            request.getNote(),
+	            actionUserName,
+	            ""
+	    );
 
-    logger.info(
-            "Task Notes Mail. TaskId={}, Result={}, AssignedReporting={}, AssignorReporting={}, To={}, Cc={}",
-            task.getTaskId(),
-            result,
-            assignedReportingUser != null ? assignedReportingUser.getEmail() : null,
-            assignorReportingUser != null ? assignorReportingUser.getEmail() : null,
-            toEmails,
-            ccEmails
-    );
+	    String[] to = toEmails.toArray(new String[0]);
+	    String[] cc = ccEmails.toArray(new String[0]);
 
-    String ip = commonFunction.resolveClientIp(httpReq);
-    String iplocal = commonFunction.getLocalIp();
+	    String subject = "Task App :: Task Notes";
+	    String emailSubject = "Task Id: " + request.getTaskId() + " - " + subject;
 
-    String fname = commonFunction.writeHTMLFile(
-            mailBody,
-            file_maillog + "/" + filePath,
-            "np-" + System.currentTimeMillis()
-    );
+	    SmtpEntity smtp = smtpRepo.findLatestSmtpDetails();
 
-    commonFunction.createMailLog(
-            1,
-            recipientName,
-            String.join(",", toEmails),
-            String.join(",", ccEmails),
-            String.join(",", toEmails),
-            "",
-            subject,
-            filePath + "/" + fname,
-            ip,
-            iplocal,
-            1
-    );
-}
+	    Integer result = mailService.postMailAttach(
+	            to, cc, new String[0], mailBody,
+	            emailSubject, "", "", -1, "", smtp
+	    );
 
+	    logger.info(
+	            "Task Notes Mail. TaskId={}, Result={}, AssignedReporting={}, AssignorReporting={}, To={}, Cc={}",
+	            task.getTaskId(),
+	            result,
+	            assignedReportingUser != null ? assignedReportingUser.getEmail() : null,
+	            assignorReportingUser != null ? assignorReportingUser.getEmail() : null,
+	            toEmails,
+	            ccEmails
+	    );
+
+	    String ip = commonFunction.resolveClientIp(httpReq);
+	    String iplocal = commonFunction.getLocalIp();
+
+	    String fname = commonFunction.writeHTMLFile(
+	            mailBody,
+	            file_maillog + "/" + filePath,
+	            "np-" + System.currentTimeMillis()
+	    );
+
+	    commonFunction.createMailLog(
+	            1,
+	            recipientName,
+	            String.join(",", toEmails),
+	            String.join(",", ccEmails),
+	            String.join(",", toEmails),
+	            "",
+	            emailSubject,
+	            filePath + "/" + fname,
+	            ip,
+	            iplocal,
+	            1
+	    );
+	}
 
 //	public void sendTaskNotesMail(TaskNoteEntity request) throws Exception {
-//		String filePath = commonFunction.createFolder(file_maillog);
-//		TaskEntity task = taskRepo.findById(request.getTaskId())
-//				.orElseThrow(() -> new RuntimeException("Task not found"));
-//		Set<Integer> userIds = new HashSet<>();
-//		Optional.ofNullable(task.getAssignedTo()).ifPresent(userIds::add);
-//		Optional.ofNullable(task.getAddedBy()).ifPresent(userIds::add);
-//		Optional.ofNullable(task.getBuddyId()).ifPresent(userIds::add);      // ADD
-//		Optional.ofNullable(request.getUserId()).ifPresent(userIds::add);
-//		Map<Integer, UserLoginEntity> userMap = userLoginRepository.findAllById(userIds).stream()
-//				.collect(Collectors.toMap(UserLoginEntity::getUserId, Function.identity()));
-//		UserLoginEntity assignedUser = userMap.get(task.getAssignedTo());
-//		UserLoginEntity addedByUser = userMap.get(task.getAddedBy());
-//		UserLoginEntity buddyUser = task.getBuddyId() != null ? userMap.get(task.getBuddyId()) : null;   // ADD
-//		UserLoginEntity actionUser = userMap.get(request.getUserId());
-//		Set<String> toEmails = new LinkedHashSet<>();
-//		Set<String> ccEmails = new LinkedHashSet<>();
-//		boolean isAdminUser = "Y".equalsIgnoreCase(request.getIsAdmin());
-//		boolean noteByAssignee = Objects.equals(request.getUserId(), task.getAssignedTo());
-//		UserLoginEntity recipientUser;
-//		if (isAdminUser) {
-//			commonFunction.addEmail(toEmails, assignedUser);
-//			commonFunction.addEmail(toEmails, addedByUser);
-//			commonFunction.addEmail(ccEmails, actionUser);
-//			recipientUser = assignedUser;
-//		} else if (noteByAssignee) {
-//			commonFunction.addEmail(toEmails, addedByUser);
-//			commonFunction.addEmail(ccEmails, assignedUser);
-//			recipientUser = addedByUser;
-//		} else {
-//			commonFunction.addEmail(toEmails, assignedUser);
-//			commonFunction.addEmail(ccEmails, addedByUser);
-//			recipientUser = assignedUser;
-//		}
-//		
-//		if (buddyUser != null) {
-//		    commonFunction.addEmail(ccEmails, buddyUser);
-//		}
-//		ccEmails.removeAll(toEmails);
-//		if (toEmails.isEmpty()) {
-//			logger.warn("No recipients found for task {}", task.getTaskId());
-//			return;
-//		}
-//		String recipientName = commonFunction.getFirstName(recipientUser);
-//		String actionUserName = commonFunction.getFirstName(actionUser);
-//		String mailBody = commonFunction.getTaskNotesMailTemplate(recipientName, task.getTitle(), request.getNote(),
-//				actionUserName, "");
-//		String[] to = toEmails.toArray(new String[0]);
-//		String[] cc = ccEmails.toArray(new String[0]);
-////		String subject = "Task App :: Task Notes";
-//		String subject = "Task App :: Task Notes";
-//		String emailSubject = "Task Id: " + request.getTaskId() + " - " + subject;
-//		SmtpEntity smtp = smtpRepo.findLatestSmtpDetails();
-//		Integer result = mailService.postMailAttach(to, cc, new String[0], mailBody, emailSubject, "", "", -1, "", smtp);
-////		logger.info("Task Notes Mail Sent. TaskId={}, Result={}, To={}, Cc={}", task.getTaskId(), result,
-////				String.join(",", toEmails), String.join(",", ccEmails));
-//		String ip = commonFunction.resolveClientIp(httpReq);
-//		String iplocal = commonFunction.getLocalIp();
-//		String fname = commonFunction.writeHTMLFile(mailBody, file_maillog + "/" + filePath,
-//				"np-" + System.currentTimeMillis());
-//		commonFunction.createMailLog(1, recipientName, String.join(",", toEmails), String.join(",", ccEmails),
-//				String.join(",", toEmails), "", subject, filePath + "/" + fname, ip, iplocal, 1);
+//
+//	    String filePath = commonFunction.createFolder(file_maillog);
+//
+//	    TaskEntity task = taskRepo.findById(request.getTaskId())
+//	            .orElseThrow(() -> new RuntimeException("Task not found"));
+//
+//	    Set<Integer> userIds = new HashSet<>();
+//
+//	    Optional.ofNullable(task.getAssignedTo()).ifPresent(userIds::add);
+//	    Optional.ofNullable(task.getAddedBy()).ifPresent(userIds::add);
+//	    Optional.ofNullable(task.getBuddyId()).ifPresent(userIds::add);
+//	    Optional.ofNullable(request.getUserId()).ifPresent(userIds::add);
+//
+//	    Map<Integer, UserLoginEntity> userMap = userLoginRepository.findAllById(userIds)
+//	            .stream()
+//	            .collect(Collectors.toMap(
+//	                    UserLoginEntity::getUserId,
+//	                    Function.identity()
+//	            ));
+//
+//	    UserLoginEntity assignedUser = userMap.get(task.getAssignedTo());
+//	    UserLoginEntity addedByUser = userMap.get(task.getAddedBy());
+//	    UserLoginEntity buddyUser = task.getBuddyId() != null
+//	            ? userMap.get(task.getBuddyId()) : null;
+//	    UserLoginEntity actionUser = userMap.get(request.getUserId());
+//
+//	    // Fetch reporting persons
+//	    UserLoginEntity assignedReportingUser = null;
+//	    UserLoginEntity assignorReportingUser = null;
+//
+//	    if (assignedUser != null && assignedUser.getReportingPersonId() != null) {
+//	        assignedReportingUser = userLoginRepository
+//	                .findById(assignedUser.getReportingPersonId())
+//	                .orElse(null);
+//	    }
+//
+//	    if (addedByUser != null && addedByUser.getReportingPersonId() != null) {
+//	        assignorReportingUser = userLoginRepository
+//	                .findById(addedByUser.getReportingPersonId())
+//	                .orElse(null);
+//	    }
+//
+//	    Set<String> toEmails = new LinkedHashSet<>();
+//	    Set<String> ccEmails = new LinkedHashSet<>();
+//
+//	    boolean isAdminUser = "Y".equalsIgnoreCase(request.getIsAdmin());
+//	    boolean noteByAssignee = Objects.equals(request.getUserId(), task.getAssignedTo());
+//
+//	    UserLoginEntity recipientUser;
+//
+//	    if (isAdminUser) {
+//
+//	        commonFunction.addEmail(toEmails, assignedUser);
+//	        commonFunction.addEmail(toEmails, addedByUser);
+//	        commonFunction.addEmail(ccEmails, actionUser);
+//
+//	        // Reporting persons of both TO recipients
+//	        commonFunction.addEmail(ccEmails, assignedReportingUser);
+//	        commonFunction.addEmail(ccEmails, assignorReportingUser);
+//
+//	        recipientUser = assignedUser;
+//
+//	    } else if (noteByAssignee) {
+//
+//	        commonFunction.addEmail(toEmails, addedByUser);
+//	        commonFunction.addEmail(ccEmails, assignedUser);
+//
+////	        // Assignor's reporting person
+//	        commonFunction.addEmail(ccEmails, assignorReportingUser);
+//
+//	        recipientUser = addedByUser;
+//
+//	    } else {
+//
+//	        commonFunction.addEmail(toEmails, assignedUser);
+//	        commonFunction.addEmail(ccEmails, addedByUser);
+//
+//	        // Assignee's reporting person
+//	        commonFunction.addEmail(ccEmails, assignedReportingUser);
+//
+//	        recipientUser = assignedUser;
+//	    }
+//
+//	    // Buddy in CC
+//	    commonFunction.addEmail(ccEmails, buddyUser);
+//	    
+//	    ClientEntity client = task.getClientId() != null
+//	            ? clientRepository.findById(task.getClientId()).orElse(null)
+//	            : null;
+//	    // Client contacts configured for this task category
+//	    addClientContactEmailsByCategory(task, client, ccEmails);
+//
+//	    // assignedTo is null or 0: still send the mail
+//	    for (UserLoginEntity user : Arrays.asList(addedByUser, buddyUser, actionUser)) {
+//	        if (!toEmails.isEmpty()) {
+//	            break;
+//	        }
+//	        commonFunction.addEmail(toEmails, user);
+//	        recipientUser = user;
+//	    }
+//
+//	    // admin note with no assignee: greet the assignor
+//	    if (recipientUser == null) {
+//	        recipientUser = addedByUser;
+//	    }
+//
+//	    // Remove duplicate email addresses
+//	    ccEmails.removeAll(toEmails);
+//
+//	    if (toEmails.isEmpty()) {
+//	        logger.warn("No recipients found for task {}", task.getTaskId());
+//	        return;
+//	    }
+//
+//	    String recipientName = commonFunction.getFirstName(recipientUser);
+//	    String actionUserName = commonFunction.getFirstName(actionUser);
+//
+//	    String mailBody = commonFunction.getTaskNotesMailTemplate(
+//	            recipientName,
+//	            task.getTitle(),
+//	            request.getNote(),
+//	            actionUserName,
+//	            ""
+//	    );
+//
+//	    String[] to = toEmails.toArray(new String[0]);
+//	    String[] cc = ccEmails.toArray(new String[0]);
+//
+//	    String subject = "Task App :: Task Notes";
+//	    String emailSubject = "Task Id: " + request.getTaskId() + " - " + subject;
+//
+//	    SmtpEntity smtp = smtpRepo.findLatestSmtpDetails();
+//
+//	    Integer result = mailService.postMailAttach(
+//	            to, cc, new String[0], mailBody,
+//	            emailSubject, "", "", -1, "", smtp
+//	    );
+//
+//	    logger.info(
+//	            "Task Notes Mail. TaskId={}, Result={}, AssignedReporting={}, AssignorReporting={}, To={}, Cc={}",
+//	            task.getTaskId(),
+//	            result,
+//	            assignedReportingUser != null ? assignedReportingUser.getEmail() : null,
+//	            assignorReportingUser != null ? assignorReportingUser.getEmail() : null,
+//	            toEmails,
+//	            ccEmails
+//	    );
+//
+//	    String ip = commonFunction.resolveClientIp(httpReq);
+//	    String iplocal = commonFunction.getLocalIp();
+//
+//	    String fname = commonFunction.writeHTMLFile(
+//	            mailBody,
+//	            file_maillog + "/" + filePath,
+//	            "np-" + System.currentTimeMillis()
+//	    );
+//
+//	    commonFunction.createMailLog(
+//	            1,
+//	            recipientName,
+//	            String.join(",", toEmails),
+//	            String.join(",", ccEmails),
+//	            String.join(",", toEmails),
+//	            "",
+//	            emailSubject,
+//	            filePath + "/" + fname,
+//	            ip,
+//	            iplocal,
+//	            1
+//	    );
 //	}
+	
+	private void addClientContactEmailsByCategory(TaskEntity task, ClientEntity client, Set<String> ccSet) {
+
+	    if (task == null || client == null || task.getTaskCategoryId() == null) {
+	        return;
+	    }
+
+	    String configuredCategories = client.getServiceWithTaskCategoryId();
+	    String emailSentTo = client.getEmailSentTo();
+
+	    if (configuredCategories == null || configuredCategories.trim().isEmpty()
+	            || emailSentTo == null || emailSentTo.trim().isEmpty()) {
+	        return;
+	    }
+
+	    String selectedCategoryId = String.valueOf(task.getTaskCategoryId());
+
+	    boolean categoryMatched = Arrays.stream(configuredCategories.split(","))
+	            .map(String::trim)
+	            .anyMatch(selectedCategoryId::equals);
+
+	    if (!categoryMatched) {
+	        return;
+	    }
+
+	    Set<String> selectedContacts = Arrays.stream(emailSentTo.split(","))
+	            .map(String::trim)
+	            .collect(Collectors.toSet());
+
+	    if (selectedContacts.contains("1")) commonFunction.addEmail(ccSet, client.getContactEmail1());
+	    if (selectedContacts.contains("2")) commonFunction.addEmail(ccSet, client.getContactEmail2());
+	    if (selectedContacts.contains("3")) commonFunction.addEmail(ccSet, client.getContactEmail3());
+	}
+
+//public void sendTaskNotesMail(TaskNoteEntity request) throws Exception {
+//
+//    String filePath = commonFunction.createFolder(file_maillog);
+//
+//    TaskEntity task = taskRepo.findById(request.getTaskId())
+//            .orElseThrow(() -> new RuntimeException("Task not found"));
+//
+//    Set<Integer> userIds = new HashSet<>();
+//
+//    Optional.ofNullable(task.getAssignedTo()).ifPresent(userIds::add);
+//    Optional.ofNullable(task.getAddedBy()).ifPresent(userIds::add);
+//    Optional.ofNullable(task.getBuddyId()).ifPresent(userIds::add);
+//    Optional.ofNullable(request.getUserId()).ifPresent(userIds::add);
+//
+//    Map<Integer, UserLoginEntity> userMap = userLoginRepository.findAllById(userIds)
+//            .stream()
+//            .collect(Collectors.toMap(
+//                    UserLoginEntity::getUserId,
+//                    Function.identity()
+//            ));
+//
+//    UserLoginEntity assignedUser = userMap.get(task.getAssignedTo());
+//    UserLoginEntity addedByUser = userMap.get(task.getAddedBy());
+//    UserLoginEntity buddyUser = task.getBuddyId() != null
+//            ? userMap.get(task.getBuddyId()) : null;
+//    UserLoginEntity actionUser = userMap.get(request.getUserId());
+//
+//    // Fetch reporting persons
+//    UserLoginEntity assignedReportingUser = null;
+//    UserLoginEntity assignorReportingUser = null;
+//
+//    if (assignedUser != null && assignedUser.getReportingPersonId() != null) {
+//        assignedReportingUser = userLoginRepository
+//                .findById(assignedUser.getReportingPersonId())
+//                .orElse(null);
+//    }
+//
+//    if (addedByUser != null && addedByUser.getReportingPersonId() != null) {
+//        assignorReportingUser = userLoginRepository
+//                .findById(addedByUser.getReportingPersonId())
+//                .orElse(null);
+//    }
+//
+//    Set<String> toEmails = new LinkedHashSet<>();
+//    Set<String> ccEmails = new LinkedHashSet<>();
+//
+//    boolean isAdminUser = "Y".equalsIgnoreCase(request.getIsAdmin());
+//    boolean noteByAssignee = Objects.equals(request.getUserId(), task.getAssignedTo());
+//
+//    UserLoginEntity recipientUser;
+//
+//    if (isAdminUser) {
+//
+//        commonFunction.addEmail(toEmails, assignedUser);
+//        commonFunction.addEmail(toEmails, addedByUser);
+//        commonFunction.addEmail(ccEmails, actionUser);
+//
+//        // Reporting persons of both TO recipients
+//        commonFunction.addEmail(ccEmails, assignedReportingUser);
+//        commonFunction.addEmail(ccEmails, assignorReportingUser);
+//
+//        recipientUser = assignedUser;
+//
+//    } else if (noteByAssignee) {
+//
+//        commonFunction.addEmail(toEmails, addedByUser);
+//        commonFunction.addEmail(ccEmails, assignedUser);
+//
+////        // Assignor's reporting person
+////        commonFunction.addEmail(ccEmails, assignorReportingUser);
+//
+//        recipientUser = addedByUser;
+//
+//    } else {
+//
+//        commonFunction.addEmail(toEmails, assignedUser);
+//        commonFunction.addEmail(ccEmails, addedByUser);
+//
+//        // Assignee's reporting person
+////        commonFunction.addEmail(ccEmails, assignedReportingUser);
+//
+//        recipientUser = assignedUser;
+//    }
+//
+//    // Buddy in CC
+//    commonFunction.addEmail(ccEmails, buddyUser);
+//
+//    // Remove duplicate email addresses
+//    ccEmails.removeAll(toEmails);
+//
+//    if (toEmails.isEmpty()) {
+//        logger.warn("No recipients found for task {}", task.getTaskId());
+//        return;
+//    }
+//
+//    String recipientName = commonFunction.getFirstName(recipientUser);
+//    String actionUserName = commonFunction.getFirstName(actionUser);
+//
+//    String mailBody = commonFunction.getTaskNotesMailTemplate(
+//            recipientName,
+//            task.getTitle(),
+//            request.getNote(),
+//            actionUserName,
+//            ""
+//    );
+//
+//    String[] to = toEmails.toArray(new String[0]);
+//    String[] cc = ccEmails.toArray(new String[0]);
+//
+//    String subject = "Task App :: Task Notes";
+//    String emailSubject = "Task Id: " + request.getTaskId() + " - " + subject;
+//
+//    SmtpEntity smtp = smtpRepo.findLatestSmtpDetails();
+//
+//    Integer result = mailService.postMailAttach(
+//            to, cc, new String[0], mailBody,
+//            emailSubject, "", "", -1, "", smtp
+//    );
+//
+//    logger.info(
+//            "Task Notes Mail. TaskId={}, Result={}, AssignedReporting={}, AssignorReporting={}, To={}, Cc={}",
+//            task.getTaskId(),
+//            result,
+//            assignedReportingUser != null ? assignedReportingUser.getEmail() : null,
+//            assignorReportingUser != null ? assignorReportingUser.getEmail() : null,
+//            toEmails,
+//            ccEmails
+//    );
+//
+//    String ip = commonFunction.resolveClientIp(httpReq);
+//    String iplocal = commonFunction.getLocalIp();
+//
+//    String fname = commonFunction.writeHTMLFile(
+//            mailBody,
+//            file_maillog + "/" + filePath,
+//            "np-" + System.currentTimeMillis()
+//    );
+//
+//    commonFunction.createMailLog(
+//            1,
+//            recipientName,
+//            String.join(",", toEmails),
+//            String.join(",", ccEmails),
+//            String.join(",", toEmails),
+//            "",
+//            emailSubject,
+//            filePath + "/" + fname,
+//            ip,
+//            iplocal,
+//            1
+//    );
+//}
+
+
 
 }

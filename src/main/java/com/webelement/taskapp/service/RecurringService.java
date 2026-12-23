@@ -148,14 +148,14 @@ public class RecurringService {
 	}
 
 	public Page<RecurringDTO> findRecurringDetails(Pageable pageable, Short status, String search, Integer clientId,
-			Short type, Integer taskCatId, Integer userId, String isAdmin, String loginType, Integer priority) {
+			Short type, Integer taskCatId, Integer userId, String isAdmin, String loginType,Integer serviceId, Integer priority) {
 		Short statusFilter = (status != null && status == 0) ? null : status;
 		String searchFilter = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
 		Integer clientFilter = (clientId != null && clientId == 0) ? null : clientId;
 		Short typeFilter = (type != null && type == 0) ? null : type;
 		Integer taskCatFilter = (taskCatId != null && taskCatId == 0) ? null : taskCatId;
-		return recurringRepository.findRecurringDetails(pageable, statusFilter, userId, searchFilter, clientFilter,
-				typeFilter, taskCatFilter, isAdmin, loginType, userId, priority);
+		return recurringRepository.findRecurringDetails(pageable, statusFilter, searchFilter, clientFilter,
+		        typeFilter, taskCatFilter, isAdmin, serviceId, priority);
 	}
 
 	// For View

@@ -447,9 +447,9 @@ public class CommonFunction {
 
 					+ "<tr><td><b>Current Status</b></td><td>: " + currentStatus + "</td></tr>";
 		}
-
+	rows.put("Due Date", formatDate(param.getDueDate()));
 		rows.put("Priority", param.getPriority());
-		rows.put("Due Date", formatDate(param.getDueDate()));
+		
 		rows.put("Description", param.getRemark());
 
 		StringBuilder statusRows = new StringBuilder();

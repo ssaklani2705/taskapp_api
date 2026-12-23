@@ -57,15 +57,6 @@ public class TaskController {
 	private final DesignationRepository designationRepository;
 	private static final Logger logger = LoggerFactory.getLogger(TaskController.class);
 
-//	@GetMapping("/rating-summary")
-//	public Page<TaskRatingSummaryProjection> getTaskRatingSummary(
-//			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-//			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
-//			@RequestParam(required = false) String username,
-//			@RequestParam(required = false) List<Integer> departmentIds, @RequestParam(defaultValue = "0") int page,
-//			@RequestParam(defaultValue = "10") int size) {
-//		return taskService.getTaskRatingSummary(fromDate, toDate, username, departmentIds, page, size);
-//	}
 	@GetMapping("/rating-summary")
 	public Page<TaskRatingSummaryProjection> getTaskRatingSummary(
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
@@ -136,43 +127,6 @@ public class TaskController {
 		}
 	}
 
-//	@GetMapping("/getTaskDetails")
-//	public Map<String, Object> findTaskDetails(@RequestParam int page, @RequestParam int size,
-//			@RequestParam int statusIndex, @RequestParam String search,
-//			@RequestParam(required = false, defaultValue = "0") Integer clientId,
-//
-//			@RequestParam(required = false, defaultValue = "0") Integer taskCategoryId,
-//
-//			@RequestParam(required = false, defaultValue = "0") Integer assignedTo,
-//
-//			@RequestParam(required = false, defaultValue = "0") Integer priority,
-//			@RequestParam(required = false) String fromDate, @RequestParam(required = false) String toDate,
-//			@RequestParam(required = false) String isAdmin,
-//			@RequestParam(required = false, defaultValue = "0") Integer userId,
-//			@RequestParam(required = false, defaultValue = "-1") String taskStatusIds,
-//			@RequestParam(required = false) String loginType,
-//			@RequestParam(required = false, defaultValue = "") String dashboardFilter,
-//			@RequestParam(required = false) String isHod, @RequestParam(required = true) Integer taskId,
-//			@RequestParam(defaultValue = "0") Integer assignedToMe,
-//			@RequestParam(defaultValue = "0") Integer assignedByMe) {
-//
-////			System.err.println("[ "+ statusIndex +" ]");
-//		boolean ignoreTaskStatusFilter = false;
-//		LinkedHashSet<Short> taskStatusSet = new LinkedHashSet<>();
-//		if (taskStatusIds != null && !taskStatusIds.trim().isEmpty()) {
-//			taskStatusSet = Arrays.stream(taskStatusIds.split(",")).map(String::trim).filter(s -> !s.isEmpty())
-//					.map(Short::valueOf).collect(Collectors.toCollection(LinkedHashSet::new));
-//		}
-//
-//		Page<TaskDetailsDTO> pageData = taskService.findTaskDetails(page, size, statusIndex, search, clientId,
-//				taskCategoryId, assignedTo, priority, fromDate, toDate, isAdmin, userId, taskStatusSet, loginType,
-//				dashboardFilter, isHod, ignoreTaskStatusFilter, taskId, assignedToMe, assignedByMe);
-//		Map<String, Object> response = new HashMap<>();
-//		response.put("data", pageData.getContent());
-//		response.put("totalElements", pageData.getTotalElements());
-//		return response;
-//	}
-	
 	// ===================== 1. CONTROLLER =====================
 	@GetMapping("/getTaskDetails")
 	public Map<String, Object> findTaskDetails(@RequestParam int page, @RequestParam int size,
@@ -227,48 +181,6 @@ public class TaskController {
 	private PlanRepo planRepository; // JpaRepository<PlanEntity, Integer>
 
 	private static final int HIDE_FROM_MANAGER_TYPE = 1; // i_type value hidden from managers
-
-//	@GetMapping("/getTaskFilterDataOnChange")
-//	public Map<String, Object> getTaskFilterDataOnChange(@RequestParam String isAdmin, @RequestParam Integer userId,
-//			@RequestParam String loginType, @RequestParam(required = false) Integer clientId,
-//			@RequestParam String isHod, @RequestParam(value = "userType", required = false) Integer userType) {
-//
-//		Map<String, Object> response = new HashMap<>();
-//
-//		boolean managerLogin = "manager".equalsIgnoreCase(loginType);
-//		boolean managerType = userType != null && userType == 2; // 1 = Internal, 2 = External
-////		boolean excludeDepts = managerLogin || managerType;
-//		boolean hideEmployeeOnly = managerLogin || managerType;
-//
-//		boolean clientSelected = clientId != null && clientId > 0;
-//
-//		// Plan-based service filter (only when a client is selected)
-//		boolean filterByPlan = false;
-//		List<Integer> serviceIds = List.of(-1);
-//
-//		if (clientSelected) {
-//			Integer planId = clientRepository.findById(clientId).map(ClientEntity::getPlanId).orElse(null);
-//
-//			if (planId != null) {
-//				String csv = planRepository.findById(planId).map(PlanEntity::getServiceIds).orElse(null);
-//
-//				List<Integer> parsed = parseIds(csv);
-//				if (!parsed.isEmpty()) {
-//					filterByPlan = true;
-//					serviceIds = parsed;
-//				}
-//			}
-//		}
-//
-//		response.put("taskCategories", taskCategoryRepository.findActiveTaskCategoriesFilteredNew(hideEmployeeOnly,
-//				HIDE_FROM_MANAGER_TYPE, filterByPlan, serviceIds, findUserServiceId(userId)));
-//
-//		// Assigned users depend on the client, so load them only when one is selected
-//		if (clientSelected) {
-//			response.put("assignedUsers", userLoginRepository.findActiveUsers(clientId));
-//		}
-//		return response;
-//	}
 	
 	@GetMapping("/getTaskFilterDataOnChange")
 	public Map<String, Object> getTaskFilterDataOnChange(@RequestParam String isAdmin, @RequestParam Integer userId,
@@ -502,94 +414,6 @@ public class TaskController {
 	    }
 	}
 
-//	@GetMapping("/changesCategoryIdgetUserFilterData")
-//	public Map<String, Object> changesCategoryIdgetUserFilterData(
-//	        @RequestParam String isAdmin,
-//	        @RequestParam Integer userId,
-//	        @RequestParam String loginType,
-//	        @RequestParam(required = false) Integer clientId,
-//	        @RequestParam Integer categoryId,
-//	        @RequestParam String startDate,
-//	        @RequestParam String endDate,
-//	        @RequestParam int systemFlag,
-//	        @RequestParam(required = false) Integer userType) {
-//
-//	    Map<String, Object> response = new HashMap<>();
-//
-//	    // Weekly-off check
-//	    Set<Short> weeklyOffDays = Collections.emptySet();
-//
-//	    if (startDate != null && !startDate.trim().isEmpty()
-//	            && endDate != null && !endDate.trim().isEmpty()) {
-//
-//	        LocalDate start = LocalDate.parse(startDate.substring(0, 10));
-//	        LocalDate end = LocalDate.parse(endDate.substring(0, 10));
-//
-//	        weeklyOffDays = getWeeklyOffDays(start, end);
-//	    }
-//
-//	    int safeClientId = (clientId != null) ? clientId : 0;
-//
-//	    // IN (...) must not receive an empty set
-//	    Set<Short> off = weeklyOffDays.isEmpty()
-//	            ? Set.of((short) -1)
-//	            : weeklyOffDays;
-//
-//	    // Get logged-in user's designation
-//	    Integer designationId = userLoginRepository.findById(userId)
-//	            .map(u -> u.getDesignationId())
-//	            .orElse(null);
-//
-//	    // Designation 2 = CGM
-//	    // Designation 3 = Director
-//	    boolean isCgm = Integer.valueOf(2).equals(designationId);
-//	    boolean isDirector = Integer.valueOf(3).equals(designationId);
-//
-//	    // Admin or CGM: show all active Directors, TLs and Executives
-//	    if ("Y".equalsIgnoreCase(isAdmin) || isCgm) {
-//
-//	        response.put("assignedUsers",
-//	                userLoginRepository.findActiveDirectorTlExecutives());
-//
-//	    } else if (isDirector) {
-//
-//	        // Director + own TLs + Executives under those TLs
-//	        response.put("assignedUsers",
-//	                sortAssignees(
-//	                        userLoginRepository.findDirectorTeam(userId, off),
-//	                        userId));
-//
-//	    } else if ("manager".equalsIgnoreCase(loginType)) {
-//
-//	        // Manager login
-//	        response.put("assignedUsers",
-//	                userLoginRepository.findActiveUsers(
-//	                        safeClientId,
-//	                        categoryId,
-//	                        weeklyOffDays,
-//	                        systemFlag,
-//	                        userType));
-//
-//	    } else {
-//
-//	        // TL and Executive logins
-//	        response.put("assignedUsers",
-//	                sortAssignees(
-//	                        userLoginRepository.findAssignableUsers(
-//	                                categoryId,
-//	                                off,
-//	                                resolveTeamTlId(userId),
-//	                                TL_EXEC_DESIGNATIONS),
-//	                        userId));
-//	    }
-//
-//	    // Maximum hours
-//	    response.put("maxHours",
-//	            taskCategoryRepository.findDueTimeByCategoryId(categoryId));
-//
-//	    return response;
-//	}
-	
 	
 	private List<UserActiveDTO> sortAssignees(List<UserActiveDTO> users, Integer loginUserId) {
 		Map<Integer, Integer> designationSeq = new HashMap<>();
@@ -785,6 +609,7 @@ public class TaskController {
 		Map<String, Object> response = new HashMap<>();
 		try {
 			TaskEntity updatedTask = taskService.updateTaskStatus(dto);
+			System.out.println("In dto : "+dto.getUserId());
 			response.put("success", true);
 			response.put("message", "Task status updated successfully");
 			response.put("data", updatedTask);
