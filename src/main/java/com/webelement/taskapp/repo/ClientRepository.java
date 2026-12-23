@@ -368,8 +368,8 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 	Double sumActiveOutstanding();
 
 	// Only dues: zero and credit (negative) balances are excluded, same as the sum
-	@Query("SELECT new com.webelement.taskapp.dto.ClientOutstandingDTO(c.clientId, c.name, c.outstanding) "
-			+ "FROM ClientEntity c " + "WHERE c.status = 1 AND c.outstanding > 0 "
+	@Query("SELECT new com.webelement.taskapp.dto.ClientOutstandingDTO(c.clientId, c.name, c.outstanding,c.noOfMembers) "
+			+ "FROM ClientEntity c " + "WHERE c.status = 1 AND c.outstanding >= 0 "
 			+ "ORDER BY c.outstanding DESC, c.name")
 	List<ClientOutstandingDTO> findActiveOutstanding();
 

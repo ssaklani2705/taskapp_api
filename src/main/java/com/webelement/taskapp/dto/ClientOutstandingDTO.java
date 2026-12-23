@@ -9,4 +9,5 @@ public class ClientOutstandingDTO {
 	private Integer clientId;
 	private String societyName;
 	private Double outstanding;
+	private Integer noOfMembers;
 }

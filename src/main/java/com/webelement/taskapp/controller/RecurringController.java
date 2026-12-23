@@ -114,7 +114,7 @@ public class RecurringController {
 			@RequestParam(defaultValue = "title") String sortColumn,
 			@RequestParam(defaultValue = "asc") String sortDirection, @RequestParam Integer userId,
 			@RequestParam("isAdmin") String isAdmin, @RequestParam("loginType") String loginType,
-			@RequestParam(defaultValue = "0") Integer priority) {
+			@RequestParam(defaultValue = "0") Integer priority,Integer serviceId) {
 
 		String sortBy = RECURRING_SORT_MAP.getOrDefault(sortColumn, "r.title");
 
@@ -126,7 +126,7 @@ public class RecurringController {
 		Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
 
 		Page<RecurringDTO> recurringPage = recurringService.findRecurringDetails(pageable, status, search, clientId,
-				type, taskCatId, userId, isAdmin, loginType, priority);
+				type, taskCatId, userId, isAdmin, loginType, serviceId,priority);
 
 		Map<String, Object> response = new HashMap<>();
 

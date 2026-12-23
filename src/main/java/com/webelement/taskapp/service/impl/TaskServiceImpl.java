@@ -179,23 +179,6 @@ public class TaskServiceImpl implements TaskService {
 				new ApiResponse<>(true, isChange ? "Buddy changed successfully" : "Buddy added successfully", null));
 	}
 
-//	public Page<TaskRatingSummaryProjection> getTaskRatingSummary(LocalDate fromDate, LocalDate toDate, String username,
-//			List<Integer> departmentIds, int page, int size) {
-//		LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
-//		LocalDateTime toDateTime = toDate != null ? toDate.plusDays(1).atStartOfDay() : null;
-//		String usernameFilter = (username == null || username.trim().isEmpty()) ? null : username.trim();
-//		String departmentIdsFilter = null;
-//		if (departmentIds != null && !departmentIds.isEmpty()) {
-//			departmentIdsFilter = departmentIds.stream().filter(id -> id != null && id > 0).distinct()
-//					.map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
-//			if (departmentIdsFilter.isEmpty()) {
-//				departmentIdsFilter = null;
-//			}
-//		}
-//		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "name"));
-//		return taskRepository.findTaskRatingSummary(fromDateTime, toDateTime, usernameFilter, departmentIdsFilter,
-//				pageable);
-//	}
 	
 	public Page<TaskRatingSummaryProjection> getTaskRatingSummary(LocalDate fromDate, LocalDate toDate, String username,
 			List<Integer> departmentIds, int page, int size, Integer userId, Integer loginLevel) {
@@ -563,7 +546,7 @@ public class TaskServiceImpl implements TaskService {
 		commonFunction.createHistoryAccess(dto.getUserId(), commonFunction.resolveClientIp(httpRequest),
 				commonFunction.getLocalIp(), actionMessage, 10, savedTask.getTaskId(), -1);
 		logger.debug("Sending mail over here {}", savedTask.toString());
-		taskMailService.sendTaskStatusMail(savedTask, oldStatus, newStatus);//FOr Mail
+		taskMailService.sendTaskStatusMail(savedTask, oldStatus, newStatus,dto.getUserId());//FOr Mail
 		return savedTask;
 	}
 
