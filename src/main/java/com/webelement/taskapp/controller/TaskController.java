@@ -59,17 +59,20 @@ public class TaskController {
 
 	@GetMapping("/rating-summary")
 	public Page<TaskRatingSummaryProjection> getTaskRatingSummary(
-			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
-			@RequestParam(required = false) String username,
-			@RequestParam(required = false) List<Integer> departmentIds,
-			@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size,
-			@RequestParam Integer userId,
-			@RequestParam(defaultValue = "1") Integer loginLevel) {
-		return taskService.getTaskRatingSummary(fromDate, toDate, username, departmentIds, page, size,
-				userId, loginLevel);
+	        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+	        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+	        @RequestParam(required = false) String username,
+	        @RequestParam(required = false) List<Integer> departmentIds,
+	        @RequestParam(required = false) List<Integer> addedByIds,
+	        @RequestParam(defaultValue = "0") int page,
+	        @RequestParam(defaultValue = "10") int size,
+	        @RequestParam Integer userId,
+	        @RequestParam(defaultValue = "1") Integer loginLevel) {
+
+	    return taskService.getTaskRatingSummary(fromDate, toDate, username, departmentIds, addedByIds,
+	            page, size, userId, loginLevel);
 	}
+
 
 	@GetMapping("/rating-summary/departments")
 	public List<DepartmentFilterProjection> getRatingReportDepartments(

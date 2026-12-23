@@ -180,32 +180,46 @@ public class TaskServiceImpl implements TaskService {
 	}
 
 	
-	public Page<TaskRatingSummaryProjection> getTaskRatingSummary(LocalDate fromDate, LocalDate toDate, String username,
-			List<Integer> departmentIds, int page, int size, Integer userId, Integer loginLevel) {
+	@Override
+	public Page<TaskRatingSummaryProjection> getTaskRatingSummary(LocalDate fromDate, LocalDate toDate,
+	        String username, List<Integer> departmentIds, List<Integer> addedByIds, int page, int size,
+	        Integer userId, Integer loginLevel) {
 
-		LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
-		LocalDateTime toDateTime = toDate != null ? toDate.plusDays(1).atStartOfDay() : null;
-		String usernameFilter = (username == null || username.trim().isEmpty()) ? null : username.trim();
-		String departmentIdsFilter = null;
-		if (departmentIds != null && !departmentIds.isEmpty()) {
-			departmentIdsFilter = departmentIds.stream().filter(id -> id != null && id > 0).distinct()
-					.map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
-			if (departmentIdsFilter.isEmpty()) {
-				departmentIdsFilter = null;
-			}
-		}
+	    LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
+	    LocalDateTime toDateTime = toDate != null ? toDate.plusDays(1).atStartOfDay() : null;
+	    String usernameFilter = (username == null || username.trim().isEmpty()) ? null : username.trim();
 
-		int level = (loginLevel == null) ? 1 : loginLevel;
-		List<Integer> teamIds = resolveTeamIds(userId, level);
-		int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
-		if (teamIds.isEmpty()) {
-			teamIds = Collections.singletonList(-1);   // IN () with an empty list breaks the query
-		}
+	    String departmentIdsFilter = null;
+	    if (departmentIds != null && !departmentIds.isEmpty()) {
+	        departmentIdsFilter = departmentIds.stream()
+	                .filter(id -> id != null && id > 0)
+	                .distinct()
+	                .map(String::valueOf)
+	                .collect(java.util.stream.Collectors.joining(","));
+	        if (departmentIdsFilter.isEmpty()) {
+	            departmentIdsFilter = null;
+	        }
+	    }
 
-		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "name"));
-		return taskRepository.findTaskRatingSummary(fromDateTime, toDateTime, usernameFilter, departmentIdsFilter,
-				userId, level, hasTeamIds, teamIds, pageable);
+	    int level = (loginLevel == null) ? 1 : loginLevel;
+
+	    List<Integer> teamIds = resolveTeamIds(userId, level);
+	    int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
+	    if (teamIds.isEmpty()) {
+	        teamIds = Collections.singletonList(-1); // IN () with an empty list breaks the query
+	    }
+
+	    // Director / TL / Executive dropdown filter
+	    int hasFilterIds = (addedByIds == null || addedByIds.isEmpty()) ? 0 : 1;
+	    List<Integer> filterIds = hasFilterIds == 1 ? addedByIds : Collections.singletonList(-1);
+
+	    // ORDER BY is already in the query, so no Sort here
+	    Pageable pageable = PageRequest.of(page, size);
+
+	    return taskRepository.findTaskRatingSummary(fromDateTime, toDateTime, usernameFilter,
+	            departmentIdsFilter, userId, level, hasTeamIds, teamIds, hasFilterIds, filterIds, pageable);
 	}
+
 
 	/** TL = self + reportees, Director = self + reportees + their reportees, others = empty */
 	private List<Integer> resolveTeamIds(Integer userId, int loginLevel) {
