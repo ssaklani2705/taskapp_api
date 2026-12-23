@@ -31,12 +31,15 @@ public class TaskReassignServiceImpl implements TaskReassignService {
 
 	@Override
 	public Page<OldUserTaskCountDto> getOldUserTaskCount(int page, int size, LocalDateTime fromDate,
-			LocalDateTime toDate, String search, String departmentIds, Integer userId, Integer loginLevel) {
+			LocalDateTime toDate, String search, String departmentIds, Integer userId, Integer loginLevel,List<Integer> scopeUserIds) {
 
 		LocalDateTime toExclusive = (toDate == null) ? null : toDate.toLocalDate().plusDays(1).atStartOfDay();
 		String userName = (search == null || search.trim().isEmpty()) ? null : search.trim();
 		String departments = (departmentIds == null || departmentIds.trim().isEmpty()) ? null : departmentIds.trim();
 
+		 int scopeFilter = (scopeUserIds == null || scopeUserIds.isEmpty()) ? 0 : 1;
+		    List<Integer> scopeIds = scopeFilter == 0 ? Collections.singletonList(-1) : scopeUserIds;
+		
 		int level = (loginLevel == null) ? 1 : loginLevel;
 		List<Integer> teamIds = resolveTeamIds(userId, level);
 		int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
@@ -45,7 +48,7 @@ public class TaskReassignServiceImpl implements TaskReassignService {
 		}
 
 		return reassignRepo.getOldUserTaskCount(fromDate, toExclusive, userName, departments,
-				userId, level, hasTeamIds, teamIds, PageRequest.of(page, size));
+				userId, level, hasTeamIds, teamIds, PageRequest.of(page, size),scopeFilter, scopeIds);
 	}
 	
 	/** TL = self + reportees, Director = self + reportees + their reportees, others = empty */
@@ -77,16 +80,19 @@ public class TaskReassignServiceImpl implements TaskReassignService {
 				tr.getAssignedBy() != null ? tr.getAssignedBy().getFirstName() : null);
 	}
 
+
+
 	@Override
 	public Page<TaskReassignReportDto> getTaskReassignReport(int page, int size, LocalDateTime fromDate,
 			LocalDateTime toDate, int taskCategoryId, int clientId, int userId, String search, List<Integer> deptIds,
-			Integer loginUserId, Integer loginLevel) {
-
+			Integer loginUserId, Integer loginLevel, List<Integer> scopeUserIds) {
 		LocalDateTime toExclusive = (toDate == null) ? null : toDate.toLocalDate().plusDays(1).atStartOfDay();
 
 		int departmentFilter = (deptIds == null || deptIds.isEmpty()) ? 0 : 1;
 		List<Integer> ids = departmentFilter == 0 ? Collections.singletonList(-1) : deptIds;
-
+		  int scopeFilter = (scopeUserIds == null || scopeUserIds.isEmpty()) ? 0 : 1;
+		    List<Integer> scopeIds = scopeFilter == 0 ? Collections.singletonList(-1) : scopeUserIds;
+		    
 		int level = (loginLevel == null) ? 1 : loginLevel;
 		List<Integer> teamIds = resolveTeamIds(loginUserId, level);
 		int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
@@ -96,7 +102,7 @@ public class TaskReassignServiceImpl implements TaskReassignService {
 
 		return reassignRepo.getTaskReassignReport(PageRequest.of(page, size), fromDate, toExclusive, taskCategoryId,
 				clientId, userId, search, departmentFilter, ids,
-				loginUserId, level, hasTeamIds, teamIds).map(this::toDto);
+				loginUserId, level, hasTeamIds, teamIds, scopeFilter, scopeIds).map(this::toDto);
 	}
 
 }

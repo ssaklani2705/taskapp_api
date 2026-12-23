@@ -52,12 +52,16 @@ public class TaskReassignReportContoller {
 	        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
 	        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
 	        @RequestParam(required = false) String search, @RequestParam(required = false) String departmentIds,
-	        @RequestParam Integer userId, @RequestParam(defaultValue = "1") Integer loginLevel) {
-
+	        @RequestParam Integer userId, @RequestParam(defaultValue = "1") Integer loginLevel,@RequestParam(defaultValue = "") String userIds) {
+		List<Integer> scopeUserIds = Arrays.stream(userIds.split(","))
+	  	        .map(String::trim)
+	  	        .filter(s -> !s.isEmpty())
+	  	        .map(Integer::valueOf)
+	  	        .collect(Collectors.toList());
 	    return taskReassignService.getOldUserTaskCount(page, size,
 	            fromDate != null ? fromDate.atStartOfDay() : null,
 	            toDate != null ? toDate.atStartOfDay() : null,
-	            search, departmentIds, userId, loginLevel);
+	            search, departmentIds, userId, loginLevel,scopeUserIds);
 	}
 	
 	  @GetMapping("/reassign-summary/departments")
@@ -90,7 +94,7 @@ public class TaskReassignReportContoller {
 	  		@RequestParam(required = false) String toDate, @RequestParam(defaultValue = "0") int taskCategoryId,
 	  		@RequestParam(defaultValue = "0") int clientId, @RequestParam(defaultValue = "0") int userId,
 	  		@RequestParam(defaultValue = "") String search, @RequestParam(defaultValue = "") String departmentIds,
-	  		@RequestParam Integer loginUserId, @RequestParam(defaultValue = "1") Integer loginLevel) {
+	  		@RequestParam Integer loginUserId, @RequestParam(defaultValue = "1") Integer loginLevel,@RequestParam(defaultValue = "") String userIds) {
 
 	  	LocalDateTime from = parseDate(fromDate);
 	  	LocalDateTime to = parseDate(toDate);
@@ -99,9 +103,15 @@ public class TaskReassignReportContoller {
 	  			.filter(s -> !s.isEmpty())
 	  			.map(Integer::valueOf)
 	  			.collect(Collectors.toList());
+	  	
+	  	List<Integer> scopeUserIds = Arrays.stream(userIds.split(","))
+	  	        .map(String::trim)
+	  	        .filter(s -> !s.isEmpty())
+	  	        .map(Integer::valueOf)
+	  	        .collect(Collectors.toList());
 
 	  	return ResponseEntity.ok(taskReassignService.getTaskReassignReport(page, size, from, to, taskCategoryId,
-	  			clientId, userId, search, deptIds, loginUserId, loginLevel));
+	  			clientId, userId, search, deptIds, loginUserId, loginLevel,scopeUserIds));
 	  }
 
 	private LocalDateTime parseDate(String date) {

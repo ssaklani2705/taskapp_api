@@ -53,20 +53,19 @@ public interface TaskReassignRepo extends JpaRepository<ReassignEntity, Integer>
 	       "AND (:departmentFilter = 0 OR tr.taskEntity.taskCategory.departmentId IN :departmentIds) " +
 	       "AND (LOWER(COALESCE(tr.taskEntity.title, '')) LIKE LOWER(CONCAT('%', COALESCE(:search, ''), '%'))) " +
 
+	       // NEW: Director / TL / Executive filter
+	       "AND (:scopeFilter = 0 OR tr.currentUserId IN (:scopeIds)) " +
+
 	       // ================= Access Control =================
 	       "AND ( " +
-	       // ---- EXECUTIVE: records involving himself ----
-//	       "     (:loginLevel = 4 AND (tr.currentUserId = :loginUserId OR tr.newUserId = :loginUserId)) " +
-		   "     (:loginLevel = 4 AND (tr.currentUserId = :loginUserId)) " +
-	       // ---- TL: records involving self or own executives ----
-//	       "     OR (:loginLevel = 3 AND (tr.currentUserId IN (:teamIds) OR tr.newUserId IN (:teamIds))) " +
-		   "     OR (:loginLevel = 3 AND (tr.currentUserId IN (:teamIds))) " +
-	       // ---- DIRECTOR: records involving self or team ----
-//	       "     OR (:loginLevel = 2 AND (tr.currentUserId = :loginUserId OR tr.newUserId = :loginUserId " +
-//	       "          OR (:hasTeamIds = 1 AND (tr.currentUserId IN (:teamIds) OR tr.newUserId IN (:teamIds))))) " +
-			"     OR (:loginLevel = 2 AND (tr.currentUserId = :loginUserId" +
-			"          OR (:hasTeamIds = 1 AND (tr.currentUserId IN (:teamIds))))) " +
-	       // ---- CGM / Admin / others: everything ----
+	       // Executive
+	       "     (:loginLevel = 4 AND (tr.currentUserId = :loginUserId)) " +
+	       // TL
+	       "     OR (:loginLevel = 3 AND (tr.currentUserId IN (:teamIds))) " +
+	       // Director
+	       "     OR (:loginLevel = 2 AND (tr.currentUserId = :loginUserId " +
+	       "          OR (:hasTeamIds = 1 AND (tr.currentUserId IN (:teamIds))))) " +
+	       // CGM / Admin / others
 	       "     OR (:loginLevel NOT IN (2, 3, 4)) " +
 	       ") " +
 
@@ -84,7 +83,9 @@ public interface TaskReassignRepo extends JpaRepository<ReassignEntity, Integer>
 	        @Param("loginUserId") Integer loginUserId,
 	        @Param("loginLevel") Integer loginLevel,
 	        @Param("hasTeamIds") int hasTeamIds,
-	        @Param("teamIds") List<Integer> teamIds);
+	        @Param("teamIds") List<Integer> teamIds,
+	        @Param("scopeFilter") int scopeFilter,
+	        @Param("scopeIds") List<Integer> scopeIds);
 
 	
 //	@Query(value = "SELECT " + "u.s_firstname AS userName, " + "COUNT(tr.i_taskid) AS taskCount "
@@ -116,6 +117,7 @@ public interface TaskReassignRepo extends JpaRepository<ReassignEntity, Integer>
 	        + "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
 	        + "AND (:departmentIds IS NULL OR TRIM(:departmentIds) = '' "
 	        + "OR u.s_departmentids REGEXP CONCAT('(^|,)(', REPLACE(:departmentIds, ',', '|'), ')(,|$)')) "
+	        + "AND (:scopeFilter = 0 OR u.i_userid IN (:scopeIds)) "
 
 	        // ================= Access Control =================
 	        + "AND ( "
@@ -147,7 +149,8 @@ public interface TaskReassignRepo extends JpaRepository<ReassignEntity, Integer>
 	        @Param("departmentIds") String departmentIds,
 	        @Param("userId") Integer userId, @Param("loginLevel") Integer loginLevel,
 	        @Param("hasTeamIds") int hasTeamIds, @Param("teamIds") List<Integer> teamIds,
-	        Pageable pageable);
+	        Pageable pageable, @Param("scopeFilter") int scopeFilter,
+	        @Param("scopeIds") List<Integer> scopeIds);
 
 
 @Query(value = "SELECT d.i_departmentid AS departmentId, d.s_name AS name FROM t_department d "

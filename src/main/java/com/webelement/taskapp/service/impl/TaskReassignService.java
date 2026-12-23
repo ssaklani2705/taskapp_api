@@ -18,13 +18,13 @@ public interface TaskReassignService {
 	Page<TaskReassignReportDto> getTaskReassignReport(int page, int size,
 	        LocalDateTime fromDate, LocalDateTime toDate,
 	        int taskCategoryId, int clientId, int userId, String search, List<Integer> deptIds,
-	        Integer loginUserId, Integer loginLevel);
+	        Integer loginUserId, Integer loginLevel,List<Integer> scopeUserIds);
 
 //	    Page<OldUserTaskCountDto> getOldUserTaskCount(int page, int size, LocalDateTime fromDate, LocalDateTime toDate,
 //	            String search, String departmentIds);
 	    
 	    Page<OldUserTaskCountDto> getOldUserTaskCount(int page, int size, LocalDateTime fromDate, LocalDateTime toDate,
-	            String search, String departmentIds, Integer userId, Integer loginLevel);
+	            String search, String departmentIds, Integer userId, Integer loginLevel,List<Integer> scopeUserIds);
 
 
 	    List<DepartmentFilterProjection> getReassignSummaryReportDepartments();
