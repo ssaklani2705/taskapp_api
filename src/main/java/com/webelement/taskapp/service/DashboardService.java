@@ -288,7 +288,7 @@ public class DashboardService {
 
 		List<ElectionDueDTO> elections = clientRepository
 				.findElectionsDue(nextMonth.atDay(1), nextMonth.atEndOfMonth());
-
+		
 		return new ClientSummaryDTO(
 				clientRepository.countActiveClients(),
 				clientRepository.sumActiveMembers(),

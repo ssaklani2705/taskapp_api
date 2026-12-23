@@ -14,4 +14,5 @@ public class ClientSummaryDTO {
 	private String electionMonth; // e.g. "January 2027"
 	private List<ElectionDueDTO> elections;
 	private List<ClientOutstandingDTO> outstandingList;
+//	private Integer clientCode;
 }

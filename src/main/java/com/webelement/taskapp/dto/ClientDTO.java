@@ -600,9 +600,10 @@ public class ClientDTO {
 	}
 
 	// For recurring
-	public ClientDTO(Integer clientId, String name) {
+	public ClientDTO(Integer clientId, String name,String code) {
 		this.clientId = clientId;
 		this.name = name;
+		this.code = code;
 	}
 
 }

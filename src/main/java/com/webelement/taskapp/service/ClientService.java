@@ -1593,7 +1593,7 @@ public class ClientService {
 			clients = clientRepository.findByStatus(activeStatus);
 		}
 
-		return clients.stream().map(client -> new ClientDTO(client.getClientId(), client.getName()))
+		return clients.stream().map(client -> new ClientDTO(client.getClientId(), client.getName(),client.getCode()))
 				.collect(Collectors.toList());
 	}
 
@@ -1646,7 +1646,7 @@ public class ClientService {
 	    }
 
 	    return clients.stream()
-	            .map(c -> new ClientDTO(c.getClientId(), c.getName()))
+	            .map(c -> new ClientDTO(c.getClientId(), c.getName(),c.getCode()))
 	            .collect(Collectors.toList());
 	}
 
