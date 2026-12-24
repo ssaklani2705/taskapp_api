@@ -73,9 +73,6 @@ public class CommonFunction {
 	@Value("${secret_key:}")
 	private String SECRET_KEY;
 
-	@Value("${pdffilepath}")
-	private String templatePath;
-
 	@Value("${task.upload-dir}")
 	private String uploadDir;
 
@@ -212,7 +209,9 @@ public class CommonFunction {
 			String monthName = sdf2.format(sdf1.parse(month + ""));
 
 			foldername = (monthName + "-" + year).toLowerCase();
-			File dir = new File(path + foldername + "/");
+//			File dir = new File(path + foldername + "/");
+			File dir = new File(path, foldername);
+
 //	            if (!dir.exists()) {
 //	                dir.mkdir();
 //	            }

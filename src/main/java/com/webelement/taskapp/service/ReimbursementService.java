@@ -102,11 +102,9 @@ public class ReimbursementService {
 	// ===================== SAVE (ADD / EDIT) =====================
 	public ResponseEntity<?> saveReimbursement(Integer reimbursementId, BigDecimal amount, String dateStr,
 			String remarks, Integer addedBy, MultipartFile file,Short status,Integer loginType,HttpServletRequest httpRequest) {
-		System.out.println("loginType : "+loginType);
 		boolean isEdit = reimbursementId != null && reimbursementId > 0;
 		
 		BigDecimal limit = getLimitForLoginType(loginType);
-		System.out.println("limit : "+limit);
 
 		// ---- validations ----
 		if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {

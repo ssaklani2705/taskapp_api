@@ -1192,8 +1192,7 @@ public class UserManagementService {
 				}
 			}
 
-			System.out.println("User creation emails sent: " + emailSentCount);
-			System.out.println("User creation emails failed: " + emailFailedCount);
+		
 		}
 
 		for (UserLoginEntity saved : savedUsers) {
@@ -1224,7 +1223,7 @@ public class UserManagementService {
 				downloadPath = ServletUriComponentsBuilder.fromCurrentContextPath().path("/uploads/").path(fileName)
 						.toUriString();
 
-				System.out.println("USER PATH: " + uploadBasePath);
+			
 
 			} catch (Exception e) {
 				msg += ". Failed to export failed records: " + e.getMessage();

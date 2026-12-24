@@ -305,29 +305,97 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 			+ "ORDER BY c.name ASC")
 	List<ClientEntity> findAllActiveClients(@Param("userId") Integer userId, @Param("loginType") String loginType);
 
-	@Query("SELECT DISTINCT c FROM ClientEntity c " + "WHERE " + " EXISTS ( "
-			+ "SELECT 1 FROM TaskEntity tAny WHERE tAny.clientId = c.clientId " + ") " + "AND ( "
-			// ---- HOD: clients having tasks in own task categories ----
-			+ "( " + ":isHod = 'Y' " + "AND EXISTS ( " + "SELECT 1 FROM TaskEntity th "
-			+ "WHERE th.clientId = c.clientId " + "AND EXISTS ( " + "SELECT 1 FROM UserLoginEntity h "
-			+ "WHERE h.userId = :userId " + "AND CONCAT(',', REPLACE(h.taskcategoryIds, ' ', ''), ',') "
-			+ "LIKE CONCAT('%,', th.taskCategoryId, ',%') " + ") " + ") " + ") "
-			// ---- MANAGER ----
-			+ "OR ( " + ":loginType = 'manager' " + "AND ( " + "c.managerId = :userId " + "OR EXISTS ( "
-			+ "SELECT 1 FROM TaskEntity t " + "WHERE t.clientId = c.clientId "
-			+ "AND (t.assignedTo = :userId OR t.addedBy = :userId) " + ") " + ") " + ") "
-			// ---- ADMIN / OTHERS ----
-			+ "OR ( " + ":loginType <> 'manager' " + "AND ( " + ":isAdmin = 'Y' " + "OR EXISTS ( "
-			+ "SELECT 1 FROM TaskEntity t " + "WHERE t.clientId = c.clientId "
-			+ "AND (t.assignedTo = :userId OR t.addedBy = :userId OR t.buddyId = :userId ) " + ") " + "OR ( "
-			+ ":isAdmin <> 'Y' " + "AND EXISTS ( " + "SELECT 1 FROM TaskEntity t2 " + "WHERE t2.clientId = c.clientId "
-			+ "AND (t2.assignedTo = 0 OR t2.assignedTo IS NULL) " + "AND EXISTS ( "
-			+ "SELECT 1 FROM UserLoginEntity ul " + "WHERE ul.userId = :userId "
-			+ "AND CONCAT(',', ul.taskcategoryIds, ',') " + "LIKE CONCAT('%,', t2.taskCategoryId, ',%') " + ") " + ") "
-			+ ") " + ") " + ") " + ") " + "ORDER BY c.name ASC")
-	List<ClientEntity> findAllActiveClientsForIndex(@Param("userId") Integer userId,
-			@Param("loginType") String loginType, @Param("isAdmin") String isAdmin, @Param("isHod") String isHod);
+//	@Query("SELECT DISTINCT c FROM ClientEntity c " + "WHERE " + " EXISTS ( "
+//			+ "SELECT 1 FROM TaskEntity tAny WHERE tAny.clientId = c.clientId " + ") " + "AND ( "
+//			// ---- HOD: clients having tasks in own task categories ----
+//			+ "( " + ":isHod = 'Y' " + "AND EXISTS ( " + "SELECT 1 FROM TaskEntity th "
+//			+ "WHERE th.clientId = c.clientId " + "AND EXISTS ( " + "SELECT 1 FROM UserLoginEntity h "
+//			+ "WHERE h.userId = :userId " + "AND CONCAT(',', REPLACE(h.taskcategoryIds, ' ', ''), ',') "
+//			+ "LIKE CONCAT('%,', th.taskCategoryId, ',%') " + ") " + ") " + ") "
+//			// ---- MANAGER ----
+//			+ "OR ( " + ":loginType = 'manager' " + "AND ( " + "c.managerId = :userId " + "OR EXISTS ( "
+//			+ "SELECT 1 FROM TaskEntity t " + "WHERE t.clientId = c.clientId "
+//			+ "AND (t.assignedTo = :userId OR t.addedBy = :userId) " + ") " + ") " + ") "
+//			// ---- ADMIN / OTHERS ----
+//			+ "OR ( " + ":loginType <> 'manager' " + "AND ( " + ":isAdmin = 'Y' " + "OR EXISTS ( "
+//			+ "SELECT 1 FROM TaskEntity t " + "WHERE t.clientId = c.clientId "
+//			+ "AND (t.assignedTo = :userId OR t.addedBy = :userId OR t.buddyId = :userId ) " + ") " + "OR ( "
+//			+ ":isAdmin <> 'Y' " + "AND EXISTS ( " + "SELECT 1 FROM TaskEntity t2 " + "WHERE t2.clientId = c.clientId "
+//			+ "AND (t2.assignedTo = 0 OR t2.assignedTo IS NULL) " + "AND EXISTS ( "
+//			+ "SELECT 1 FROM UserLoginEntity ul " + "WHERE ul.userId = :userId "
+//			+ "AND CONCAT(',', ul.taskcategoryIds, ',') " + "LIKE CONCAT('%,', t2.taskCategoryId, ',%') " + ") " + ") "
+//			+ ") " + ") " + ") " + ") " + "ORDER BY c.name ASC")
+//	List<ClientEntity> findAllActiveClientsForIndex(@Param("userId") Integer userId,
+//			@Param("loginType") String loginType, @Param("isAdmin") String isAdmin, @Param("isHod") String isHod);
 
+	
+	@Query("SELECT c FROM ClientEntity c "
+	        + "WHERE EXISTS ( "
+	        + "  SELECT 1 FROM TaskEntity t "
+	        + "  LEFT JOIN TaskCategoryEntity tc ON tc.taskcategoryId = t.taskCategoryId "
+	        + "  WHERE t.clientId = c.clientId AND t.taskId > 0 "
+	        + "  AND ( "
+
+	        // ---- EXECUTIVE ----
+	        + "    (:loginLevel = 4 AND ( "
+	        + "         t.assignedTo = :userId OR t.buddyId = :userId OR t.addedBy = :userId "
+	        + "         OR ((t.assignedTo = 0 OR t.assignedTo IS NULL) AND EXISTS ( "
+	        + "              SELECT 1 FROM UserLoginEntity ul "
+	        + "              WHERE ul.userId = :userId "
+	        + "              AND CONCAT(',', REPLACE(ul.taskcategoryIds, ' ', ''), ',') "
+	        + "                  LIKE CONCAT('%,', t.taskCategoryId, ',%'))))) "
+
+	        // ---- TL ----
+	        + "    OR (:loginLevel = 3 AND (t.assignedTo IN (:teamIds) "
+	        + "         OR t.buddyId IN (:teamIds) "
+	        + "         OR t.addedBy IN (:teamIds))) "
+
+	        // ---- DIRECTOR ----
+	        + "    OR (:loginLevel = 2 AND ( "
+	        + "         t.assignedTo = :userId OR t.addedBy = :userId OR t.buddyId = :userId "
+	        + "         OR (:hasTeamIds = 1 AND (t.assignedTo IN (:teamIds) "
+	        + "              OR t.buddyId IN (:teamIds) "
+	        + "              OR t.addedBy IN (:teamIds))) "
+	        + "         OR (:isHod = 'Y' AND EXISTS ( "
+	        + "              SELECT 1 FROM UserLoginEntity h "
+	        + "              WHERE h.userId = :userId "
+	        + "              AND CONCAT(',', REPLACE(h.taskcategoryIds, ' ', ''), ',') "
+	        + "                  LIKE CONCAT('%,', t.taskCategoryId, ',%'))) "
+	        + "         OR EXISTS ( "
+	        + "              SELECT 1 FROM UserLoginEntity d "
+	        + "              WHERE d.userId = :userId "
+	        + "              AND d.departmentIdsCsv IS NOT NULL AND d.departmentIdsCsv <> '' "
+	        + "              AND CONCAT(',', REPLACE(d.departmentIdsCsv, ' ', ''), ',') "
+	        + "                  LIKE CONCAT('%,', tc.departmentId, ',%')))) "
+
+	        // ---- CGM / Admin / others ----
+	        + "    OR (:loginLevel NOT IN (2, 3, 4) AND ( "
+	        + "         (:isHod = 'Y' AND EXISTS ( "
+	        + "              SELECT 1 FROM UserLoginEntity h "
+	        + "              WHERE h.userId = :userId "
+	        + "              AND CONCAT(',', REPLACE(h.taskcategoryIds, ' ', ''), ',') "
+	        + "                  LIKE CONCAT('%,', t.taskCategoryId, ',%'))) "
+	        + "         OR (:loginType = 'manager' AND ( "
+	        + "              t.assignedTo = :userId OR t.addedBy = :userId OR c.managerId = :userId)) "
+	        + "         OR (:loginType <> 'manager' AND ( "
+	        + "              :isAdmin = 'Y' "
+	        + "              OR t.assignedTo = :userId OR t.buddyId = :userId OR t.addedBy = :userId "
+	        + "              OR (:isAdmin <> 'Y' AND (t.assignedTo = 0 OR t.assignedTo IS NULL) "
+	        + "                  AND EXISTS ( "
+	        + "                       SELECT 1 FROM UserLoginEntity ul "
+	        + "                       WHERE ul.userId = :userId "
+	        + "                       AND CONCAT(',', ul.taskcategoryIds, ',') "
+	        + "                           LIKE CONCAT('%,', t.taskCategoryId, ',%'))))) "
+	        + "         OR (:hasTeamIds = 1 AND t.assignedTo IN (:teamIds)) "
+	        + "    )) "
+	        + "  ) "
+	        + ") "
+	        + "ORDER BY c.name ASC")
+	List<ClientEntity> findAllActiveClientsForIndex(@Param("userId") Integer userId,
+	        @Param("loginType") String loginType, @Param("isAdmin") String isAdmin,
+	        @Param("isHod") String isHod, @Param("hasTeamIds") int hasTeamIds,
+	        @Param("teamIds") List<Integer> teamIds, @Param("loginLevel") Integer loginLevel);
+	
 	@Query("SELECT c FROM ClientEntity c WHERE c.status = 1 ORDER BY c.name ASC")
 	List<ClientEntity> findAllActiveClients();
 

@@ -73,9 +73,8 @@ public class TaskMailServiceImpl implements TaskMailService {
 
 	    UserLoginEntity assignedUser = userMap.get(task.getAssignedTo());
 	    UserLoginEntity addedByUser = userMap.get(task.getAddedBy());
-	    System.out.println("userId userId :"+userId);
 	    UserLoginEntity addedByUserNew = userMap.get(userId);
-	    System.out.println("addedByUserNewaddedByUserNew :"+addedByUserNew);
+	
 	    
 	    UserLoginEntity societyManager = client != null
 	            ? userMap.get(client.getManagerId()) : null;
@@ -188,8 +187,6 @@ public class TaskMailServiceImpl implements TaskMailService {
 
 	    String clientName = (client != null && client.getName() != null)
 	            ? client.getName() : "-";
-
-	    System.out.println("reopenedBy 121212 :"+reopenedBynew);
 	    TaskMailDTO taskMailDTO = TaskMailDTO.builder()
 	            .name(recipientName)
 	            .taskName(task.getTitle())

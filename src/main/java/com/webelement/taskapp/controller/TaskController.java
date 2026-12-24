@@ -551,12 +551,47 @@ public class TaskController {
 		}
 	}
 
+//	@GetMapping("/getTaskFilterDataForIndex")
+//	public Map<String, Object> getTaskFilterDataForIndex(@RequestParam String isAdmin, @RequestParam Integer userId,
+//			@RequestParam String loginType, @RequestParam String isHod) {
+//
+//		CompletableFuture<List<?>> clientsFuture = CompletableFuture
+//				.supplyAsync(() -> clientRepository.findAllActiveClientsForIndex(userId, loginType, isAdmin, isHod));
+//		CompletableFuture<List<?>> taskCategoriesFuture = CompletableFuture.supplyAsync(
+//				() -> taskCategoryRepository.findAllActiveTaskCategoriesForIndex(userId, loginType, isAdmin, isHod));
+//		CompletableFuture<List<UserActiveDTO>> assignedUsersFuture = CompletableFuture.supplyAsync(() -> {
+//			List<UserActiveDTO> users = new ArrayList<>(
+//					userLoginRepository.findActiveUsersForIndex(userId, loginType, isAdmin, isHod));
+////			users.add(0, new UserActiveDTO(0, "Unassigned User"));
+//			if (userLoginRepository.countUnassignedTasksForIndex(userId, loginType, isAdmin) > 0) {
+//				users.add(0, new UserActiveDTO(0, "Unassigned User"));
+//			}
+//			return users;
+//		});
+//		CompletableFuture.allOf(clientsFuture, taskCategoriesFuture, assignedUsersFuture).join();
+//		Map<String, Object> response = new HashMap<>();
+//		response.put("clients", clientsFuture.join());
+//		response.put("taskCategories", taskCategoriesFuture.join());
+//		response.put("assignedUsers", assignedUsersFuture.join());
+//		return response;
+//	}
+	
 	@GetMapping("/getTaskFilterDataForIndex")
 	public Map<String, Object> getTaskFilterDataForIndex(@RequestParam String isAdmin, @RequestParam Integer userId,
-			@RequestParam String loginType, @RequestParam String isHod) {
+			@RequestParam String loginType, @RequestParam String isHod,
+			@RequestParam(required = false, defaultValue = "") String teamIds,
+			@RequestParam(required = false, defaultValue = "0") Integer loginLevel) {
+		
+		List<Integer> teamIdList = Arrays.stream(teamIds.split(",")).map(String::trim)
+		        .filter(s -> !s.isEmpty()).map(Integer::valueOf).distinct().collect(Collectors.toList());
 
-		CompletableFuture<List<?>> clientsFuture = CompletableFuture
-				.supplyAsync(() -> clientRepository.findAllActiveClientsForIndex(userId, loginType, isAdmin, isHod));
+		int hasTeamIds = teamIdList.isEmpty() ? 0 : 1;
+		List<Integer> teamParam = hasTeamIds == 1 ? teamIdList : List.of(-1);
+
+		CompletableFuture<List<?>> clientsFuture = CompletableFuture.supplyAsync(
+		        () -> clientRepository.findAllActiveClientsForIndex(userId, loginType, isAdmin,
+		                "Y", hasTeamIds, teamParam, loginLevel));
+
 		CompletableFuture<List<?>> taskCategoriesFuture = CompletableFuture.supplyAsync(
 				() -> taskCategoryRepository.findAllActiveTaskCategoriesForIndex(userId, loginType, isAdmin, isHod));
 		CompletableFuture<List<UserActiveDTO>> assignedUsersFuture = CompletableFuture.supplyAsync(() -> {
@@ -612,7 +647,6 @@ public class TaskController {
 		Map<String, Object> response = new HashMap<>();
 		try {
 			TaskEntity updatedTask = taskService.updateTaskStatus(dto);
-			System.out.println("In dto : "+dto.getUserId());
 			response.put("success", true);
 			response.put("message", "Task status updated successfully");
 			response.put("data", updatedTask);
