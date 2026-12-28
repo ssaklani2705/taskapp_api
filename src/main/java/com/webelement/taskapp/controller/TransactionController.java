@@ -31,14 +31,17 @@ public class TransactionController {
 
 	@GetMapping("/transaction-history")
 	public ResponseEntity<Page<TransactionHistoryProjection>> getTransactionHistory(
-			@RequestParam(required = false) String search, @RequestParam(defaultValue = "0") Integer moduleId,
+			@RequestParam(required = false) String search,
+			@RequestParam(defaultValue = "0") Integer moduleId,
 			@RequestParam(defaultValue = "0") Integer userId,
+			@RequestParam(required = false) String userIds,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate,
-			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
+			@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "10") int size) {
 
 		Page<TransactionHistoryProjection> result = transactionService.getTransactionHistory(search, moduleId, userId,
-				fromDate, toDate, page, size);
+				userIds, fromDate, toDate, page, size);
 
 		return ResponseEntity.ok(result);
 	}

@@ -136,6 +136,7 @@ public interface TaskReassignRepo extends JpaRepository<ReassignEntity, Integer>
 	        + "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
 	        + "AND (:departmentIds IS NULL OR TRIM(:departmentIds) = '' "
 	        + "OR u.s_departmentids REGEXP CONCAT('(^|,)(', REPLACE(:departmentIds, ',', '|'), ')(,|$)')) "
+	        + "AND (:scopeFilter = 0 OR u.i_userid IN (:scopeIds)) "
 	        + "AND ( "
 	        + "     (:loginLevel = 4 AND u.i_userid = :userId) "
 	        + "     OR (:loginLevel = 3 AND u.i_userid IN (:teamIds)) "

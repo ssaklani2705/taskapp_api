@@ -70,18 +70,23 @@ public class ReopenService {
 //		return reopenRepository.getReopenCountByAssignedUser(fromDate, toDate, search, departmentIds, pageable);
 //	}
 	public Page<ReopenAssignedUserCountProjection> getReopenCountByAssignedUser(LocalDateTime fromDate,
-			LocalDateTime toDate, String search, String departmentIds,
-			Integer userId, Integer loginLevel, Pageable pageable) {
+	        LocalDateTime toDate, String search, String departmentIds,
+	        Integer userId, Integer loginLevel, Pageable pageable, List<Integer> scopeIds) {
 
-		int level = loginLevel == null ? 1 : loginLevel;
-		List<Integer> teamIds = resolveTeamIds(userId, level);
-		int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
-		if (teamIds.isEmpty()) {
-			teamIds = Collections.singletonList(-1);   // IN () with an empty list breaks the query
-		}
+	    int level = loginLevel == null ? 1 : loginLevel;
+	    List<Integer> teamIds = resolveTeamIds(userId, level);
+	    int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
+	    if (teamIds.isEmpty()) {
+	        teamIds = Collections.singletonList(-1);
+	    }
 
-		return reopenRepository.getReopenCountByAssignedUser(fromDate, toDate, search, departmentIds,
-				userId, level, hasTeamIds, teamIds, pageable);
+	    int scopeFilter = (scopeIds == null || scopeIds.isEmpty()) ? 0 : 1;
+	    if (scopeFilter == 0) {
+	        scopeIds = Collections.singletonList(-1);
+	    }
+
+	    return reopenRepository.getReopenCountByAssignedUser(fromDate, toDate, search, departmentIds,
+	            userId, level, hasTeamIds, teamIds, pageable, scopeFilter, scopeIds);
 	}
 
 	/** TL = self + reportees, Director = self + reportees + their reportees, others = empty */

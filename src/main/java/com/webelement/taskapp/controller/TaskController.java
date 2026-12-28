@@ -70,7 +70,8 @@ public class TaskController {
 	        @RequestParam(defaultValue = "1") Integer loginLevel) {
 
 	    return taskService.getTaskRatingSummary(fromDate, toDate, username, departmentIds, addedByIds,
-	            page, size, userId, loginLevel);
+	            
+	    		page, size, userId, loginLevel);
 	}
 
 

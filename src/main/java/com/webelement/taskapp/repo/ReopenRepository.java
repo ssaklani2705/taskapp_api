@@ -116,53 +116,37 @@ public interface ReopenRepository extends JpaRepository<ReopenEntity, Integer> {
 //	Page<ReopenAssignedUserCountProjection> getReopenCountByAssignedUser(@Param("fromDate") LocalDateTime fromDate,
 //			@Param("toDate") LocalDateTime toDate, @Param("search") String search,
 //			@Param("departmentIds") String departmentIds, Pageable pageable);
-	
+
 	@Query(value = "SELECT u.i_userid AS assignedToId, u.s_firstname AS username, "
-			+ "COUNT(r.i_reopenid) AS taskCount "
-			+ "FROM t_userlogin u "
-			+ "LEFT JOIN t_reopen r ON r.i_assigntoid = u.i_userid "
-			+ "AND r.i_reopenid > 0 "
+			+ "COUNT(r.i_reopenid) AS taskCount " + "FROM t_userlogin u "
+			+ "LEFT JOIN t_reopen r ON r.i_assigntoid = u.i_userid " + "AND r.i_reopenid > 0 "
 			+ "AND (:fromDate IS NULL OR r.d_reopendate >= :fromDate) "
-			+ "AND (:toDate IS NULL OR r.d_reopendate < :toDate) "
-			+ "WHERE u.i_status = 1 "
+			+ "AND (:toDate IS NULL OR r.d_reopendate < :toDate) " + "WHERE u.i_status = 1 "
 			+ "AND (:search IS NULL OR TRIM(:search) = '' "
 			+ "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
 			+ "AND (:departmentIds IS NULL OR TRIM(:departmentIds) = '' "
 			+ "OR u.s_departmentids REGEXP CONCAT('(^|,)(', REPLACE(:departmentIds, ',', '|'), ')(,|$)')) "
-
-			// ================= Access Control =================
-			+ "AND ( "
-			// ---- EXECUTIVE: only himself ----
-			+ "     (:loginLevel = 4 AND u.i_userid = :userId) "
-			// ---- TL: own and own executives ----
-			+ "     OR (:loginLevel = 3 AND u.i_userid IN (:teamIds)) "
-			// ---- DIRECTOR: himself and his team ----
-			+ "     OR (:loginLevel = 2 AND (u.i_userid = :userId "
-			+ "          OR (:hasTeamIds = 1 AND u.i_userid IN (:teamIds)))) "
-			// ---- CGM / Admin / others: everyone ----
-			+ "     OR (:loginLevel NOT IN (2, 3, 4)) "
-			+ ") "
-
-			+ "GROUP BY u.i_userid, u.s_firstname "
-			+ "ORDER BY u.s_firstname ASC",
-		countQuery = "SELECT COUNT(*) FROM t_userlogin u "
-			+ "WHERE u.i_status = 1 "
-			+ "AND (:search IS NULL OR TRIM(:search) = '' "
-			+ "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
-			+ "AND (:departmentIds IS NULL OR TRIM(:departmentIds) = '' "
-			+ "OR u.s_departmentids REGEXP CONCAT('(^|,)(', REPLACE(:departmentIds, ',', '|'), ')(,|$)')) "
-			+ "AND ( "
+			+ "AND (:scopeFilter = 0 OR u.i_userid IN (:scopeIds)) " + "AND ( "
 			+ "     (:loginLevel = 4 AND u.i_userid = :userId) "
 			+ "     OR (:loginLevel = 3 AND u.i_userid IN (:teamIds)) "
 			+ "     OR (:loginLevel = 2 AND (u.i_userid = :userId "
 			+ "          OR (:hasTeamIds = 1 AND u.i_userid IN (:teamIds)))) "
-			+ "     OR (:loginLevel NOT IN (2, 3, 4)) "
-			+ ")",
-		nativeQuery = true)
-	Page<ReopenAssignedUserCountProjection> getReopenCountByAssignedUser(
-			@Param("fromDate") LocalDateTime fromDate, @Param("toDate") LocalDateTime toDate,
-			@Param("search") String search, @Param("departmentIds") String departmentIds,
-			@Param("userId") Integer userId, @Param("loginLevel") Integer loginLevel,
-			@Param("hasTeamIds") int hasTeamIds, @Param("teamIds") List<Integer> teamIds,
-			Pageable pageable);
+			+ "     OR (:loginLevel NOT IN (2, 3, 4)) " + ") " + "GROUP BY u.i_userid, u.s_firstname "
+			+ "ORDER BY u.s_firstname ASC, u.i_userid ASC", countQuery = "SELECT COUNT(*) FROM t_userlogin u "
+					+ "WHERE u.i_status = 1 " + "AND (:search IS NULL OR TRIM(:search) = '' "
+					+ "OR LOWER(u.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
+					+ "AND (:departmentIds IS NULL OR TRIM(:departmentIds) = '' "
+					+ "OR u.s_departmentids REGEXP CONCAT('(^|,)(', REPLACE(:departmentIds, ',', '|'), ')(,|$)')) "
+					+ "AND (:scopeFilter = 0 OR u.i_userid IN (:scopeIds)) " + "AND ( "
+					+ "     (:loginLevel = 4 AND u.i_userid = :userId) "
+					+ "     OR (:loginLevel = 3 AND u.i_userid IN (:teamIds)) "
+					+ "     OR (:loginLevel = 2 AND (u.i_userid = :userId "
+					+ "          OR (:hasTeamIds = 1 AND u.i_userid IN (:teamIds)))) "
+					+ "     OR (:loginLevel NOT IN (2, 3, 4)) " + ")", nativeQuery = true)
+	Page<ReopenAssignedUserCountProjection> getReopenCountByAssignedUser(@Param("fromDate") LocalDateTime fromDate,
+			@Param("toDate") LocalDateTime toDate, @Param("search") String search,
+			@Param("departmentIds") String departmentIds, @Param("userId") Integer userId,
+			@Param("loginLevel") Integer loginLevel, @Param("hasTeamIds") int hasTeamIds,
+			@Param("teamIds") List<Integer> teamIds, Pageable pageable, @Param("scopeFilter") int scopeFilter,
+			@Param("scopeIds") List<Integer> scopeIds);
 }

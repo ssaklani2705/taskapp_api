@@ -164,7 +164,7 @@ public class DashboardController {
 
 		if ("Y".equalsIgnoreCase(permission)) {
 			// Admin -> all active societies
-			clients = clientRepository.findAllActiveClients();
+			clients = clientRepository.findAllActiveClients(0);
 		} else {
 			// Society Manager -> only societies managed by logged-in user
 			clients = clientRepository.findAllActiveClientsByManagerId(userId);

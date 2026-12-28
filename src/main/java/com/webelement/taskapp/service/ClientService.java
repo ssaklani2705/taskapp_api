@@ -1717,8 +1717,8 @@ public class ClientService {
 		return new ApiResponse<>(true, "Outstanding updated successfully", saved);
 	}
 
-	public List<ClientEntity> findAllActiveClients() {
-		return clientRepository.findAllActiveClients();
+	public List<ClientEntity> findAllActiveClients(Integer serviceId) {
+		return clientRepository.findAllActiveClients(serviceId);
 	}
 
 	public List<UserActiveDTO> getCrmTlUsers() {

@@ -454,13 +454,17 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 				+ "AND tu.i_designationid IN (6, 8) " + "AND (:search IS NULL OR :search = '' "
 				+ "OR LOWER(tu.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
 				+ "AND (:serviceId = 0 OR tu.i_serviceid = :serviceId) "
+				+ "AND (:hasUserIds = FALSE OR tu.i_userid IN (:userIds)) " // new
 				+ "ORDER BY tu.s_firstname", countQuery = "SELECT COUNT(*) " + "FROM t_userlogin tu "
 						+ "WHERE tu.i_status = 1 " + "AND tu.i_designationid IN (6, 8) "
 						+ "AND (:search IS NULL OR :search = '' "
 						+ "OR LOWER(tu.s_firstname) LIKE LOWER(CONCAT('%', :search, '%'))) "
-						+ "AND (:serviceId = 0 OR tu.i_serviceid = :serviceId)", nativeQuery = true)
+						+ "AND (:serviceId = 0 OR tu.i_serviceid = :serviceId) "
+						+ "AND (:hasUserIds = FALSE OR tu.i_userid IN (:userIds))", // new
+				nativeQuery = true)
 		Page<UserClientCountDTO> findUserClientCounts(Pageable pageable, @Param("search") String search,
-				@Param("serviceId") Integer serviceId);
+				@Param("serviceId") Integer serviceId, @Param("hasUserIds") boolean hasUserIds,
+				@Param("userIds") List<Integer> userIds);
 		
 		// CRM TLs first, followed by Accounts TLs
 		@Query("SELECT u.userId AS userId, u.firstName AS firstName " + "FROM UserLoginEntity u "

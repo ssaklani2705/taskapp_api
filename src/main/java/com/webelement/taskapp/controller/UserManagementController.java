@@ -161,11 +161,12 @@ public class UserManagementController {
 		}
 	 
 	 @GetMapping("/user-client-counts")
-		public ResponseEntity<Page<UserClientCountDTO>> getUserClientCounts(@RequestParam(defaultValue = "0") int page,
-				@RequestParam(defaultValue = "10") int size, @RequestParam(required = false) String search,
-				@RequestParam(defaultValue = "0") Integer serviceId) {
-			return ResponseEntity.ok(userService.getUserClientCounts(page, size, search, serviceId));
-     }
+	 public ResponseEntity<Page<UserClientCountDTO>> getUserClientCounts(@RequestParam(defaultValue = "0") int page,
+	 		@RequestParam(defaultValue = "10") int size, @RequestParam(required = false) String search,
+	 		@RequestParam(defaultValue = "0") Integer serviceId,
+	 		@RequestParam(required = false) String userIds) {
+	 	return ResponseEntity.ok(userService.getUserClientCounts(page, size, search, serviceId, userIds));
+	 }
 	 
 	 
 	 @GetMapping("/getInfo/{userId}")

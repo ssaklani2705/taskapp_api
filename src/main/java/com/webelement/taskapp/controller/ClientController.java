@@ -202,8 +202,8 @@ public class ClientController {
 	}
 
 	@GetMapping("/active_clients")
-	public ResponseEntity<List<ClientEntity>> findAllActiveClients() {
-		return ResponseEntity.ok(clientService.findAllActiveClients());
+	public ResponseEntity<List<ClientEntity>> findAllActiveClients(@RequestParam(required = false) Integer serviceId) {
+		return ResponseEntity.ok(clientService.findAllActiveClients(serviceId));
 	}
 
 	@GetMapping("/getCrmTlUsers")

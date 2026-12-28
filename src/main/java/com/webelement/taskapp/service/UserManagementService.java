@@ -1438,11 +1438,19 @@ public class UserManagementService {
 		return value == null ? "" : value.trim();
 	}
 
-	public Page<UserClientCountDTO> getUserClientCounts(int page, int size, String search, Integer serviceId) {
+	public Page<UserClientCountDTO> getUserClientCounts(int page, int size, String search, Integer serviceId,
+			String userIds) {
 
 		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "userName"));
 
-		return loginRepository.findUserClientCounts(pageable, search != null ? search.trim() : null, serviceId);
+		boolean hasUserIds = userIds != null && !userIds.trim().isEmpty();
+
+		List<Integer> ids = hasUserIds
+				? Arrays.stream(userIds.split(",")).map(String::trim).map(Integer::valueOf).collect(Collectors.toList())
+				: Collections.singletonList(0);
+
+		return loginRepository.findUserClientCounts(pageable, search != null ? search.trim() : null, serviceId,
+				hasUserIds, ids);
 	}
 	
 		//USER DELETE FUNCTIONALITY

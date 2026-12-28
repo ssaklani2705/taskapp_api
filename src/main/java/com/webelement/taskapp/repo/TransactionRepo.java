@@ -24,11 +24,12 @@ public interface TransactionRepo extends JpaRepository<TransactionEntity, Intege
 			+ "AND (:moduleId IS NULL OR :moduleId = 0 " + "OR tr.i_moduleid = :moduleId) "
 //			+ "AND (:userId IS NULL OR :userId = 0 " + "OR tr.i_userid = :userId) "
 			+ "AND (:userId IS NULL OR :userId = 0 OR (:userId = -1 AND (tr.i_userid = 0 OR tr.i_userid = -1)) OR tr.i_userid = :userId)"
+			+ "AND (:hasUserIds = FALSE OR tr.i_userid IN (:userIds)) "
 			+ "AND (:fromDate IS NULL OR tr.ts_regdate >= :fromDate) "
 			+ "AND (:toDate IS NULL OR tr.ts_regdate < :toDate) " + "ORDER BY tr.ts_regdate DESC", nativeQuery = true)
 	Page<TransactionHistoryProjection> getTransactionHistory(@Param("search") String search,
 			@Param("moduleId") Integer moduleId, @Param("userId") Integer userId,
-			@Param("fromDate") LocalDateTime fromDate, @Param("toDate") LocalDateTime toDate, Pageable pageable);
+			@Param("fromDate") LocalDateTime fromDate, @Param("toDate") LocalDateTime toDate, Pageable pageable,@Param("hasUserIds") boolean hasUserIds, @Param("userIds") List<Integer> userIds);
 	
 	@Query(value = "SELECT -1 AS userId, 'System' AS firstname " + "UNION ALL " + "SELECT DISTINCT "
 			+ "u.i_userid AS userId, " + "u.s_firstname AS firstname " + "FROM t_transaction tr "

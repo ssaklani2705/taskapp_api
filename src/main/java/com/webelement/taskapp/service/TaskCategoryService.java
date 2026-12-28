@@ -220,9 +220,9 @@ public class TaskCategoryService {
 				.body(new ApiResponse<>(false, "Failed to delete Task Category", null));
 	}
 
-	public List<TaskCategoryDTO> getActiveTaskCategories() {
+	public List<TaskCategoryDTO> getActiveTaskCategories(Integer serviceId) {
 
-		List<TaskCategoryEntity> list = taskCategoryRepository.findByTaskCategory();
+		List<TaskCategoryEntity> list = taskCategoryRepository.findByTaskCategory(serviceId);
 
 		return list.stream().map(t -> new TaskCategoryDTO(t.getTaskcategoryId(), t.getName(), t.getDepartmentId(),
 				t.getDepartment() != null ? t.getDepartment().getName() : null)).collect(Collectors.toList());

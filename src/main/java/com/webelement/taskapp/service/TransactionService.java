@@ -1,7 +1,10 @@
 package com.webelement.taskapp.service;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -29,13 +32,17 @@ public class TransactionService {
 	private final ModuleRepo moduleRepo;
 
 	public Page<TransactionHistoryProjection> getTransactionHistory(String search, Integer moduleId, Integer userId,
+			String userIds,
 			LocalDateTime fromDate, LocalDateTime toDate, int page, int size) {
 
 
 		Pageable pageable = PageRequest.of(page, size);
+		boolean hasUserIds = userIds != null && !userIds.trim().isEmpty();
 
-
-		return transactionRepo.getTransactionHistory(search, moduleId, userId, fromDate, toDate, pageable);
+		List<Integer> ids = hasUserIds
+				? Arrays.stream(userIds.split(",")).map(String::trim).map(Integer::valueOf).collect(Collectors.toList())
+				: Collections.singletonList(0);
+		return transactionRepo.getTransactionHistory(search, moduleId, userId, fromDate, toDate, pageable,hasUserIds,ids);
 	}
 
 	public List<ModuleDropdownProjection> getActiveModules() {

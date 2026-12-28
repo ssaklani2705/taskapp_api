@@ -3,12 +3,14 @@ package com.webelement.taskapp.controller;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -205,18 +207,27 @@ public class ReopenController {
 	
 	@GetMapping("/reopen-report/assigned-user-count")
 	public ResponseEntity<Page<ReopenAssignedUserCountProjection>> getReopenCountByAssignedUser(
-			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
-			@RequestParam(required = false) String fromDate, @RequestParam(required = false) String toDate,
-			@RequestParam(required = false) String search, @RequestParam(required = false) String departmentIds,
-			@RequestParam Integer userId, @RequestParam(defaultValue = "1") Integer loginLevel) {
+	        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
+	        @RequestParam(required = false) String fromDate, @RequestParam(required = false) String toDate,
+	        @RequestParam(required = false) String search, @RequestParam(required = false) String departmentIds,
+	        @RequestParam(required = false) String userIds,
+	        @RequestParam Integer userId, @RequestParam(defaultValue = "1") Integer loginLevel) {
 
-		LocalDateTime fromDateTime = (fromDate == null || fromDate.trim().isEmpty()) ? null
-				: LocalDate.parse(fromDate).atStartOfDay();
-		LocalDateTime toDateTime = (toDate == null || toDate.trim().isEmpty()) ? null
-				: LocalDate.parse(toDate).plusDays(1).atStartOfDay();
+	    LocalDateTime fromDateTime = (fromDate == null || fromDate.trim().isEmpty()) ? null
+	            : LocalDate.parse(fromDate).atStartOfDay();
+	    LocalDateTime toDateTime = (toDate == null || toDate.trim().isEmpty()) ? null
+	            : LocalDate.parse(toDate).plusDays(1).atStartOfDay();
 
-		return ResponseEntity.ok(reopenService.getReopenCountByAssignedUser(
-				fromDateTime, toDateTime, search, departmentIds, userId, loginLevel,
-				PageRequest.of(page, size)));
+	    List<Integer> scopeUserIds = (userIds == null || userIds.trim().isEmpty())
+	            ? Collections.emptyList()
+	            : Arrays.stream(userIds.split(","))
+	                    .map(String::trim)
+	                    .filter(s -> !s.isEmpty())
+	                    .map(Integer::valueOf)
+	                    .collect(Collectors.toList());
+
+	    return ResponseEntity.ok(reopenService.getReopenCountByAssignedUser(
+	            fromDateTime, toDateTime, search, departmentIds, userId, loginLevel,
+	            PageRequest.of(page, size), scopeUserIds));
 	}
 }

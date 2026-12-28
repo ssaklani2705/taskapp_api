@@ -78,9 +78,9 @@ public class TaskCategoryController {
 	}
 
 	@GetMapping("/active")
-	public List<TaskCategoryDTO> getActiveTaskCategories() {
-
-		return taskCategoryService.getActiveTaskCategories();
+	public List<TaskCategoryDTO> getActiveTaskCategories(@RequestParam(required = false) Integer serviceId) {
+		
+		return taskCategoryService.getActiveTaskCategories(serviceId);
 	}
 
 	@GetMapping("generic/active")

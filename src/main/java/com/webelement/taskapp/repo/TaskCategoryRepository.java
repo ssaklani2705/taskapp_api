@@ -83,19 +83,14 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 ////	        + "ORDER BY d.sequence ASC, tc.name")
 //	List<TaskCategoryDTO> findActiveTaskCategoriesFilteredNew(@Param("managerType") int managerType,
 //			@Param("userServiceId") int userServiceId);
-	
+
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
-	        + "tc.taskcategoryId, tc.departmentId, tc.name, d.name, "
-	        + "CAST(tc.duedatetime AS string), d.sequence) "
-	        + "FROM TaskCategoryEntity tc "
-	        + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
-	        + "WHERE tc.status = 1 "
-	        + "AND (:userServiceId = 0 OR tc.serviceId = :userServiceId) "
-	        + "AND tc.categoryType = :managerType "
-	        + "ORDER BY tc.name")
-	List<TaskCategoryDTO> findActiveTaskCategoriesFilteredNew(
-	        @Param("managerType") int managerType,
-	        @Param("userServiceId") int userServiceId);
+			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, " + "CAST(tc.duedatetime AS string), d.sequence) "
+			+ "FROM TaskCategoryEntity tc " + "LEFT JOIN DepartmentEntity d ON d.departmentId = tc.departmentId "
+			+ "WHERE tc.status = 1 " + "AND (:userServiceId = 0 OR tc.serviceId = :userServiceId) "
+			+ "AND tc.categoryType = :managerType " + "ORDER BY tc.name")
+	List<TaskCategoryDTO> findActiveTaskCategoriesFilteredNew(@Param("managerType") int managerType,
+			@Param("userServiceId") int userServiceId);
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, tc.duedatetime) " + "FROM TaskCategoryEntity tc "
@@ -119,16 +114,15 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 	int softDelete(@Param("status") Integer status, @Param("taskcategoryId") Integer taskcategoryId);
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO(" + "t.taskcategoryId, " + "t.departmentId, "
-	        + "d.name, " + "t.name, " + "t.status, " + "t.userId, " + "t.regdate, " + "t.moddate, " + "t.serviceId, "
-	        + "t.categoryType) " 
-	        + "FROM TaskCategoryEntity t " + "LEFT JOIN DepartmentEntity d ON d.departmentId = t.departmentId "
-	        + "WHERE t.taskcategoryId > 0 "
-	        + "AND (:statusIndex IS NULL OR :statusIndex = 0 OR t.status = :statusIndex) "
-	        + "AND (:serviceId = 0 OR t.serviceId = :serviceId) "
-	        + "AND (:userType = 0 OR t.categoryType = :userType) "
-	        + "AND (:search IS NULL OR :search = '' "
-	        + "OR LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%'))) " + "ORDER BY t.status, t.regdate DESC, t.name")
-	Page<TaskCategoryDTO> findTaskCategoryDetails(Pageable pageable, @Param("statusIndex") int statusIndex,@Param("search") String search, @Param("serviceId") int serviceId,@Param("userType") int userType);   
+			+ "d.name, " + "t.name, " + "t.status, " + "t.userId, " + "t.regdate, " + "t.moddate, " + "t.serviceId, "
+			+ "t.categoryType) " + "FROM TaskCategoryEntity t "
+			+ "LEFT JOIN DepartmentEntity d ON d.departmentId = t.departmentId " + "WHERE t.taskcategoryId > 0 "
+			+ "AND (:statusIndex IS NULL OR :statusIndex = 0 OR t.status = :statusIndex) "
+			+ "AND (:serviceId = 0 OR t.serviceId = :serviceId) " + "AND (:userType = 0 OR t.categoryType = :userType) "
+			+ "AND (:search IS NULL OR :search = '' " + "OR LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%'))) "
+			+ "ORDER BY t.status, t.regdate DESC, t.name")
+	Page<TaskCategoryDTO> findTaskCategoryDetails(Pageable pageable, @Param("statusIndex") int statusIndex,
+			@Param("search") String search, @Param("serviceId") int serviceId, @Param("userType") int userType);
 
 	@EntityGraph(attributePaths = { "department" })
 	@Query("SELECT tc FROM TaskCategoryEntity tc " + "WHERE tc.status = :status "
@@ -137,10 +131,12 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 
 	@EntityGraph(attributePaths = { "department" })
 	@Query("SELECT tc FROM TaskCategoryEntity tc " + "WHERE tc.status = 1 "
-			+ "AND LOWER(TRIM(tc.name)) <> 'admin task' " + "AND EXISTS (" + "   SELECT t.taskId FROM TaskEntity t "
-			+ "   WHERE t.taskCategoryId = tc.taskcategoryId " + "   AND EXISTS ("
-			+ "       SELECT r.reassignId FROM ReassignEntity r " + "       WHERE r.taskId = t.taskId" + "   )" + ")")
-	List<TaskCategoryEntity> findByTaskCategory();
+			+ "AND LOWER(TRIM(tc.name)) <> 'admin task' "
+			+ "AND (tc.serviceId IS NULL OR tc.serviceId = 0 OR tc.serviceId = :serviceIds) " + "AND EXISTS ("
+			+ "   SELECT t.taskId FROM TaskEntity t " + "   WHERE t.taskCategoryId = tc.taskcategoryId "
+			+ "   AND EXISTS (" + "       SELECT r.reassignId FROM ReassignEntity r "
+			+ "       WHERE r.taskId = t.taskId" + "   )" + ")")
+	List<TaskCategoryEntity> findByTaskCategory(@Param("serviceIds") Integer serviceIds);
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 			+ "tc.taskcategoryId, tc.departmentId, tc.name, d.name, tc.duedatetime, d.sequence) "
@@ -191,13 +187,10 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 			+ "WHERE tc.serviceId = :serviceId AND tc.status = 1 AND s.status = 1")
 	List<TaskCategoryEntity> findActiveByServiceId(@Param("serviceId") Integer serviceId);
 
-	@Query("SELECT tc FROM TaskCategoryEntity tc "
-	        + "JOIN FETCH tc.service s, ClientEntity c "
-	        + "WHERE c.clientId = :clientId "
-	        + "AND tc.status = 1 AND s.status = 1 "
-	        + "AND tc.categoryType = 2 "
-	        + "AND ((tc.serviceId IN (2,4) AND c.accountsFlag = 1) "
-	        + "  OR (tc.serviceId = 3 AND c.crmFlag = 1)) order by tc.name ASC")
+	@Query("SELECT tc FROM TaskCategoryEntity tc " + "JOIN FETCH tc.service s, ClientEntity c "
+			+ "WHERE c.clientId = :clientId " + "AND tc.status = 1 AND s.status = 1 " + "AND tc.categoryType = 2 "
+			+ "AND ((tc.serviceId IN (2,4) AND c.accountsFlag = 1) "
+			+ "  OR (tc.serviceId = 3 AND c.crmFlag = 1)) order by tc.name ASC")
 	List<TaskCategoryEntity> findByTaskCategoryService(@Param("clientId") int clientId);
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
@@ -213,7 +206,9 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 			+ "   :taxationService = false " + "   OR (:recurringGst = true AND LOWER(tc.name) LIKE '%gst%') "
 			+ "   OR (:recurringGst = false AND LOWER(tc.name) NOT LIKE '%gst%') " + ") "
 			+ "ORDER BY d.sequence ASC, tc.name ASC")
-	List<TaskCategoryDTO> findActiveCategoriesByService(@Param("status") Integer status,@Param("serviceId") Integer serviceId, @Param("taxationService") boolean taxationService,@Param("recurringGst") boolean recurringGst);
+	List<TaskCategoryDTO> findActiveCategoriesByService(@Param("status") Integer status,
+			@Param("serviceId") Integer serviceId, @Param("taxationService") boolean taxationService,
+			@Param("recurringGst") boolean recurringGst);
 
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 			+ "tc.taskcategoryId, tc.name, tc.departmentId, d.name, tc.duedatetime) " + "FROM TaskCategoryEntity tc "
@@ -221,11 +216,12 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 			+ "WHERE tc.status = :status AND tc.categoryType = 2 " + "AND EXISTS ( "
 			+ "SELECT 1 FROM RecurringEntity r WHERE r.taskCatId = tc.taskcategoryId " + ") " + "ORDER BY tc.name ASC")
 	List<TaskCategoryDTO> findByStatusForIndex(@Param("status") Integer status);
-	
+
 	@Query("SELECT new com.webelement.taskapp.dto.TaskCategoryDTO("
 			+ "t.taskcategoryId, t.name, t.departmentId, t.categoryType, t.serviceId) "
 			+ "FROM TaskCategoryEntity t WHERE t.status = :status AND t.categoryType = :categoryType "
 			+ "AND t.serviceId = :serviceId")
-	List<TaskCategoryDTO> findActiveExternalCategoriesByServiceId(@Param("status") Integer status,@Param("categoryType") Integer categoryType, @Param("serviceId") Integer serviceId);
+	List<TaskCategoryDTO> findActiveExternalCategoriesByServiceId(@Param("status") Integer status,
+			@Param("categoryType") Integer categoryType, @Param("serviceId") Integer serviceId);
 
 }
