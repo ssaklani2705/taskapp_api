@@ -171,13 +171,18 @@ public class ReopenController {
 	}
 
 	@GetMapping("/reopen-report/reopened-by-users")
-	public ResponseEntity<?> getReopenedByUsersInReopenReport(@RequestParam(required = false) Integer serviceId) {
-		try {
-			return ResponseEntity.ok(reopenService.getReopenedByUsersInReopenReport(serviceId));
-		} catch (Exception e) {
-			logger.error("Error fetching reopened by users", e);
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Collections.emptyList());
-		}
+	public ResponseEntity<?> getReopenedByUsersInReopenReport(
+	        @RequestParam(required = false) Integer serviceId,
+	        @RequestParam Integer userId,
+	        @RequestParam Integer loginLevel,
+	        @RequestParam(required = false) List<Integer> teamIds) {
+	    try {
+	        return ResponseEntity.ok(
+	                reopenService.getReopenedByUsersInReopenReport(serviceId, userId, loginLevel, teamIds));
+	    } catch (Exception e) {
+	        logger.error("Error fetching reopened by users", e);
+	        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Collections.emptyList());
+	    }
 	}
 	
 //	@GetMapping("/reopen-report/assigned-user-count")

@@ -59,8 +59,17 @@ public class ReopenService {
 		return reopenRepository.findAssignedToUsersInReopenReport();
 	}
 
-	public List<ReopenUserDropdownDTO> getReopenedByUsersInReopenReport(Integer serviceId) {
-		return reopenRepository.findReopenedByUsersInReopenReport(serviceId);
+	public List<ReopenUserDropdownDTO> getReopenedByUsersInReopenReport(
+	        Integer serviceId, Integer userId, Integer loginLevel, List<Integer> teamIds) {
+
+	    boolean hasTeam = teamIds != null && !teamIds.isEmpty();
+
+	    return reopenRepository.findReopenedByUsersInReopenReport(
+	            serviceId,
+	            userId,
+	            loginLevel,
+	            hasTeam ? 1 : 0,
+	            hasTeam ? teamIds : List.of(-1));
 	}
 
 //	public Page<ReopenAssignedUserCountProjection> getReopenCountByAssignedUser(LocalDateTime fromDate, LocalDateTime toDate,

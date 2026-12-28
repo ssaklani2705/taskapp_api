@@ -98,15 +98,34 @@ public interface ReopenRepository extends JpaRepository<ReopenEntity, Integer> {
 			+ "ORDER BY u.firstName ASC")
 	List<ReopenUserDropdownDTO> findReopenedByUsersInReopenReport();
 	
+//	@Query("SELECT DISTINCT new com.webelement.taskapp.dto.ReopenUserDropdownDTO(r.reopenById, u.firstName) "
+//	        + "FROM ReopenEntity r "
+//	        + "JOIN UserLoginEntity u ON u.userId = r.reopenById "
+//	        + "JOIN TaskEntity t ON t.taskId = r.taskId "
+//	        + "JOIN TaskCategoryEntity tc ON tc.taskcategoryId = t.taskCategoryId "
+//	        + "WHERE (:serviceId IS NULL OR :serviceId = 0 OR tc.serviceId = :serviceId) "
+//	        + "ORDER BY u.firstName ASC")
+//	List<ReopenUserDropdownDTO> findReopenedByUsersInReopenReport(@Param("serviceId") Integer serviceId);
+	
 	@Query("SELECT DISTINCT new com.webelement.taskapp.dto.ReopenUserDropdownDTO(r.reopenById, u.firstName) "
 	        + "FROM ReopenEntity r "
-	        + "INNER JOIN r.reopenByUser u "
-	        + "INNER JOIN r.task t "
-	        + "INNER JOIN TaskCategoryEntity tc ON tc.taskcategoryId = t.taskCategoryId "
-	        + "WHERE r.reopenById IS NOT NULL "
-	        + "AND (:serviceId IS NULL OR :serviceId = 0 OR tc.serviceId = :serviceId) "
+	        + "JOIN UserLoginEntity u ON u.userId = r.reopenById "
+	        + "JOIN TaskEntity t ON t.taskId = r.taskId "
+	        + "JOIN TaskCategoryEntity tc ON tc.taskcategoryId = t.taskCategoryId "
+	        + "WHERE (:serviceId IS NULL OR :serviceId = 0 OR tc.serviceId = :serviceId) "
+	        + "AND ( "
+	        + "     (:loginLevel = 4 AND r.assignedToId = :userId) "
+	        + "     OR (:loginLevel IN (2, 3) AND (r.assignedToId = :userId "
+	        + "          OR (:hasTeamIds = 1 AND r.assignedToId IN (:teamIds)))) "
+	        + "     OR (:loginLevel NOT IN (2, 3, 4)) "
+	        + ") "
 	        + "ORDER BY u.firstName ASC")
-	List<ReopenUserDropdownDTO> findReopenedByUsersInReopenReport(@Param("serviceId") Integer serviceId);
+	List<ReopenUserDropdownDTO> findReopenedByUsersInReopenReport(
+	        @Param("serviceId") Integer serviceId,
+	        @Param("userId") Integer userId,
+	        @Param("loginLevel") Integer loginLevel,
+	        @Param("hasTeamIds") int hasTeamIds,
+	        @Param("teamIds") List<Integer> teamIds);
 	
 //	@Query(value = "SELECT " + "u.i_userid AS assignedToId, " + "u.s_firstname AS username, "
 //			+ "COUNT(r.i_reopenid) AS taskCount " + "FROM t_userlogin u "
