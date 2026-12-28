@@ -276,9 +276,9 @@ public class TaskServiceImpl implements TaskService {
 		boolean isNewAssignment = (oldAssigneeId == null || oldAssigneeId == 0);
 		task.setAssignedTo(assignedTo);
 		task.setBuddyId(buddyId);
-		if (task.getAddedBy() == null || task.getAddedBy() == 0) {
-			task.setAddedBy(userId);
-		}
+//		if (task.getAddedBy() == null || task.getAddedBy() == 0) {
+//			task.setAddedBy(userId);
+//		}
 		task.setTaskStatus((short) 1);
 		task.setDate(date);
 		task.setEndDate(endDate);

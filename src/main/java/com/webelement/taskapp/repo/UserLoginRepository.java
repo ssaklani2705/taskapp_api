@@ -352,7 +352,7 @@ public interface UserLoginRepository extends JpaRepository<UserLoginEntity, Inte
 			@Param("designationId") Integer designationId);
 	
 
-	@Query(value = "SELECT i_userid FROM t_userlogin WHERE i_reportingpersonid = :id", nativeQuery = true)
+	@Query(value = "SELECT i_userid FROM t_userlogin WHERE i_reportingpersonid = :id AND i_status = 1", nativeQuery = true)
 	List<Integer> findUserIdsByReportingId(@Param("id") Integer id);
 
 //	@Query(value = "SELECT i_userid FROM t_userlogin WHERE i_reportingpersonid IN (:ids) AND i_status = 1 ", nativeQuery = true)
