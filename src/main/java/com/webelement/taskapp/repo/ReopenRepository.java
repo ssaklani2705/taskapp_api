@@ -98,6 +98,16 @@ public interface ReopenRepository extends JpaRepository<ReopenEntity, Integer> {
 			+ "ORDER BY u.firstName ASC")
 	List<ReopenUserDropdownDTO> findReopenedByUsersInReopenReport();
 	
+	@Query("SELECT DISTINCT new com.webelement.taskapp.dto.ReopenUserDropdownDTO(r.reopenById, u.firstName) "
+	        + "FROM ReopenEntity r "
+	        + "INNER JOIN r.reopenByUser u "
+	        + "INNER JOIN r.task t "
+	        + "INNER JOIN TaskCategoryEntity tc ON tc.taskcategoryId = t.taskCategoryId "
+	        + "WHERE r.reopenById IS NOT NULL "
+	        + "AND (:serviceId IS NULL OR :serviceId = 0 OR tc.serviceId = :serviceId) "
+	        + "ORDER BY u.firstName ASC")
+	List<ReopenUserDropdownDTO> findReopenedByUsersInReopenReport(@Param("serviceId") Integer serviceId);
+	
 //	@Query(value = "SELECT " + "u.i_userid AS assignedToId, " + "u.s_firstname AS username, "
 //			+ "COUNT(r.i_reopenid) AS taskCount " + "FROM t_userlogin u "
 //			+ "LEFT JOIN t_reopen r ON r.i_assigntoid = u.i_userid " + "AND r.i_reopenid > 0 "

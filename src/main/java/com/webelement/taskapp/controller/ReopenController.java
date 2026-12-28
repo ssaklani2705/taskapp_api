@@ -171,9 +171,9 @@ public class ReopenController {
 	}
 
 	@GetMapping("/reopen-report/reopened-by-users")
-	public ResponseEntity<?> getReopenedByUsersInReopenReport() {
+	public ResponseEntity<?> getReopenedByUsersInReopenReport(@RequestParam(required = false) Integer serviceId) {
 		try {
-			return ResponseEntity.ok(reopenService.getReopenedByUsersInReopenReport());
+			return ResponseEntity.ok(reopenService.getReopenedByUsersInReopenReport(serviceId));
 		} catch (Exception e) {
 			logger.error("Error fetching reopened by users", e);
 			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Collections.emptyList());

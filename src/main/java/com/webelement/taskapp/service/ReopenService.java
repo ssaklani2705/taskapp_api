@@ -26,8 +26,7 @@ public class ReopenService {
 
 	private final ReopenRepository reopenRepository;
 	private final UserLoginRepository userLoginRepository;
-	
-	
+
 //	public Page<ReopenReportDTO> getReopenReport(String search, LocalDateTime fromDate, LocalDateTime toDate,
 //	        Integer reopenById, boolean allUsers, List<Integer> ids, Pageable pageable) {
 //		System.err.println("CONTROLLER allUsers=" + allUsers + " ids=" + ids);
@@ -40,56 +39,58 @@ public class ReopenService {
 //	            ids,           // scopeIds
 //	            pageable);
 //	}
-	
+
 	public Page<ReopenReportDTO> getReopenReport(String search, LocalDateTime fromDate, LocalDateTime toDate,
-	        Integer reopenById, Integer userId, Integer loginLevel, Pageable pageable) {
+			Integer reopenById, Integer userId, Integer loginLevel, Pageable pageable) {
 
-	    int level = loginLevel == null ? 1 : loginLevel;
-	    List<Integer> teamIds = resolveTeamIds(userId, level);
-	    int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
-	    if (teamIds.isEmpty()) {
-	        teamIds = Collections.singletonList(-1);   // IN () with an empty list breaks the query
-	    }
+		int level = loginLevel == null ? 1 : loginLevel;
+		List<Integer> teamIds = resolveTeamIds(userId, level);
+		int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
+		if (teamIds.isEmpty()) {
+			teamIds = Collections.singletonList(-1); // IN () with an empty list breaks the query
+		}
 
-	    return reopenRepository.getReopenReport(
-	            search, fromDate, toDate,
-	            (reopenById == null || reopenById == 0) ? null : reopenById,
-	            userId, level, hasTeamIds, teamIds, pageable);
+		return reopenRepository.getReopenReport(search, fromDate, toDate,
+				(reopenById == null || reopenById == 0) ? null : reopenById, userId, level, hasTeamIds, teamIds,
+				pageable);
 	}
 
 	public List<ReopenUserDropdownDTO> getAssignedToUsersInReopenReport() {
 		return reopenRepository.findAssignedToUsersInReopenReport();
 	}
-	
-	public List<ReopenUserDropdownDTO> getReopenedByUsersInReopenReport() {
-	    return reopenRepository.findReopenedByUsersInReopenReport();
+
+	public List<ReopenUserDropdownDTO> getReopenedByUsersInReopenReport(Integer serviceId) {
+		return reopenRepository.findReopenedByUsersInReopenReport(serviceId);
 	}
-	
+
 //	public Page<ReopenAssignedUserCountProjection> getReopenCountByAssignedUser(LocalDateTime fromDate, LocalDateTime toDate,
 //			String search, String departmentIds, Pageable pageable) {
 //		return reopenRepository.getReopenCountByAssignedUser(fromDate, toDate, search, departmentIds, pageable);
 //	}
 	public Page<ReopenAssignedUserCountProjection> getReopenCountByAssignedUser(LocalDateTime fromDate,
-	        LocalDateTime toDate, String search, String departmentIds,
-	        Integer userId, Integer loginLevel, Pageable pageable, List<Integer> scopeIds) {
+			LocalDateTime toDate, String search, String departmentIds, Integer userId, Integer loginLevel,
+			Pageable pageable, List<Integer> scopeIds) {
 
-	    int level = loginLevel == null ? 1 : loginLevel;
-	    List<Integer> teamIds = resolveTeamIds(userId, level);
-	    int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
-	    if (teamIds.isEmpty()) {
-	        teamIds = Collections.singletonList(-1);
-	    }
+		int level = loginLevel == null ? 1 : loginLevel;
+		List<Integer> teamIds = resolveTeamIds(userId, level);
+		int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
+		if (teamIds.isEmpty()) {
+			teamIds = Collections.singletonList(-1);
+		}
 
-	    int scopeFilter = (scopeIds == null || scopeIds.isEmpty()) ? 0 : 1;
-	    if (scopeFilter == 0) {
-	        scopeIds = Collections.singletonList(-1);
-	    }
+		int scopeFilter = (scopeIds == null || scopeIds.isEmpty()) ? 0 : 1;
+		if (scopeFilter == 0) {
+			scopeIds = Collections.singletonList(-1);
+		}
 
-	    return reopenRepository.getReopenCountByAssignedUser(fromDate, toDate, search, departmentIds,
-	            userId, level, hasTeamIds, teamIds, pageable, scopeFilter, scopeIds);
+		return reopenRepository.getReopenCountByAssignedUser(fromDate, toDate, search, departmentIds, userId, level,
+				hasTeamIds, teamIds, pageable, scopeFilter, scopeIds);
 	}
 
-	/** TL = self + reportees, Director = self + reportees + their reportees, others = empty */
+	/**
+	 * TL = self + reportees, Director = self + reportees + their reportees, others
+	 * = empty
+	 */
 	private List<Integer> resolveTeamIds(Integer userId, int loginLevel) {
 		Set<Integer> ids = new LinkedHashSet<>();
 		if (loginLevel == 3 || loginLevel == 2) {
