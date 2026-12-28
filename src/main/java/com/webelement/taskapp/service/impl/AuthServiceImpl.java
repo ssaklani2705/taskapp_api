@@ -113,9 +113,16 @@ public class AuthServiceImpl implements AuthService {
 		loginResponse.setSubordinates(getSubordinateIds(userId, info.getDesignationId()));
 		
 		
-		System.err.print("loginResponse => "+"  " +loginResponse);
+//		System.err.print("loginResponse => "+"  " +loginResponse);
 		attemptService.succeeded(loginId);
 		return ResponseEntity.ok(new ResponseApi<>(true, "Login successful", loginResponse));
+	}
+	
+	public SubordinateIds getSubordinates(int userId) {
+	    UserLoginEntity user = userLoginRepository.findById(userId)
+	            .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+	    return getSubordinateIds(userId, user.getDesignationId());
 	}
 	
 	private static final Set<Integer> ADMIN_LEVEL_DESIGNATIONS = Set.of(1, 2);

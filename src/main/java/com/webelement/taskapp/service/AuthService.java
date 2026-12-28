@@ -22,4 +22,6 @@ public interface AuthService {
 
 		public int getLoginIdMatch(String userName, String password) throws Exception;
 
+		public Object getSubordinates(int userId);
+
 }

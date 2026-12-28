@@ -76,40 +76,99 @@ public class GenericRecurringController {
 	private static final Map<String, String> RECURRING_SORT_MAP = Map.of("title", "r.title", "for", "r.forValue",
 			"description", "r.description", "type", "r.type", "taskCategory", "tc.name", "status", "r.status",
 			"priority", "r.priority", "regDate", "r.regDate");
+	
+	@GetMapping("/getGenericRecurringDetails")
+	public Map<String, Object> getGenericRecurringDetails(
+	        @RequestParam(defaultValue = "0") int page,
+	        @RequestParam(defaultValue = "10") int size,
+	        @RequestParam(defaultValue = "0") Short status,
+	        @RequestParam(required = false) String search,
+	        @RequestParam(defaultValue = "0") Short type,
+	        @RequestParam(defaultValue = "0") Integer taskCatId,
+	        @RequestParam(defaultValue = "0") Integer forValue,
+	        @RequestParam(defaultValue = "title") String sortColumn,
+	        @RequestParam(defaultValue = "asc") String sortDirection,
+	        @RequestParam Integer userId,
+	        @RequestParam("isAdmin") String isAdmin,
+	        @RequestParam("loginType") String loginType,
+	        @RequestParam(defaultValue = "0") Integer priority,
+	        @RequestParam(defaultValue = "0") Integer serviceId) {
+
+	    String sortBy = RECURRING_SORT_MAP.getOrDefault(sortColumn, "title");
+
+	    Sort.Direction direction = sortDirection.trim().equalsIgnoreCase("desc")
+	            ? Sort.Direction.DESC
+	            : Sort.Direction.ASC;
+
+	    sortBy = sortBy.replace("r.", "")
+	                   .replace("c.", "")
+	                   .replace("tc.", "");
+
+	    Pageable pageable = PageRequest.of(
+	            page,
+	            size,
+	            Sort.by(direction, sortBy)
+	    );
+
+	    Page<GenericRecurringDTO> recurringPage =
+	            genericRecurringService.findGenericRecurringDetails(
+	                    pageable,
+	                    status,
+	                    search,
+	                    type,
+	                    taskCatId,
+	                    forValue,
+	                    userId,
+	                    isAdmin,
+	                    loginType,
+	                    priority,
+	                    serviceId
+	            );
+
+	    Map<String, Object> response = new HashMap<>();
+
+	    response.put("data", recurringPage.getContent());
+	    response.put("totalElements", recurringPage.getTotalElements());
+	    response.put("totalPages", recurringPage.getTotalPages());
+	    response.put("currentPage", recurringPage.getNumber());
+	    response.put("pageSize", recurringPage.getSize());
+
+	    return response;
+	}
 
 	// For Index
-	@GetMapping("/getGenericRecurringDetails")
-	public Map<String, Object> getGenericRecurringDetails(@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size, @RequestParam(defaultValue = "0") Short status,
-			@RequestParam(required = false) String search, @RequestParam(defaultValue = "0") Short type,
-			@RequestParam(defaultValue = "0") Integer taskCatId, @RequestParam(defaultValue = "0") Integer forValue,
-			@RequestParam(defaultValue = "title") String sortColumn,
-			@RequestParam(defaultValue = "asc") String sortDirection, @RequestParam Integer userId,
-			@RequestParam("isAdmin") String isAdmin, @RequestParam("loginType") String loginType,
-			@RequestParam(defaultValue = "0") Integer priority) {
-
-		String sortBy = RECURRING_SORT_MAP.getOrDefault(sortColumn, "title");
-
-		Sort.Direction direction = sortDirection.trim().equalsIgnoreCase("desc") ? Sort.Direction.DESC
-				: Sort.Direction.ASC;
-
-		sortBy = sortBy.replace("r.", "").replace("c.", "").replace("tc.", "");
-
-		Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
-
-		Page<GenericRecurringDTO> recurringPage = genericRecurringService.findGenericRecurringDetails(pageable, status,
-				search, type, taskCatId, forValue, userId, isAdmin, loginType, priority);
-
-		Map<String, Object> response = new HashMap<>();
-
-		response.put("data", recurringPage.getContent());
-		response.put("totalElements", recurringPage.getTotalElements());
-		response.put("totalPages", recurringPage.getTotalPages());
-		response.put("currentPage", recurringPage.getNumber());
-		response.put("pageSize", recurringPage.getSize());
-
-		return response;
-	}
+//	@GetMapping("/getGenericRecurringDetails")
+//	public Map<String, Object> getGenericRecurringDetails(@RequestParam(defaultValue = "0") int page,
+//			@RequestParam(defaultValue = "10") int size, @RequestParam(defaultValue = "0") Short status,
+//			@RequestParam(required = false) String search, @RequestParam(defaultValue = "0") Short type,
+//			@RequestParam(defaultValue = "0") Integer taskCatId, @RequestParam(defaultValue = "0") Integer forValue,
+//			@RequestParam(defaultValue = "title") String sortColumn,
+//			@RequestParam(defaultValue = "asc") String sortDirection, @RequestParam Integer userId,
+//			@RequestParam("isAdmin") String isAdmin, @RequestParam("loginType") String loginType,
+//			@RequestParam(defaultValue = "0") Integer priority) {
+//
+//		String sortBy = RECURRING_SORT_MAP.getOrDefault(sortColumn, "title");
+//
+//		Sort.Direction direction = sortDirection.trim().equalsIgnoreCase("desc") ? Sort.Direction.DESC
+//				: Sort.Direction.ASC;
+//
+//		sortBy = sortBy.replace("r.", "").replace("c.", "").replace("tc.", "");
+//
+//		Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
+//
+//		Page<GenericRecurringDTO> recurringPage = genericRecurringService.findGenericRecurringDetails(pageable, status,
+//				search, type, taskCatId, forValue, userId, isAdmin, loginType, priority);
+//
+//		Map<String, Object> response = new HashMap<>();
+//
+//		response.put("data", recurringPage.getContent());
+//		response.put("totalElements", recurringPage.getTotalElements());
+//		response.put("totalPages", recurringPage.getTotalPages());
+//		response.put("currentPage", recurringPage.getNumber());
+//		response.put("pageSize", recurringPage.getSize());
+//
+//		return response;
+//	}
 
 	// For View
 	@GetMapping("/genricRecurringDetails/{genericRecurringId}")

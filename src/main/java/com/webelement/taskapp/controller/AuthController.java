@@ -52,6 +52,16 @@ public class AuthController {
 		ResponseEntity<ResponseApi<LoginResponse>> loginResponse = authService.login(request);
 		return loginResponse;
 	}
+	
+	 @GetMapping("/getSubordinates")
+	    public ResponseEntity<?> getSubordinates(@RequestParam int userId) {
+	        try {
+	            return ResponseEntity.ok(authService.getSubordinates(userId));
+	        } catch (IllegalArgumentException e) {
+	            return ResponseEntity.badRequest()
+	                    .body(Map.of("success", false, "message", e.getMessage()));
+	        }
+	    }
 
 	@PostMapping("/forgotpasswordMail")
 	public ResponseEntity<ResponseApi<String>> forgotpasswordMail(@RequestParam String emailId,@RequestParam String loginType) throws Exception {

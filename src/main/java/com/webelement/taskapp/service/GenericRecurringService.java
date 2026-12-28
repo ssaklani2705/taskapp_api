@@ -206,36 +206,83 @@ public class GenericRecurringService {
 				recurring.getTaskCatId(), recurring.getTitle(), recurring.getType(), recurring.getPriority(),
 				recurring.getTime());
 	}
+	
+	
+	public Page<GenericRecurringDTO> findGenericRecurringDetails(
+	        Pageable pageable,
+	        Short status,
+	        String search,
+	        Short type,
+	        Integer taskCatId,
+	        Integer forValue,
+	        Integer userId,
+	        String isAdmin,
+	        String loginType,
+	        Integer priority,
+	        Integer serviceId) {
 
-	public Page<GenericRecurringDTO> findGenericRecurringDetails(Pageable pageable, Short status, String search,
-			Short type, Integer taskCatId, Integer forValue, Integer userId, String isAdmin, String loginType,
-			Integer priority) {
+	    Short statusFilter = (status != null && status == 0)
+	            ? null : status;
 
+	    String searchFilter = (search != null && !search.trim().isEmpty())
+	            ? search.trim() : null;
 
-		Short statusFilter = (status != null && status == 0) ? null : status;
+	    Short typeFilter = (type != null && type == 0)
+	            ? null : type;
 
+	    Integer taskCatFilter = (taskCatId != null && taskCatId == 0)
+	            ? null : taskCatId;
 
-		String searchFilter = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
+	    Integer forValueFilter = (forValue != null && forValue == 0)
+	            ? null : forValue;
 
+	    // Admin sees all services.
+	    // Non-admin uses their assigned service.
+	    Integer serviceFilter = (serviceId != null && serviceId == 0)
+	            ? null : serviceId;
 
-		Short typeFilter = (type != null && type == 0) ? null : type;
-
-
-		Integer taskCatFilter = (taskCatId != null && taskCatId == 0) ? null : taskCatId;
-
-
-		Integer forValueFilter = (forValue != null && forValue == 0) ? null : forValue;
-
-
-		Integer designationId = userLoginRepository.findDesignationIdByUserId(userId);
-
-
-		Integer serviceId = userLoginRepository.findServiceIdByUserId(userId);
-
-
-		return genericRecurringRepository.findGenericRecurringDetails(pageable, statusFilter, searchFilter, typeFilter,
-				taskCatFilter, forValueFilter, isAdmin, loginType, userId, priority, designationId, serviceId);
+	    return genericRecurringRepository.findGenericRecurringDetails(
+	            pageable,
+	            statusFilter,
+	            searchFilter,
+	            typeFilter,
+	            taskCatFilter,
+	            forValueFilter,
+	            isAdmin,
+	            serviceFilter,
+	            priority
+	    );
 	}
+
+//	public Page<GenericRecurringDTO> findGenericRecurringDetails(Pageable pageable, Short status, String search,
+//			Short type, Integer taskCatId, Integer forValue, Integer userId, String isAdmin, String loginType,
+//			Integer priority) {
+//
+//
+//		Short statusFilter = (status != null && status == 0) ? null : status;
+//
+//
+//		String searchFilter = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
+//
+//
+//		Short typeFilter = (type != null && type == 0) ? null : type;
+//
+//
+//		Integer taskCatFilter = (taskCatId != null && taskCatId == 0) ? null : taskCatId;
+//
+//
+//		Integer forValueFilter = (forValue != null && forValue == 0) ? null : forValue;
+//
+//
+//		Integer designationId = userLoginRepository.findDesignationIdByUserId(userId);
+//
+//
+//		Integer serviceId = userLoginRepository.findServiceIdByUserId(userId);
+//
+//
+//		return genericRecurringRepository.findGenericRecurringDetails(pageable, statusFilter, searchFilter, typeFilter,
+//				taskCatFilter, forValueFilter, isAdmin, loginType, userId, priority, designationId, serviceId);
+//	}
 
 	// For View
 	@Transactional(readOnly = true)
