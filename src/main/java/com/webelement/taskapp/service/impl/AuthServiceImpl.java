@@ -191,9 +191,12 @@ public class AuthServiceImpl implements AuthService {
 		Optional<UserLoginEntity> userOpt;
 		if (loginType.equals("manager")) {
 			userOpt = userLoginRepository.findByEmailExcludeStatuses1(emailId);
+			System.err.println(userOpt + " userOpt 1");
 		} else {
 			userOpt = userLoginRepository.findByEmailExcludeStatuses(emailId);
+			System.err.println(userOpt + " userOpt 2");
 		}
+		System.err.println(userOpt + " userOpt 3 ");
 		if (!userOpt.isPresent()) {
 			throw ApiException.notFound("Email not found");
 		}

@@ -132,7 +132,7 @@ public interface TaskCategoryRepository extends JpaRepository<TaskCategoryEntity
 	@EntityGraph(attributePaths = { "department" })
 	@Query("SELECT tc FROM TaskCategoryEntity tc " + "WHERE tc.status = 1 "
 			+ "AND LOWER(TRIM(tc.name)) <> 'admin task' "
-			+ "AND (tc.serviceId IS NULL OR tc.serviceId = 0 OR tc.serviceId = :serviceIds) " + "AND EXISTS ("
+			+ "AND (:serviceIds IS NULL OR :serviceIds = 0 OR tc.serviceId = :serviceIds) " + "AND EXISTS ("
 			+ "   SELECT t.taskId FROM TaskEntity t " + "   WHERE t.taskCategoryId = tc.taskcategoryId "
 			+ "   AND EXISTS (" + "       SELECT r.reassignId FROM ReassignEntity r "
 			+ "       WHERE r.taskId = t.taskId" + "   )" + ")")

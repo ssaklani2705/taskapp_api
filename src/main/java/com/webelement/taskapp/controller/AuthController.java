@@ -1,6 +1,8 @@
 package com.webelement.taskapp.controller;
 
 import java.io.IOException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Map;
 
@@ -66,6 +68,9 @@ public class AuthController {
 	@PostMapping("/forgotpasswordMail")
 	public ResponseEntity<ResponseApi<String>> forgotpasswordMail(@RequestParam String emailId,@RequestParam String loginType) throws Exception {
 		isManager = false;
+
+	    emailId = URLDecoder.decode(emailId, StandardCharsets.UTF_8).trim();
+	    System.err.println(emailId);
 		return authService.forgotpasswordMail(emailId, isManager, loginType);
 	}
 
