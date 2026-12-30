@@ -13,4 +13,5 @@ public class ClientDashboardDTO {
 
 	private Integer clientId;
 	private String clientName;
+	private String clientCode;
 }

@@ -179,49 +179,50 @@ public class TaskServiceImpl implements TaskService {
 				new ApiResponse<>(true, isChange ? "Buddy changed successfully" : "Buddy added successfully", null));
 	}
 
-	
 	@Override
 	public Page<TaskRatingSummaryProjection> getTaskRatingSummary(LocalDate fromDate, LocalDate toDate,
-	        String username, List<Integer> departmentIds, List<Integer> addedByIds, int page, int size,
-	        Integer userId, Integer loginLevel) {
+			String username, List<Integer> departmentIds, List<Integer> addedByIds, int page, int size,
+			Integer userId, Integer loginLevel) {
 
-	    LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
-	    LocalDateTime toDateTime = toDate != null ? toDate.plusDays(1).atStartOfDay() : null;
-	    String usernameFilter = (username == null || username.trim().isEmpty()) ? null : username.trim();
+		LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
+		LocalDateTime toDateTime = toDate != null ? toDate.plusDays(1).atStartOfDay() : null;
+		String usernameFilter = (username == null || username.trim().isEmpty()) ? null : username.trim();
 
-	    String departmentIdsFilter = null;
-	    if (departmentIds != null && !departmentIds.isEmpty()) {
-	        departmentIdsFilter = departmentIds.stream()
-	                .filter(id -> id != null && id > 0)
-	                .distinct()
-	                .map(String::valueOf)
-	                .collect(java.util.stream.Collectors.joining(","));
-	        if (departmentIdsFilter.isEmpty()) {
-	            departmentIdsFilter = null;
-	        }
-	    }
+		String departmentIdsFilter = null;
+		if (departmentIds != null && !departmentIds.isEmpty()) {
+			departmentIdsFilter = departmentIds.stream()
+					.filter(id -> id != null && id > 0)
+					.distinct()
+					.map(String::valueOf)
+					.collect(java.util.stream.Collectors.joining(","));
+			if (departmentIdsFilter.isEmpty()) {
+				departmentIdsFilter = null;
+			}
+		}
 
-	    int level = (loginLevel == null) ? 1 : loginLevel;
+		int level = (loginLevel == null) ? 1 : loginLevel;
 
-	    List<Integer> teamIds = resolveTeamIds(userId, level);
-	    int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
-	    if (teamIds.isEmpty()) {
-	        teamIds = Collections.singletonList(-1); // IN () with an empty list breaks the query
-	    }
+		List<Integer> teamIds = resolveTeamIds(userId, level);
+		int hasTeamIds = teamIds.isEmpty() ? 0 : 1;
+		if (teamIds.isEmpty()) {
+			teamIds = Collections.singletonList(-1); // IN () with an empty list breaks the query
+		}
 
-	    // Director / TL / Executive dropdown filter
-	    int hasFilterIds = (addedByIds == null || addedByIds.isEmpty()) ? 0 : 1;
-	    List<Integer> filterIds = hasFilterIds == 1 ? addedByIds : Collections.singletonList(-1);
+		// Director / TL / Executive dropdown filter
+		int hasFilterIds = (addedByIds == null || addedByIds.isEmpty()) ? 0 : 1;
+		List<Integer> filterIds = hasFilterIds == 1 ? addedByIds : Collections.singletonList(-1);
 
-	    // ORDER BY is already in the query, so no Sort here
-	    Pageable pageable = PageRequest.of(page, size);
+		// ORDER BY is already in the query, so no Sort here
+		Pageable pageable = PageRequest.of(page, size);
 
-	    return taskRepository.findTaskRatingSummary(fromDateTime, toDateTime, usernameFilter,
-	            departmentIdsFilter, userId, level, hasTeamIds, teamIds, hasFilterIds, filterIds, pageable);
+		return taskRepository.findTaskRatingSummary(fromDateTime, toDateTime, usernameFilter,
+				departmentIdsFilter, userId, level, hasTeamIds, teamIds, hasFilterIds, filterIds, pageable);
 	}
 
-
-	/** TL = self + reportees, Director = self + reportees + their reportees, others = empty */
+	/**
+	 * TL = self + reportees, Director = self + reportees + their reportees, others
+	 * = empty
+	 */
 	private List<Integer> resolveTeamIds(Integer userId, int loginLevel) {
 		Set<Integer> ids = new LinkedHashSet<>();
 		if (loginLevel == 3 || loginLevel == 2) {
@@ -276,9 +277,9 @@ public class TaskServiceImpl implements TaskService {
 		boolean isNewAssignment = (oldAssigneeId == null || oldAssigneeId == 0);
 		task.setAssignedTo(assignedTo);
 		task.setBuddyId(buddyId);
-//		if (task.getAddedBy() == null || task.getAddedBy() == 0) {
-//			task.setAddedBy(userId);
-//		}
+		// if (task.getAddedBy() == null || task.getAddedBy() == 0) {
+		// task.setAddedBy(userId);
+		// }
 		task.setTaskStatus((short) 1);
 		task.setDate(date);
 		task.setEndDate(endDate);
@@ -316,10 +317,10 @@ public class TaskServiceImpl implements TaskService {
 
 			if (assignedTo != null && assignedTo != 0) {
 				if (isNewAssignment) {
-					taskMailService.sendTaskAssignedMail(savedTask);//For Mail
+					taskMailService.sendTaskAssignedMail(savedTask);// For Mail
 				} else if (!oldAssigneeId.equals(assignedTo)) {
 					// real reassignment (old assignee existed and is different)
-					taskMailService.sendTaskReassignMail(savedTask, oldAssigneeId);//For Mail
+					taskMailService.sendTaskReassignMail(savedTask, oldAssigneeId);// For Mail
 				}
 			}
 		} catch (Exception e) {
@@ -328,7 +329,6 @@ public class TaskServiceImpl implements TaskService {
 		return ResponseEntity.ok(new ApiResponse<>(true, "User assigned successfully", null));
 	}
 
-	
 	// ===================== 3. SERVICE IMPL =====================
 	@Override
 	public Page<TaskDetailsDTO> findTaskDetails(int page, int size, int statusIndex, String search, Integer clientId,
@@ -354,16 +354,14 @@ public class TaskServiceImpl implements TaskService {
 		LocalDateTime startOfTomorrow = today.plusDays(1).atStartOfDay();
 		LocalDateTime startOfWeek = today.with(DayOfWeek.MONDAY).atStartOfDay();
 		LocalDateTime endOfWeek = today.with(DayOfWeek.SUNDAY).atTime(LocalTime.MAX);
-		
-		isHod="Y";
+
+		isHod = "Y";
 
 		return taskRepository.findTaskDetails(PageRequest.of(page, size), statusIndex, search, clientId, taskCategoryId,
 				assignedTo, priority, fromDate, toDate, isAdmin, userId, statusIdsParam, loginType, dashboardFilter,
 				startOfToday, startOfTomorrow, startOfWeek, endOfWeek, currentTime, isHod, taskId, assignedToMe,
-				assignedByMe, hasAssignedToIds, assigneeParam, hasTeamIds, teamParam,loginLevel);
+				assignedByMe, hasAssignedToIds, assigneeParam, hasTeamIds, teamParam, loginLevel);
 	}
-
-	
 
 	@Transactional
 	@Override
@@ -377,16 +375,18 @@ public class TaskServiceImpl implements TaskService {
 			throw new IllegalArgumentException("Buddy cannot be the same as the assigned user.");
 		}
 
-//		if (title != null && clientId != null) {
-//			String trimmedTitle = title.trim();
-//			boolean isDuplicate = isUpdate
-//					? taskRepository.existsByTitleIgnoreCaseAndClientIdAndTaskIdNot(trimmedTitle, clientId, taskId)
-//					: taskRepository.existsByTitleIgnoreCaseAndClientId(trimmedTitle, clientId);
-//			if (isDuplicate) {
-//				throw new DuplicateTaskTitleException(
-//						"A task with the title '" + trimmedTitle + "' already exists for this client");
-//			}
-//		}
+		// if (title != null && clientId != null) {
+		// String trimmedTitle = title.trim();
+		// boolean isDuplicate = isUpdate
+		// ? taskRepository.existsByTitleIgnoreCaseAndClientIdAndTaskIdNot(trimmedTitle,
+		// clientId, taskId)
+		// : taskRepository.existsByTitleIgnoreCaseAndClientId(trimmedTitle, clientId);
+		// if (isDuplicate) {
+		// throw new DuplicateTaskTitleException(
+		// "A task with the title '" + trimmedTitle + "' already exists for this
+		// client");
+		// }
+		// }
 
 		TaskEntity task;
 		if (isUpdate) {
@@ -441,14 +441,14 @@ public class TaskServiceImpl implements TaskService {
 
 		commonFunction.createHistoryAccess(addedBy, commonFunction.resolveClientIp(httpRequest),
 				commonFunction.getLocalIp(), action, 10, savedTask.getTaskId(), -1);
-		taskMailService.sendTaskAssignedMail(savedTask);//FOr mail
+		taskMailService.sendTaskAssignedMail(savedTask);// FOr mail
 
 		return savedTask;
 	}
 
 	public TaskEditDTO getTaskById(Integer taskId) {
 		List<TransactionEntity> history = commonFunction.getTransactionLogs(10, taskId);
-		
+
 		TaskEditDTO taskDto = taskRepository.findTaskById(taskId)
 				.orElseThrow(() -> new RuntimeException("Task not found with ID: " + taskId));
 
@@ -526,9 +526,9 @@ public class TaskServiceImpl implements TaskService {
 		if (!remark.isEmpty()) {
 			actionMessage += " Remarks: " + remark;
 		}
-		
+
 		if (isAssignorClosure && dto.getRating() != null) {
-		    actionMessage += ", Rating: " + formatRating(dto.getRating()) + "/5.";
+			actionMessage += ", Rating: " + formatRating(dto.getRating()) + "/5.";
 		}
 		task.setTaskStatus(nextStatus);
 		task.setCloseRemarks(remark);
@@ -547,20 +547,20 @@ public class TaskServiceImpl implements TaskService {
 		}
 		TaskEntity savedTask = taskRepository.save(task);
 		if (isReopen) {
-		    LocalDateTime reopenDateTime = LocalDateTime.now();
-		    ReopenEntity reopen = new ReopenEntity();
-		    reopen.setTaskId(savedTask.getTaskId());
-		    reopen.setAssignedToId(savedTask.getAssignedTo());
-		    reopen.setReopenById(dto.getUserId());
-		    reopen.setReopenDate(reopenDateTime);
-		    reopen.setDescription(dto.getDescription());
-		    reopen.setRegDate(reopenDateTime);
-		    reopenRepository.save(reopen);
+			LocalDateTime reopenDateTime = LocalDateTime.now();
+			ReopenEntity reopen = new ReopenEntity();
+			reopen.setTaskId(savedTask.getTaskId());
+			reopen.setAssignedToId(savedTask.getAssignedTo());
+			reopen.setReopenById(dto.getUserId());
+			reopen.setReopenDate(reopenDateTime);
+			reopen.setDescription(dto.getDescription());
+			reopen.setRegDate(reopenDateTime);
+			reopenRepository.save(reopen);
 		}
 		commonFunction.createHistoryAccess(dto.getUserId(), commonFunction.resolveClientIp(httpRequest),
 				commonFunction.getLocalIp(), actionMessage, 10, savedTask.getTaskId(), -1);
 		logger.debug("Sending mail over here {}", savedTask.toString());
-		taskMailService.sendTaskStatusMail(savedTask, oldStatus, newStatus,dto.getUserId());//FOr Mail
+		taskMailService.sendTaskStatusMail(savedTask, oldStatus, newStatus, dto.getUserId());// FOr Mail
 		return savedTask;
 	}
 
@@ -683,16 +683,12 @@ public class TaskServiceImpl implements TaskService {
 			return null;
 		}
 
-		// System.err.print(dto.toString() + "reqst dto ");
-
 		return ReassignEntity.builder().taskId(dto.getTaskId()).currentUserId(dto.getPreviousAssigneeId())
 				.newUserId(dto.getNewAssigneeId()).status(dto.getStatus()).registrationDate(LocalDateTime.now())
 				.modificationDate(LocalDateTime.now()).assignedById(dto.getAssignedById()).build();
 	}
 
 	private void saveTaskReassignment(Integer taskId, Integer oldAssigneeId, Integer assignedTo, Integer assignedById) {
-
-		// System.err.println("{ }" + taskId +" " + oldAssigneeId + " " + assignedTo);
 
 		TaskReassigneDTO dto = new TaskReassigneDTO();
 		dto.setNewAssigneeId(assignedTo);
@@ -704,74 +700,77 @@ public class TaskServiceImpl implements TaskService {
 		ReassignEntity entity = objectMapper(dto);
 		taskReassigned.save(entity);
 	}
-	
+
 	private String formatRating(Number rating) {
-	    double value = rating.doubleValue();
-	    if (value == Math.rint(value)) {
-	        return String.valueOf((long) value);   // 5.0 -> "5"
-	    }
-	    return String.valueOf(value);              // 4.5 -> "4.5"
+		double value = rating.doubleValue();
+		if (value == Math.rint(value)) {
+			return String.valueOf((long) value); // 5.0 -> "5"
+		}
+		return String.valueOf(value); // 4.5 -> "4.5"
 	}
 
-	
 	private void addClientContactEmailsByCategory(TaskEntity task, ClientEntity client, Set<String> ccSet) {
 
-	    if (task == null || client == null || task.getTaskCategoryId() == null) {
-	        return;
-	    }
+		if (task == null || client == null || task.getTaskCategoryId() == null) {
+			return;
+		}
 
-	    String configuredCategories = client.getServiceWithTaskCategoryId();
-	    String emailSentTo = client.getEmailSentTo();
+		String configuredCategories = client.getServiceWithTaskCategoryId();
+		String emailSentTo = client.getEmailSentTo();
 
-	    if (configuredCategories == null || configuredCategories.trim().isEmpty()
-	            || emailSentTo == null || emailSentTo.trim().isEmpty()) {
-	        return;
-	    }
+		if (configuredCategories == null || configuredCategories.trim().isEmpty()
+				|| emailSentTo == null || emailSentTo.trim().isEmpty()) {
+			return;
+		}
 
-	    String selectedCategoryId = String.valueOf(task.getTaskCategoryId());
+		String selectedCategoryId = String.valueOf(task.getTaskCategoryId());
 
-	    boolean categoryMatched = Arrays.stream(configuredCategories.split(","))
-	            .map(String::trim)
-	            .anyMatch(selectedCategoryId::equals);
+		boolean categoryMatched = Arrays.stream(configuredCategories.split(","))
+				.map(String::trim)
+				.anyMatch(selectedCategoryId::equals);
 
-	    if (!categoryMatched) {
-	        return;
-	    }
+		if (!categoryMatched) {
+			return;
+		}
 
-	    Set<String> selectedContacts = Arrays.stream(emailSentTo.split(","))
-	            .map(String::trim)
-	            .collect(Collectors.toSet());
+		Set<String> selectedContacts = Arrays.stream(emailSentTo.split(","))
+				.map(String::trim)
+				.collect(Collectors.toSet());
 
-	    if (selectedContacts.contains("1")) commonFunction.addEmail(ccSet, client.getContactEmail1());
-	    if (selectedContacts.contains("2")) commonFunction.addEmail(ccSet, client.getContactEmail2());
-	    if (selectedContacts.contains("3")) commonFunction.addEmail(ccSet, client.getContactEmail3());
+		if (selectedContacts.contains("1"))
+			commonFunction.addEmail(ccSet, client.getContactEmail1());
+		if (selectedContacts.contains("2"))
+			commonFunction.addEmail(ccSet, client.getContactEmail2());
+		if (selectedContacts.contains("3"))
+			commonFunction.addEmail(ccSet, client.getContactEmail3());
 	}
-	
-	  public static final int SERVICE_ACCOUNTS = 2;
-	  public static final int SERVICE_CRM = 3;
-	@Override
-    public ExecutiveResponse getExecutive(Integer clientId, Integer serviceId) {
-        Integer executiveId = null;
 
-        if (clientId != null && serviceId != null) {
-            switch (serviceId) {
-                case SERVICE_CRM:
-                    executiveId = clientRepository.findCrmExecutiveByClientId(clientId);
-                    break;
-                case SERVICE_ACCOUNTS:
-                    executiveId = clientRepository.findAccExecutiveByClientId(clientId);
-                    break;
-                default:
-                    break; // other services have no executive
-            }
-        }
-     // ... after executiveId is resolved:
-        String executiveName = null;
-        if (executiveId != null) {
-            executiveName = userRepository.findById(executiveId)
-                    .map(UserLoginEntity::getFirstName)
-                    .orElse(null);
-        }
-        return new ExecutiveResponse(clientId, serviceId, executiveId, executiveName);
-    }
+	public static final int SERVICE_ACCOUNTS = 2;
+	public static final int SERVICE_CRM = 3;
+
+	@Override
+	public ExecutiveResponse getExecutive(Integer clientId, Integer serviceId) {
+		Integer executiveId = null;
+
+		if (clientId != null && serviceId != null) {
+			switch (serviceId) {
+				case SERVICE_CRM:
+					executiveId = clientRepository.findCrmExecutiveByClientId(clientId);
+					break;
+				case SERVICE_ACCOUNTS:
+					executiveId = clientRepository.findAccExecutiveByClientId(clientId);
+					break;
+				default:
+					break; // other services have no executive
+			}
+		}
+		// ... after executiveId is resolved:
+		String executiveName = null;
+		if (executiveId != null) {
+			executiveName = userRepository.findById(executiveId)
+					.map(UserLoginEntity::getFirstName)
+					.orElse(null);
+		}
+		return new ExecutiveResponse(clientId, serviceId, executiveId, executiveName);
+	}
 }

@@ -70,7 +70,7 @@ public class AuthController {
 		isManager = false;
 
 	    emailId = URLDecoder.decode(emailId, StandardCharsets.UTF_8).trim();
-	    System.err.println(emailId);
+	   
 		return authService.forgotpasswordMail(emailId, isManager, loginType);
 	}
 

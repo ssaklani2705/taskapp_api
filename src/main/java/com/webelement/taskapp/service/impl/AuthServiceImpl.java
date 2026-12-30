@@ -70,9 +70,10 @@ public class AuthServiceImpl implements AuthService {
 		String loginId = request.getUsername() != null ? request.getUsername().trim().toLowerCase() : "";
 		String password = request.getPassword() != null ? request.getPassword() : "";
 
-//		if (attemptService.isBlocked(loginId)) {
-//			throw ApiException.tooManyRequests("Too many failed attempts. Please try again in 15 minutes.");
-//		}
+		// if (attemptService.isBlocked(loginId)) {
+		// throw ApiException.tooManyRequests("Too many failed attempts. Please try
+		// again in 15 minutes.");
+		// }
 
 		String iplocal = commonFunction.getLocalIp();
 		String logintype = request.getLogintype();
@@ -97,11 +98,7 @@ public class AuthServiceImpl implements AuthService {
 		String permission = info.getPermission() != null ? info.getPermission() : "";
 		String loginTypeNorm = "manager".equals(logintype) ? "manager" : "other";
 		String token = jwtUtil.generateAccessToken(loginId, userId, loginTypeNorm);
-
 		List<ModulePermissionDTO> modules = getModuleListByName(info.getRoleId(), "Y".equals(permission));
-		System.err.print(modules);
-		
-
 		UserAccessLogEntity accessLogEntity = accessLogService.saveLogin(userId, info.getFirstName(), httpRequest);
 		List<Integer> categoryIds = new ArrayList<>();
 		if (info.getTaskcategoryIds() != null && !info.getTaskcategoryIds().trim().isEmpty()) {
@@ -109,29 +106,28 @@ public class AuthServiceImpl implements AuthService {
 					.filter(s -> !s.isEmpty()).map(Integer::parseInt).collect(Collectors.toList());
 		}
 		LoginResponse loginResponse = new LoginResponse(token, userId, info.getFirstName(), accessLogEntity.getLogId(),
-				permission, info.getDesignationName(), modules, info.getEmail(), info.getRoleId(),info.getDesignationId(),info.getServiceId(),info.getDepartmentName());
+				permission, info.getDesignationName(), modules, info.getEmail(), info.getRoleId(),
+				info.getDesignationId(), info.getServiceId(), info.getDepartmentName());
 		loginResponse.setSubordinates(getSubordinateIds(userId, info.getDesignationId()));
-		
-		
-//		System.err.print("loginResponse => "+"  " +loginResponse);
+
 		attemptService.succeeded(loginId);
 		return ResponseEntity.ok(new ResponseApi<>(true, "Login successful", loginResponse));
 	}
-	
-	public SubordinateIds getSubordinates(int userId) {
-	    UserLoginEntity user = userLoginRepository.findById(userId)
-	            .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-	    return getSubordinateIds(userId, user.getDesignationId());
+	public SubordinateIds getSubordinates(int userId) {
+		UserLoginEntity user = userLoginRepository.findById(userId)
+				.orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+		return getSubordinateIds(userId, user.getDesignationId());
 	}
-	
+
 	private static final Set<Integer> ADMIN_LEVEL_DESIGNATIONS = Set.of(1, 2);
 	private static final Set<Integer> DIRECTOR_DESIGNATIONS = Set.of(3);
 	private static final Set<Integer> TL_DESIGNATIONS = Set.of(4, 6, 8, 10);
 
-	
 	private static final int SUPER_ADMIN_USER_ID = 1;
 	private static final int DIRECTOR_DESIGNATION_ID = 3; // 1 = System Admin, 2 = CGM, 3 = Director
+
 	private SubordinateIds getSubordinateIds(int userId, Integer designationId) {
 		SubordinateIds s = new SubordinateIds();
 		if (designationId == null) {
@@ -139,28 +135,32 @@ public class AuthServiceImpl implements AuthService {
 		}
 
 		if (ADMIN_LEVEL_DESIGNATIONS.contains(designationId)) {
-			 // CGM / Admin: directors -> team leaders -> employees
-	        s.setLoginType(1);
+			// CGM / Admin: directors -> team leaders -> employees
+			s.setLoginType(1);
 
-	        // direct reports plus every director (System Admin and CGM both see all directors)
-//	        Set<Integer> directors = new LinkedHashSet<>(userLoginRepository.findUserIdsByReportingId(userId));
-//	        directors.addAll(userLoginRepository.findUserIdsByDesignationId(DIRECTOR_DESIGNATION_ID));
-//	        directors.remove(userId); // never list the logged-in user as their own director
+			// direct reports plus every director (System Admin and CGM both see all
+			// directors)
+			// Set<Integer> directors = new
+			// LinkedHashSet<>(userLoginRepository.findUserIdsByReportingId(userId));
+			// directors.addAll(userLoginRepository.findUserIdsByDesignationId(DIRECTOR_DESIGNATION_ID));
+			// directors.remove(userId); // never list the logged-in user as their own
+			// director
 
-	     // only users with the Director designation (no direct reports of other designations)
-	        Set<Integer> directors = new LinkedHashSet<>(
-	                userLoginRepository.findUserIdsByDesignationId(DIRECTOR_DESIGNATION_ID));
-	        directors.remove(userId);
-	        
-	        s.setDids(new ArrayList<>(directors));
-	        s.setTlids(childrenOf(s.getDids()));
-	        s.setEids(childrenOf(s.getTlids()));
+			// only users with the Director designation (no direct reports of other
+			// designations)
+			Set<Integer> directors = new LinkedHashSet<>(
+					userLoginRepository.findUserIdsByDesignationId(DIRECTOR_DESIGNATION_ID));
+			directors.remove(userId);
+
+			s.setDids(new ArrayList<>(directors));
+			s.setTlids(childrenOf(s.getDids()));
+			s.setEids(childrenOf(s.getTlids()));
 
 			// CGM / Admin: directors -> team leaders -> employees
-//			s.setLoginType(1);
-//			s.setDids(userLoginRepository.findUserIdsByReportingId(userId));
-//			s.setTlids(childrenOf(s.getDids()));
-//			s.setEids(childrenOf(s.getTlids()));
+			// s.setLoginType(1);
+			// s.setDids(userLoginRepository.findUserIdsByReportingId(userId));
+			// s.setTlids(childrenOf(s.getDids()));
+			// s.setEids(childrenOf(s.getTlids()));
 		} else if (DIRECTOR_DESIGNATIONS.contains(designationId)) {
 			// Director: team leaders -> employees
 			s.setLoginType(2);
@@ -168,13 +168,13 @@ public class AuthServiceImpl implements AuthService {
 			s.setEids(childrenOf(s.getTlids()));
 		} else if (TL_DESIGNATIONS.contains(designationId)) {
 			// TL: employees
-	        s.setLoginType(3);
+			s.setLoginType(3);
 			s.setEids(userLoginRepository.findUserIdsByReportingId(userId));
 		} else {
 
-	        // Other designations
-	        s.setLoginType(4);
-	    }
+			// Other designations
+			s.setLoginType(4);
+		}
 		return s;
 	}
 
@@ -191,12 +191,12 @@ public class AuthServiceImpl implements AuthService {
 		Optional<UserLoginEntity> userOpt;
 		if (loginType.equals("manager")) {
 			userOpt = userLoginRepository.findByEmailExcludeStatuses1(emailId);
-			System.err.println(userOpt + " userOpt 1");
+
 		} else {
 			userOpt = userLoginRepository.findByEmailExcludeStatuses(emailId);
-			System.err.println(userOpt + " userOpt 2");
+
 		}
-		System.err.println(userOpt + " userOpt 3 ");
+
 		if (!userOpt.isPresent()) {
 			throw ApiException.notFound("Email not found");
 		}
