@@ -206,8 +206,7 @@ public class ClientService {
 			if (client.getAccountsFlag() == null) {
 				client.setAccountsFlag(existingClient.getAccountsFlag());
 			}
-			
-			
+
 		}
 
 		if (client.getStartDate() != null && client.getSocietyDate() != null
@@ -1402,12 +1401,8 @@ public class ClientService {
 			String actual = getCellValue(headerRow, i);
 			String expected = expectedHeaders.get(i);
 
-			actual = actual == null
-			        ? ""
-			        : actual.replace("*", "")
-			                 .replace("\u00A0", " ")
-			                 .replaceAll("\\s+", " ")
-			                 .trim();
+			actual = actual == null ? ""
+					: actual.replace("*", "").replace("\u00A0", " ").replaceAll("\\s+", " ").trim();
 
 			if (!expected.equalsIgnoreCase(actual)) {
 				throw new IllegalArgumentException(
@@ -1593,7 +1588,7 @@ public class ClientService {
 			clients = clientRepository.findByStatus(activeStatus);
 		}
 
-		return clients.stream().map(client -> new ClientDTO(client.getClientId(), client.getName(),client.getCode()))
+		return clients.stream().map(client -> new ClientDTO(client.getClientId(), client.getName(), client.getCode()))
 				.collect(Collectors.toList());
 	}
 
@@ -1612,42 +1607,41 @@ public class ClientService {
 //		return clients.stream().map(client -> new ClientDTO(client.getClientId(), client.getName()))
 //				.collect(Collectors.toList());
 //	}
-	
+
 	public List<ClientDTO> getClientsForRecurringForIndex(Integer userId, String isAdmin) {
 
-	    UserLoginEntity user = userLoginRepository.findById(userId).orElse(null);
-	    if (user == null) {
-	        return Collections.emptyList();
-	    }
+		UserLoginEntity user = userLoginRepository.findById(userId).orElse(null);
+		if (user == null) {
+			return Collections.emptyList();
+		}
 
-	    Integer designationId = user.getDesignationId();
-	    Integer serviceId = user.getServiceId();
+		Integer designationId = user.getDesignationId();
+		Integer serviceId = user.getServiceId();
 
-	    // Designation 1 = System Admin, 2 = CGM
-	    boolean seesAll = "Y".equalsIgnoreCase(isAdmin)
-	            || (designationId != null && (designationId == 1 || designationId == 2));
+		// Designation 1 = System Admin, 2 = CGM
+		boolean seesAll = "Y".equalsIgnoreCase(isAdmin)
+				|| (designationId != null && (designationId == 1 || designationId == 2));
 
-	    List<ClientEntity> clients;
+		List<ClientEntity> clients;
 
-	    if (seesAll) {
-	        // Admin / System Admin / CGM: every client that has a recurring task
-	        clients = clientRepository.findByStatusForIndex();
+		if (seesAll) {
+			// Admin / System Admin / CGM: every client that has a recurring task
+			clients = clientRepository.findByStatusForIndex();
 
-	    } else if (serviceId == null) {
-	        // no service, no data
-	        return Collections.emptyList();
+		} else if (serviceId == null) {
+			// no service, no data
+			return Collections.emptyList();
 
-	    } else {
-	        // everyone else: own rows, direct reports' rows, or rows in the user's service
-	        clients = clientRepository.findClientsForRecurringByUserOrService(
-	                userId,
-	                userId.shortValue(),   // t_recurring.i_userid is a smallint
-	                serviceId);
-	    }
+		} else {
+			// everyone else: own rows, direct reports' rows, or rows in the user's service
+			clients = clientRepository.findClientsForRecurringByUserOrService(userId, userId.shortValue(), // t_recurring.i_userid
+																											// is a
+																											// smallint
+					serviceId);
+		}
 
-	    return clients.stream()
-	            .map(c -> new ClientDTO(c.getClientId(), c.getName(),c.getCode()))
-	            .collect(Collectors.toList());
+		return clients.stream().map(c -> new ClientDTO(c.getClientId(), c.getName(), c.getCode()))
+				.collect(Collectors.toList());
 	}
 
 	@Transactional
@@ -1717,7 +1711,7 @@ public class ClientService {
 		return new ApiResponse<>(true, "Outstanding updated successfully", saved);
 	}
 
-	public List<ClientEntity> findAllActiveClients(Integer serviceId) {
+	public List<ClientEntity> findClientsForLogin(Integer serviceId) {
 		return clientRepository.findAllActiveClients(serviceId);
 	}
 

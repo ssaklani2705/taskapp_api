@@ -11,6 +11,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+
+import com.webelement.taskapp.dto.ClientDashboardDTO;
 import com.webelement.taskapp.dto.CompanyDTO;
 import com.webelement.taskapp.dto.DepartmentFilterProjection;
 import com.webelement.taskapp.dto.OldUserTaskCountDto;
@@ -103,6 +105,18 @@ public class TaskReassignServiceImpl implements TaskReassignService {
 		return reassignRepo.getTaskReassignReport(PageRequest.of(page, size), fromDate, toExclusive, taskCategoryId,
 				clientId, userId, search, departmentFilter, ids,
 				loginUserId, level, hasTeamIds, teamIds, scopeFilter, scopeIds).map(this::toDto);
+	}
+	
+	@Override
+	public List<ClientDashboardDTO> findReassignClients(Integer serviceId, Integer loginUserId,Integer loginLevel) {
+	 
+		int level = (loginLevel == null) ? 1 : loginLevel;
+	    List<Integer> teamIds = resolveTeamIds(loginUserId, level);
+	    if (teamIds.isEmpty()) {
+	        teamIds = Collections.singletonList(-1);
+	    }
+
+	    return reassignRepo.findReassignClients(serviceId, loginUserId, level, teamIds);
 	}
 
 }

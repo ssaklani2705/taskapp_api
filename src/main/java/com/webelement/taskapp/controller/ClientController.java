@@ -203,7 +203,7 @@ public class ClientController {
 
 	@GetMapping("/active_clients")
 	public ResponseEntity<List<ClientEntity>> findAllActiveClients(@RequestParam(required = false) Integer serviceId) {
-		return ResponseEntity.ok(clientService.findAllActiveClients(serviceId));
+		return ResponseEntity.ok(clientService.findClientsForLogin(serviceId));
 	}
 
 	@GetMapping("/getCrmTlUsers")

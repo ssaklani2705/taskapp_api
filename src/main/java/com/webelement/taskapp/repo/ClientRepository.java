@@ -374,6 +374,8 @@ public interface ClientRepository extends JpaRepository<ClientEntity, Integer> {
 			+ "   OR (:serviceId = 2 AND c.crmFlag = 1) " + "   OR (:serviceId = 3 AND c.accountsFlag = 1)) "
 			+ "ORDER BY c.name ASC")
 	List<ClientEntity> findAllActiveClients(@Param("serviceId") Integer serviceId);
+	
+	
 
 	boolean existsByPan(String pan);
 

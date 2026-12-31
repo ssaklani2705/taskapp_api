@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.data.domain.Page;
 
+import com.webelement.taskapp.dto.ClientDashboardDTO;
 import com.webelement.taskapp.dto.CompanyDTO;
 import com.webelement.taskapp.dto.DepartmentFilterProjection;
 import com.webelement.taskapp.dto.OldUserTaskCountDto;
@@ -28,4 +29,5 @@ public interface TaskReassignService {
 
 
 	    List<DepartmentFilterProjection> getReassignSummaryReportDepartments();
+	    List<ClientDashboardDTO> findReassignClients(Integer serviceId, Integer loginUserId,Integer loginLevel);
 }
